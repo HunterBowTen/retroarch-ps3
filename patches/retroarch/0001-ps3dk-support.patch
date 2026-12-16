@@ -1,0 +1,164 @@
+Subject: Build with PS3DK
+
+Upstream: not sent yet (planned pull request 5 in README.md)
+
+PS3DK uses 32-bit pointers in 64-bit mode (ILP32) and ships Sony-style
+cell/*.h headers. RetroArch needs four changes to build and run with it:
+
+- ps3_defines.h: detect PS3DK by <cell/pad.h> and skip the aliases that
+  clash with its real names (now_connect, the cellGcm* block).
+- mem_stats.c: rename the private sys_memory_info_t, which PS3DK's
+  sys/memory.h also defines.
+- ps3_input.c: reach the keyboard modifier bits through macros, because
+  PS3DK makes the KbMkey unions anonymous.
+- platform_ps3_userinfo.S: emit the 8-byte .opd descriptor under
+  __ILP32__ instead of the 24-byte one.
+
+Build with LIBPSL1GHT_INC=-I$PS3DEV/ps3dk/ppu/include, and with SPRX set to
+sprxlinker-opd-fill (debugToolChainPS3DK/tools). Before sprxlinker runs, it
+points the .opd entries PS3DK leaves at address 0 at a trap instruction.
+---
+diff --git a/frontend/drivers/platform_ps3_userinfo.S b/frontend/drivers/platform_ps3_userinfo.S
+index 472ea4a..1651618 100644
+--- a/frontend/drivers/platform_ps3_userinfo.S
++++ b/frontend/drivers/platform_ps3_userinfo.S
+@@ -43,8 +43,16 @@ __ps3_user_info_get_stat:
+    mtlr 0
+    blr
+ 
++#ifdef __ILP32__
++   .section ".opd","aw"
++   .align 2
++   .globl ps3_user_info_get_stat
++ps3_user_info_get_stat:
++   .long __ps3_user_info_get_stat,.TOC.
++#else
+    .section ".opd","aw"
+    .align 3
+    .globl ps3_user_info_get_stat
+ ps3_user_info_get_stat:
+    .quad __ps3_user_info_get_stat,.TOC.@tocbase,0
++#endif
+diff --git a/input/drivers/ps3_input.c b/input/drivers/ps3_input.c
+index aac182b..9b66c18 100644
+--- a/input/drivers/ps3_input.c
++++ b/input/drivers/ps3_input.c
+@@ -33,6 +33,14 @@
+ #endif
+ 
+ #include <defines/ps3_defines.h>
++
++#ifdef RARCH_PS3DK
++#define PS3_KB_MKEY_U(kb) ((kb).mkey)
++#define PS3_KB_MKEY(kb) ((kb).mkey)
++#else
++#define PS3_KB_MKEY_U(kb) ((kb).mkey._KbMkeyU)
++#define PS3_KB_MKEY(kb) ((kb).mkey._KbMkeyU._KbMkeyS)
++#endif
+ #include <retro_inline.h>
+ 
+ #include "../input_driver.h"
+@@ -509,14 +517,14 @@ static void ps3_input_poll(void *data)
+       /* Set keyboard modifier based on shift,ctrl and alt state */
+       uint16_t mod          = 0;
+ 
+-      if (     ps3->kbdata[i].mkey._KbMkeyU._KbMkeyS.l_alt 
+-            || ps3->kbdata[i].mkey._KbMkeyU._KbMkeyS.r_alt)
++      if (     PS3_KB_MKEY(ps3->kbdata[i]).l_alt 
++            || PS3_KB_MKEY(ps3->kbdata[i]).r_alt)
+          mod |= RETROKMOD_ALT;
+-      if (     ps3->kbdata[i].mkey._KbMkeyU._KbMkeyS.l_ctrl 
+-            || ps3->kbdata[i].mkey._KbMkeyU._KbMkeyS.r_ctrl)
++      if (     PS3_KB_MKEY(ps3->kbdata[i]).l_ctrl 
++            || PS3_KB_MKEY(ps3->kbdata[i]).r_ctrl)
+          mod |= RETROKMOD_CTRL;
+-      if (     ps3->kbdata[i].mkey._KbMkeyU._KbMkeyS.l_shift
+-            || ps3->kbdata[i].mkey._KbMkeyU._KbMkeyS.r_shift)
++      if (     PS3_KB_MKEY(ps3->kbdata[i]).l_shift
++            || PS3_KB_MKEY(ps3->kbdata[i]).r_shift)
+          mod |= RETROKMOD_SHIFT;
+ 
+       /* TODO/FIXME: Windows keys.  */
+@@ -596,7 +604,7 @@ static bool ps3_keyboard_port_input_pressed(
+          for (j = 0; j < PS3_MAX_KB_PORT_NUM; j++)
+          {
+             if (ps3->kbinfo.status[j] 
+-                  && (ps3->kbdata[j].mkey._KbMkeyU.mkeys & (1 << i)))
++                  && (PS3_KB_MKEY_U(ps3->kbdata[j]).mkeys & (1 << i)))
+                return true;
+          }
+          return false;
+diff --git a/libretro-common/include/defines/ps3_defines.h b/libretro-common/include/defines/ps3_defines.h
+index 0a94d27..29ac78d 100644
+--- a/libretro-common/include/defines/ps3_defines.h
++++ b/libretro-common/include/defines/ps3_defines.h
+@@ -23,6 +23,12 @@
+ #ifndef _PS3_DEFINES_H
+ #define _PS3_DEFINES_H
+ 
++#if defined(__PSL1GHT__) && defined(__has_include)
++#if __has_include(<cell/pad.h>)
++#define RARCH_PS3DK 1
++#endif
++#endif
++
+ /*============================================================
+ 	AUDIO PROTOTYPES
+ ============================================================ */
+@@ -146,7 +152,9 @@ extern int audioAddData(uint32_t portNum, float *data,
+ #define CELL_SYSUTIL_SYSTEMPARAM_ID_ENTER_BUTTON_ASSIGN SYSUTIL_SYSTEMPARAM_ID_ENTER_BUTTON_ASSIGN
+ #define CELL_SYSUTIL_ENTER_BUTTON_ASSIGN_CROSS  (1)
+ #define CELL_SYSUTIL_ENTER_BUTTON_ASSIGN_CIRCLE (0)
++#ifndef RARCH_PS3DK
+ #define now_connect connected
++#endif
+ #define CellPadActParam padActParam
+ #define cellPadSetPortSetting ioPadSetPortSetting
+ #define cellSysutilGetSystemParamInt sysUtilGetSystemParamInt
+@@ -705,6 +713,7 @@ typedef struct KbData
+ #define memoryFrequency memoryFreq
+ #define coreFrequency coreFreq
+ 
++#ifndef RARCH_PS3DK
+ #define cellGcmFinish rsxFinish
+ 
+ #define cellGcmGetFlipStatus gcmGetFlipStatus
+@@ -725,6 +734,7 @@ typedef struct KbData
+ #define cellGcmBindTile gcmBindTile
+ #define cellGcmSetTileInfo gcmSetTileInfo
+ #define cellGcmAddressToOffset gcmAddressToOffset
++#endif
+ 
+ #define cellRescCreateInterlaceTable rescCreateInterlaceTable
+ #define cellRescSetDisplayMode rescSetDisplayMode
+diff --git a/libretro-common/memory/mem_stats.c b/libretro-common/memory/mem_stats.c
+index 3e85813..f5f8a22 100644
+--- a/libretro-common/memory/mem_stats.c
++++ b/libretro-common/memory/mem_stats.c
+@@ -106,7 +106,7 @@ typedef struct
+ {
+    uint32_t total;
+    uint32_t avail;
+-} sys_memory_info_t;
++} mem_stats_ps3_info_t;
+ #ifdef __PSL1GHT__
+ #define sys_memory_get_user_memory_size(x) lv2syscall1(352, x)
+ #else
+@@ -348,7 +348,7 @@ uint64_t mem_stats_total(void)
+    }
+ #elif defined(MEM_STATS_PS3)
+    {
+-      sys_memory_info_t mem_info;
++      mem_stats_ps3_info_t mem_info;
+       sys_memory_get_user_memory_size((uint64_t)(uintptr_t)&mem_info);
+       return (uint64_t)mem_info.total;
+    }
+@@ -487,7 +487,7 @@ uint64_t mem_stats_free(void)
+ #elif defined(MEM_STATS_PS3)
+    /* named get_mem_used in the frontend, but what it read was avail */
+    {
+-      sys_memory_info_t mem_info;
++      mem_stats_ps3_info_t mem_info;
+       sys_memory_get_user_memory_size((uint64_t)(uintptr_t)&mem_info);
+       return (uint64_t)mem_info.avail;
+    }
