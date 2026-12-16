@@ -1,0 +1,46 @@
+Subject: Allocate the DRC code cache with malloc on PS3
+
+Upstream: not sent yet
+
+The recompiler runtime maps its code cache with mmap, which the PS3 SDKs do
+not have. The PS3 has no native backend (create_native_backend returns
+NULL), so the cache is never executed there: plain memory is enough.
+---
+diff --git a/src/cpu/drc/runtime/code_cache.cpp b/src/cpu/drc/runtime/code_cache.cpp
+index f8c35b4..8c23363 100644
+--- a/src/cpu/drc/runtime/code_cache.cpp
++++ b/src/cpu/drc/runtime/code_cache.cpp
+@@ -3,6 +3,8 @@
+ #if defined(_WIN32)
+ #define WIN32_LEAN_AND_MEAN
+ #include <windows.h>
++#elif defined(__PS3__)
++#include <stdlib.h>
+ #else
+ #include <sys/mman.h>
+ #include <unistd.h>
+@@ -34,6 +36,24 @@ static void flush_icache(u8* p, size_t n)
+ #endif
+ }
+ 
++#elif defined(__PS3__)
++
++// No mmap, and no native backend: the cache is never executed, so plain
++// memory serves.
++static u8* alloc_at(u64 addr, size_t size)
++{
++	return addr ? NULL : static_cast<u8*>(malloc(size));
++}
++
++static void release(u8* p, size_t)
++{
++	free(p);
++}
++
++static void flush_icache(u8*, size_t)
++{
++}
++
+ #else
+ 
+ static u8* alloc_at(u64 addr, size_t size)

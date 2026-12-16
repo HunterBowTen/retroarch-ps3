@@ -1,0 +1,30 @@
+Subject: Include the system headers before the PS3 stand-in macros
+
+Upstream: not sent yet
+
+retrodep/archdep.h replaces chdir, isatty, tmpnam and getenv with macros
+on the PS3. When <unistd.h> comes after it, as with PS3DK's newlib, its
+declarations of those functions expand into the macros and fail to parse.
+Include the headers first, so the macros only reach VICE's own calls.
+---
+diff --git a/retrodep/archdep.h b/retrodep/archdep.h
+index 570e42f..2dd3304 100644
+--- a/retrodep/archdep.h
++++ b/retrodep/archdep.h
+@@ -206,6 +206,16 @@ extern char retro_save_directory[512];
+ #endif
+ 
+ #ifdef __PS3__
++/* Declare first what the macros below replace, so a later include of
++ * these headers does not run into the macros. */
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++#include <unistd.h>
++#undef F_OK
++#undef W_OK
++#undef R_OK
++#undef X_OK
+ #define F_OK	0
+ #define W_OK	0
+ #define R_OK	0

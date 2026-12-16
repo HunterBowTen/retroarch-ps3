@@ -1,0 +1,59 @@
+Subject: Build for PS3 without the PS3MAPI library
+
+Upstream: not sent yet
+
+The PS3 build includes ps3mapi_ps3_lib.h to get executable memory for the
+recompilers, but neither PSL1GHT nor PS3DK ships that library. Use it only
+with HAVE_PS3MAPI=1; without it, build the interpreters (the SH2 and SVP
+recompilers off), since the fallback translation cache is not executable.
+---
+diff --git a/Makefile.libretro b/Makefile.libretro
+index af871cb..88816d4 100644
+--- a/Makefile.libretro
++++ b/Makefile.libretro
+@@ -196,6 +196,14 @@ else ifneq (,$(filter $(platform), ps3 psl1ght))
+ 	ifeq ($(platform), psl1ght)
+ 		FLAGS += -D__PSL1GHT__
+ 	endif
++	# Executable memory for the recompilers comes from PS3MAPI, which
++	# needs its client library: build HAVE_PS3MAPI=1 when it is installed.
++	ifeq ($(HAVE_PS3MAPI), 1)
++		CFLAGS += -DHAVE_PS3MAPI
++	else
++		use_sh2drc = 0
++		use_svpdrc = 0
++	endif
+ 
+ # PSP
+ else ifeq ($(platform), psp1)
+diff --git a/platform/libretro/libretro.c b/platform/libretro/libretro.c
+index 207350d..2eefde8 100644
+--- a/platform/libretro/libretro.c
++++ b/platform/libretro/libretro.c
+@@ -69,7 +69,7 @@ static int sceBlock;
+ int getVMBlock();
+ int _newlib_vm_size_user = 1 << TARGET_SIZE_2;
+ 
+-#elif defined(__PS3__)
++#elif defined(__PS3__) && defined(HAVE_PS3MAPI)
+ #include <sys/process.h>
+ #include <ps3mapi_ps3_lib.h>
+ 
+@@ -494,7 +494,7 @@ void *plat_mem_get_for_drc(size_t size)
+    // For WiiU, a slice of RWX memory left from the exploit is used, see:
+    // https://github.com/embercold/pcsx_rearmed/commit/af0453223
+    mem = (void *)(0x01000000 - size);
+-#elif defined __PS3__
++#elif defined(__PS3__) && defined(HAVE_PS3MAPI)
+    ps3mapi_process_page_allocate(sysProcessGetPid(), size, PAGE_SIZE_AUTO, 0x2F, 1, page_table);
+    mem = (void *)page_table[0];
+ #endif
+@@ -2668,7 +2668,7 @@ void retro_deinit(void)
+    free(vout_buf);
+    free(retro_palette);
+    ps2 = NULL;
+-#elif defined(__PS3__)
++#elif defined(__PS3__) && defined(HAVE_PS3MAPI)
+    free(vout_buf);
+    if (page_table[0] > 0 && page_table[1] > 0)
+       ps3mapi_process_page_free(sysProcessGetPid(), 0x2F, page_table);

@@ -1,0 +1,93 @@
+Subject: Add unnamed POSIX semaphores for the PS3
+
+Upstream: not sent yet
+
+retrodep/threaddep/thread.h includes <semaphore.h> on every platform but
+Wii U. Neither PSL1GHT nor PS3DK has it, though both have pthreads. Add a
+small one to deps-ps3, already on the PS3 include path, built on a pthread
+mutex and condition variable.
+---
+diff --git a/deps-ps3/semaphore.h b/deps-ps3/semaphore.h
+new file mode 100644
+index 0000000..106f6b6
+--- /dev/null
++++ b/deps-ps3/semaphore.h
+@@ -0,0 +1,78 @@
++/* Unnamed POSIX semaphores for the PS3 SDKs (PSL1GHT, PS3DK), which ship
++ * pthreads but no <semaphore.h>. Only what retrodep/threaddep uses. */
++#ifndef PUAE_PS3_SEMAPHORE_H
++#define PUAE_PS3_SEMAPHORE_H
++
++#include <errno.h>
++#include <pthread.h>
++
++typedef struct
++{
++   pthread_mutex_t lock;
++   pthread_cond_t  cond;
++   unsigned int    value;
++} sem_t;
++
++static inline int sem_init(sem_t *sem, int pshared, unsigned int value)
++{
++   (void)pshared;
++   sem->value = value;
++   if (pthread_mutex_init(&sem->lock, NULL) != 0)
++      return -1;
++   if (pthread_cond_init(&sem->cond, NULL) != 0)
++   {
++      pthread_mutex_destroy(&sem->lock);
++      return -1;
++   }
++   return 0;
++}
++
++static inline int sem_destroy(sem_t *sem)
++{
++   pthread_cond_destroy(&sem->cond);
++   pthread_mutex_destroy(&sem->lock);
++   return 0;
++}
++
++static inline int sem_post(sem_t *sem)
++{
++   pthread_mutex_lock(&sem->lock);
++   sem->value++;
++   pthread_cond_signal(&sem->cond);
++   pthread_mutex_unlock(&sem->lock);
++   return 0;
++}
++
++static inline int sem_wait(sem_t *sem)
++{
++   pthread_mutex_lock(&sem->lock);
++   while (sem->value == 0)
++      pthread_cond_wait(&sem->cond, &sem->lock);
++   sem->value--;
++   pthread_mutex_unlock(&sem->lock);
++   return 0;
++}
++
++static inline int sem_trywait(sem_t *sem)
++{
++   int taken;
++   pthread_mutex_lock(&sem->lock);
++   taken = sem->value > 0;
++   if (taken)
++      sem->value--;
++   pthread_mutex_unlock(&sem->lock);
++   if (taken)
++      return 0;
++   errno = EAGAIN;
++   return -1;
++}
++
++static inline int sem_getvalue(sem_t *sem, int *sval)
++{
++   pthread_mutex_lock(&sem->lock);
++   *sval = (int)sem->value;
++   pthread_mutex_unlock(&sem->lock);
++   return 0;
++}
++
++#endif

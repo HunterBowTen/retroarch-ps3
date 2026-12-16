@@ -1,0 +1,31 @@
+Subject: Declare strcasecmp
+
+Upstream: not sent yet
+
+mame2003.c and core_options.c call strcasecmp without <strings.h>. GCC 14
+and newer reject the implicit declaration, so PS3DK (GCC 16) stops here.
+---
+diff --git a/src/mame2003/core_options.c b/src/mame2003/core_options.c
+index f82c7f9..0046a3c 100644
+--- a/src/mame2003/core_options.c
++++ b/src/mame2003/core_options.c
+@@ -10,6 +10,7 @@
+ #include "driver.h"
+ #include <libretro.h>
+ #include <string/stdstring.h>
++#include <strings.h>
+ 
+ bool old_dual_joystick_state = false; /* used to track when this core option changes */
+ 
+diff --git a/src/mame2003/mame2003.c b/src/mame2003/mame2003.c
+index c1d73ca..950461a 100644
+--- a/src/mame2003/mame2003.c
++++ b/src/mame2003/mame2003.c
+@@ -14,6 +14,7 @@
+ #include <streams/file_stream.h>
+ #include <math.h>
+ #include <string.h>
++#include <strings.h>
+ 
+ #if (HAS_DRZ80 || HAS_CYCLONE)
+ #include "frontend_list.h"

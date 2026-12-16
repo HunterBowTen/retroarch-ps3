@@ -1,0 +1,20 @@
+Subject: Set the C compiler for psl1ght
+
+Upstream: not sent yet
+
+The psl1ght block sets CXX and AR but not CC, so the bundled zlib (C) is
+compiled with the host cc. The archive then holds host objects, and linking
+RetroArch fails on inflate and inflateEnd.
+---
+diff --git a/src/os/libretro/Makefile b/src/os/libretro/Makefile
+index 2d8cd75..066dd90 100644
+--- a/src/os/libretro/Makefile
++++ b/src/os/libretro/Makefile
+@@ -273,6 +273,7 @@ else ifneq (,$(filter $(platform), ps3 sncps3 psl1ght))
+       AR = $(CELL_SDK)/host-win32/ppu/bin/ppu-lv2-ar.exe
+    # Lightweight PS3 Homebrew SDK
+    else ifneq (,$(findstring psl1ght,$(platform)))
++      CC = $(PS3DEV)/ppu/bin/ppu-gcc$(EXE_EXT)
+       CXX = $(PS3DEV)/ppu/bin/ppu-g++$(EXE_EXT)
+       AR = $(PS3DEV)/ppu/bin/ppu-ar$(EXE_EXT)
+    endif

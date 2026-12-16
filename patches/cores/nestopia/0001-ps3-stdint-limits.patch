@@ -1,0 +1,23 @@
+Subject: Let C++ see the stdint limits on PS3
+
+Upstream: not sent yet
+
+newlib's <stdint.h> defines SIZE_MAX and the other limit macros for C++
+only under __STDC_LIMIT_MACROS. libretro-common's retro_miscellaneous.h
+needs SIZE_MAX, so libretro.cpp stops at "PRI_SIZET: unknown SIZE_MAX".
+---
+diff --git a/libretro/Makefile b/libretro/Makefile
+index 55ea240..0c85b75 100644
+--- a/libretro/Makefile
++++ b/libretro/Makefile
+@@ -241,7 +241,9 @@ else ifneq (,$(filter $(platform), ps3 psl1ght))
+ 	CC = $(PS3DEV)/ppu/bin/ppu-$(COMMONLV)gcc$(EXE_EXT)
+ 	AR = $(PS3DEV)/ppu/bin/ppu-$(COMMONLV)ar$(EXE_EXT)
+ 	CXX = $(PS3DEV)/ppu/bin/ppu-$(COMMONLV)g++$(EXE_EXT)
+-	PLATFORM_DEFINES += -D__PS3__
++	# newlib's <stdint.h> hides SIZE_MAX and the other limits from C++
++	# unless asked.
++	PLATFORM_DEFINES += -D__PS3__ -D__STDC_LIMIT_MACROS -D__STDC_CONSTANT_MACROS
+ 	STATIC_LINKING = 1
+ 	ifeq ($(platform), psl1ght)
+ 		PLATFORM_DEFINES += -D__PSL1GHT__

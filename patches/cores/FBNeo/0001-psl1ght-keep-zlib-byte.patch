@@ -1,0 +1,21 @@
+Subject: Keep zlib's Byte type on PSL1GHT
+
+Upstream: not sent yet
+
+codec_zlib.h defines __MACTYPES__ on every PS3 build, which makes zconf.h
+skip its Byte typedef. Only Sony's SDK provides Byte; PSL1GHT and PS3DK do
+not, so zconf.h then fails on Bytef. Limit the define to the Sony SDK.
+---
+diff --git a/src/dep/libs/libchdr/codec_zlib.h b/src/dep/libs/libchdr/codec_zlib.h
+index a54dde3..3dcfd63 100644
+--- a/src/dep/libs/libchdr/codec_zlib.h
++++ b/src/dep/libs/libchdr/codec_zlib.h
+@@ -3,7 +3,7 @@
+ 
+ #include <stdint.h>
+ 
+-#if defined(__PS3__) || defined(__PSL1GHT__)
++#if defined(__PS3__) && !defined(__PSL1GHT__)
+ #define __MACTYPES__
+ #endif
+ #ifdef CHDR_SYSTEM_ZLIB

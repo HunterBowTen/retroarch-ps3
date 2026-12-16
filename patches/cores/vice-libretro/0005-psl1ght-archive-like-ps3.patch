@@ -1,0 +1,19 @@
+Subject: Archive the psl1ght build like the ps3 one
+
+Upstream: not sent yet
+
+The PS3 block sets STATIC_LINKING = 0 and archives the objects only for
+platform=ps3. For psl1ght the rule falls through to linking a program, which
+fails on main and the lv2 file functions. Archive psl1ght too.
+---
+--- a/Makefile
++++ b/Makefile
+@@ -485,7 +485,7 @@
+ ifeq ($(STATIC_LINKING), 1)
+ 	$(AR) rcs $@ $(OBJECTS)
+ #STATIC_LINKING=1 and additional Makefile.common sources are incompatible for PS3 environment
+-else ifeq ($(platform), ps3)
++else ifneq (,$(filter $(platform), ps3 psl1ght))
+ 	$(AR) rcs $@ $(OBJECTS)
+ else
+ 	$(CXX) -o $@ $(OBJECTS) $(LDFLAGS)

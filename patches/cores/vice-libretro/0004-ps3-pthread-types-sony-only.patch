@@ -1,0 +1,22 @@
+Subject: Include pthread_types.h only with the Sony SDK
+
+Upstream: not sent yet
+
+retrodep/archdep.c includes <pthread_types.h> on every PS3 build, but only
+Sony's SDK has it; PSL1GHT and PS3DK do not. Move it into the existing
+!__PSL1GHT__ block that uses the Sony time functions.
+---
+diff --git a/retrodep/archdep.c b/retrodep/archdep.c
+index 9768aab..2241157 100644
+--- a/retrodep/archdep.c
++++ b/retrodep/archdep.c
+@@ -129,8 +129,8 @@ int chdir(const char* path)
+ #endif /* __SWITCH__ */
+ 
+ #ifdef __PS3__
+-#include <pthread_types.h>
+ #ifndef __PSL1GHT__
++#include <pthread_types.h>
+ #define sysGetCurrentTime sys_time_get_current_time
+ int gettimeofday(struct timeval* x, int unused)
+ {

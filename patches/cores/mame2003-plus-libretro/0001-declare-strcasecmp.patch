@@ -1,0 +1,19 @@
+Subject: Declare strcasecmp
+
+Upstream: not sent yet
+
+mame2003.c calls strcasecmp without <strings.h>. GCC 14 and newer reject
+the implicit declaration, so PS3DK (GCC 16) stops here.
+---
+diff --git a/src/mame2003/mame2003.c b/src/mame2003/mame2003.c
+index 5e27f3f..65811f7 100644
+--- a/src/mame2003/mame2003.c
++++ b/src/mame2003/mame2003.c
+@@ -7,6 +7,7 @@
+ *********************************************************************/
+ 
+ #include <stdint.h>
++#include <strings.h>
+ #include <string/stdstring.h>
+ #include <libretro.h>
+ #include <file/file_path.h>

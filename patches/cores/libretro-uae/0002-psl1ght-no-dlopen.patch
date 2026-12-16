@@ -1,0 +1,21 @@
+Subject: No dlopen on PSL1GHT
+
+Upstream: not sent yet
+
+sysconfig.h leaves HAVE_DLOPEN out on __PS3__, but the psl1ght build
+defines only __PSL1GHT__, so caps/uae_dlopen.c includes <dlfcn.h>, which
+the PS3 SDKs do not have.
+---
+diff --git a/retrodep/sysconfig.h b/retrodep/sysconfig.h
+index 160ae04..551bcf8 100644
+--- a/retrodep/sysconfig.h
++++ b/retrodep/sysconfig.h
+@@ -129,7 +129,7 @@
+ #define HAVE_DIRENT_H 1
+ 
+ /* "Define to 1 if you have 'dlopen' function */
+-#if !defined(WIIU) && !defined(__SWITCH__) && !defined(VITA) && !defined(__PS3__)
++#if !defined(WIIU) && !defined(__SWITCH__) && !defined(VITA) && !defined(__PS3__) && !defined(__PSL1GHT__)
+ #define HAVE_DLOPEN 1
+ #endif
+ 

@@ -1,0 +1,231 @@
+#!/usr/bin/env bash
+# Builds RetroArch for the PS3 with PS3DK from the pins in versions.env and cores.txt.
+set -uo pipefail
+
+usage() {
+  cat >&2 <<'EOF'
+usage: scripts/build.sh [--all] [SYSTEM...]
+
+Builds RetroArch and the cores of each SYSTEM in cores.txt (default: smoke-test),
+then packs them into a PKG in dist/. --all builds every system but smoke-test.
+
+A system's cores are tried in order of preference: the first core that builds
+becomes its default, the next one its alternate. A core that fails is logged
+and the next one is tried.
+
+Environment:
+  PS3DEV  the PS3DK install (required), e.g. ~/.ps3dk/v0.36.0-fixes/ps3dev
+  JOBS    parallel jobs (default: all CPUs)
+EOF
+}
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+BUILD="$ROOT/build"
+SRC="$BUILD/src"
+LOGS="$BUILD/logs"
+OUT="$BUILD/out"
+RUN="$BUILD/run"
+DIST="$ROOT/dist"
+RA="$SRC/RetroArch"
+INFO_SRC="$SRC/libretro-core-info"
+
+say() { printf '%s %s\n' "$(date +%H:%M:%S)" "$*" >&2; }
+die() { say "error: $*"; exit 1; }
+
+# The last lines of a failed step's log, so the reason shows without opening it.
+show_tail() { say "log: $1"; tail -n 15 "$1" | sed 's/^/    /' >&2; }
+
+# A short hash of the patches in a folder; empty when it has none.
+patch_id() { cat "$1"/*.patch 2>/dev/null | shasum -a 256 | cut -c1-16; }
+
+# Puts one commit of a repository into dir with the patches of pdir applied, or keeps dir
+# if it already holds that commit with those patches.
+prepare() {
+  local url="$1" commit="$2" dir="$3" pdir="$4" stamp p
+  case "$dir" in "$SRC"/*) ;; *) die "refusing to fetch outside $SRC: $dir" ;; esac
+  stamp="$commit $(patch_id "$pdir")"
+  [ "$(cat "$dir/.retroarch-ps3-stamp" 2>/dev/null)" = "$stamp" ] && return 0
+  rm -rf "$dir" && mkdir -p "$dir" &&
+    git -C "$dir" init -q &&
+    git -C "$dir" fetch -q --depth 1 "$url" "$commit" &&
+    git -C "$dir" -c advice.detachedHead=false checkout -q FETCH_HEAD || return 1
+  if [ -f "$dir/.gitmodules" ]; then
+    git -C "$dir" submodule update -q --init --recursive --depth 1 || return 1
+  fi
+  for p in "$pdir"/*.patch; do
+    [ -e "$p" ] || continue
+    echo "applying $(basename "$p")"
+    git -C "$dir" apply --whitespace=nowarn "$p" || { echo "$(basename "$p") does not apply"; return 1; }
+  done
+  printf '%s\n' "$stamp" > "$dir/.retroarch-ps3-stamp"
+}
+
+# Core lines of cores.txt for one system, in order of preference.
+system_lines() { grep -v '^#' "$ROOT/cores.txt" | awk -v s="$1" '$1 == s' | sort -k2,2n; }
+
+# Builds a core's static library into $OUT/<core>.a, once per pin and arguments.
+build_core() {
+  local core="$1" url="$2" commit="$3" mk="$4" dir="$5" args="$6"
+  # Patches go by repository, so the VICE cores share theirs.
+  local pdir tree="$SRC/cores/$core" log="$LOGS/core-$core.log" lib key foreign
+  pdir="$ROOT/patches/cores/$(basename "$url" .git)"
+  key="$commit $args $(patch_id "$pdir")"
+  if [ -f "$OUT/$core.a" ] && [ "$(cat "$OUT/$core.a.key" 2>/dev/null)" = "$key" ]; then
+    return 0
+  fi
+  rm -f "$OUT/$core.a" "$OUT/$core.a.key"
+  say "core $core: fetching"
+  prepare "$url" "$commit" "$tree" "$pdir" > "$log" 2>&1 < /dev/null ||
+    { echo "fetch or patch failed" > "$RUN/$core"; show_tail "$log"; return 1; }
+  say "core $core: building"
+  touch "$RUN/$core.start"
+  [ "$args" = "-" ] && args=""
+  # $args is unquoted on purpose: it holds whole make arguments, split on spaces.
+  ( cd "$tree/$dir" && $MAKE -f "$mk" platform=psl1ght $args -j"$JOBS" ) >> "$log" 2>&1 < /dev/null ||
+    { echo "build failed" > "$RUN/$core"; show_tail "$log"; return 1; }
+  lib="$(find "$tree" -name "${core}_libretro_psl1ght.a" -newer "$RUN/$core.start" | head -n 1)"
+  [ -n "$lib" ] || lib="$(find "$tree" -name '*_libretro_psl1ght.a' -newer "$RUN/$core.start" | head -n 1)"
+  # make had nothing to do: the tree is this core's own, at the same commit.
+  [ -n "$lib" ] || lib="$(find "$tree" -name "${core}_libretro_psl1ght.a" | head -n 1)"
+  [ -n "$lib" ] || { echo "no *_libretro_psl1ght.a produced" > "$RUN/$core"; show_tail "$log"; return 1; }
+  # A Makefile that leaves CC unset compiles part of the core for the host.
+  foreign="$(ppu-objdump -a "$lib" 2>&1 | grep -o 'file format [^ ]*' | grep -vc 'elf64-powerpc' || true)"
+  if [ "${foreign:-0}" != 0 ]; then
+    echo "host objects in the library ($foreign)" > "$RUN/$core"
+    say "core $core: $foreign objects in $lib are not PowerPC"
+    return 1
+  fi
+  cp "$lib" "$OUT/$core.a" && printf '%s\n' "$key" > "$OUT/$core.a.key"
+}
+
+# Links RetroArch with a core into $OUT/<core>_libretro_psl1ght.SELF.
+link_core() {
+  local core="$1"
+  local log="$LOGS/link-$core.log"
+  say "core $core: linking RetroArch"
+  cp "$OUT/$core.a" "$RA/libretro_psl1ght.a"
+  # The ELF depends only on RetroArch's objects, so a new core would not relink it.
+  rm -f "$RA/retroarch_psl1ght.elf" "$RA/retroarch_psl1ght.self"
+  ( cd "$RA" && $MAKE -f Makefile.psl1ght -j"$JOBS" "$INC" "SPRX=$SPRX_TOOL" ) > "$log" 2>&1 < /dev/null &&
+    [ -f "$RA/retroarch_psl1ght.self" ] ||
+    { echo "link failed" > "$RUN/$core"; show_tail "$log"; return 1; }
+  cp "$RA/retroarch_psl1ght.self" "$OUT/${core}_libretro_psl1ght.SELF"
+}
+
+# Builds and links a core, at most once per run. Its result is kept in $RUN/<core>.
+try_core() {
+  local core="$1"
+  if [ -f "$RUN/$core" ]; then
+    [ "$(cat "$RUN/$core")" = ok ]
+    return
+  fi
+  build_core "$@" && link_core "$core" || return 1
+  echo ok > "$RUN/$core"
+}
+
+# Arguments.
+systems=""
+label=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -h|--help) usage; exit 0 ;;
+    --all)
+      systems="$(grep -v '^#' "$ROOT/cores.txt" | awk '$1 != "smoke-test" && !seen[$1]++ {print $1}')"
+      label=full ;;
+    -*) usage; exit 2 ;;
+    *) systems="$systems $1" ;;
+  esac
+  shift
+done
+[ -n "$systems" ] || systems=smoke-test
+for s in $systems; do
+  [ -n "$(system_lines "$s")" ] || die "no system '$s' in cores.txt"
+done
+if [ -z "$label" ]; then
+  set -- $systems
+  if [ $# -eq 1 ]; then label="$1"; else label=custom; fi
+fi
+
+# Pins and toolchain.
+. "$ROOT/versions.env"
+[ -n "${PS3DEV:-}" ] || die "set PS3DEV to the PS3DK install, e.g. ~/.ps3dk/v0.36.0-fixes/ps3dev"
+[ -x "$PS3DEV/ppu/bin/ppu-gcc" ] || die "no ppu-gcc in $PS3DEV/ppu/bin"
+export PS3DK="$PS3DEV/ps3dk" PSL1GHT="$PS3DEV/ps3dk" PPU_PREFIX="$PS3DEV/ppu" SPU_PREFIX="$PS3DEV/spu"
+export PATH="$PS3DEV/bin:$PS3DEV/ppu/bin:$PS3DEV/spu/bin:$PATH"
+if command -v gmake > /dev/null; then MAKE="gmake"; else MAKE="make"; fi
+case "$($MAKE --version 2>/dev/null)" in
+  "GNU Make "[4-9]*) ;;
+  *) die "GNU Make 4 or newer is needed (gmake or make)" ;;
+esac
+JOBS="${JOBS:-$(sysctl -n hw.ncpu 2>/dev/null || nproc)}"
+# PS3DK's ppu_rules adds -I.../simdmath, and through the built-in ppu/include
+# <simdmath.h> would then include itself forever.
+INC="LIBPSL1GHT_INC=-I$PS3DEV/ps3dk/ppu/include"
+SPRX_TOOL="$ROOT/tools/sprxlinker-opd-fill"
+
+mkdir -p "$SRC/cores" "$LOGS" "$OUT" "$DIST"
+rm -rf "$RUN" && mkdir -p "$RUN"
+say "PS3DEV $PS3DEV: $(ppu-gcc --version | head -n 1)"
+
+# RetroArch at the pin, with patches/retroarch applied. Kept between runs while the pin and patches stay the same.
+say "RetroArch ${RETROARCH_COMMIT:0:7}: preparing"
+prepare "$RETROARCH_REPO" "$RETROARCH_COMMIT" "$RA" "$ROOT/patches/retroarch" > "$LOGS/retroarch-fetch.log" 2>&1 < /dev/null ||
+  { show_tail "$LOGS/retroarch-fetch.log"; die "could not fetch or patch RetroArch"; }
+grep -q "^CONTENTID[[:space:]]*= *$CONTENT_ID\$" "$RA/Makefile.psl1ght.salamander" ||
+  die "versions.env's CONTENT_ID differs from RetroArch's; changing the package IDs is not supported yet"
+
+prepare "$CORE_INFO_REPO" "$CORE_INFO_COMMIT" "$INFO_SRC" "$ROOT/patches/core-info" > "$LOGS/core-info-fetch.log" 2>&1 < /dev/null ||
+  { show_tail "$LOGS/core-info-fetch.log"; die "could not fetch libretro-core-info"; }
+
+say "salamander (EBOOT.BIN): building"
+( cd "$RA" && $MAKE -f Makefile.psl1ght.salamander -j"$JOBS" "$INC" ) > "$LOGS/salamander.log" 2>&1 < /dev/null &&
+  [ -f "$RA/pkg/psl1ght/pkg/USRDIR/EBOOT.BIN" ] ||
+  { show_tail "$LOGS/salamander.log"; die "the salamander build failed"; }
+
+# Each system: the first core that builds is the default, the next the alternate.
+results="$DIST/results.tsv"
+printf 'system\trank\tcore\tresult\trole\n' > "$results"
+ship=""
+for s in $systems; do
+  found=0
+  while read -r system rank core url _branch commit mk dir args; do
+    if [ $found -ge 2 ]; then
+      printf '%s\t%s\t%s\tnot tried\t-\n' "$system" "$rank" "$core" >> "$results"
+      continue
+    fi
+    if try_core "$core" "$url" "$commit" "$mk" "$dir" "$args"; then
+      found=$((found + 1))
+      if [ $found -eq 1 ]; then role=default; else role=alternate; fi
+      printf '%s\t%s\t%s\tok\t%s\n' "$system" "$rank" "$core" "$role" >> "$results"
+      case " $ship " in *" $core "*) ;; *) ship="$ship $core" ;; esac
+      say "$system: $core is the $role"
+    else
+      printf '%s\t%s\t%s\t%s\t-\n' "$system" "$rank" "$core" "$(cat "$RUN/$core")" >> "$results"
+      say "$system: $core failed ($(cat "$RUN/$core"))"
+    fi
+  done < <(system_lines "$s")
+  [ $found -gt 0 ] || say "$s: no core built, left out"
+done
+[ -n "$ship" ] || die "no core built; nothing to package (see $results)"
+
+# The PKG: RetroArch's committed template, the launcher, the cores and their info files.
+stage="$BUILD/stage"
+rm -rf "$stage" "$BUILD/template" && mkdir -p "$BUILD/template"
+git -C "$RA" archive HEAD pkg/psl1ght/pkg | tar -x -C "$BUILD/template" || die "could not copy the PKG template"
+mv "$BUILD/template/pkg/psl1ght/pkg" "$stage"
+mkdir -p "$stage/USRDIR/cores" "$stage/USRDIR/info"
+cp "$RA/pkg/psl1ght/pkg/USRDIR/EBOOT.BIN" "$stage/USRDIR/EBOOT.BIN"
+for core in $ship; do
+  cp "$OUT/${core}_libretro_psl1ght.SELF" "$stage/USRDIR/cores/"
+  if [ -f "$INFO_SRC/${core}_libretro.info" ]; then
+    cp "$INFO_SRC/${core}_libretro.info" "$stage/USRDIR/info/"
+  else
+    say "warning: no ${core}_libretro.info in libretro-core-info"
+  fi
+done
+pkg_file="$DIST/retroarch-ps3-${RETROARCH_COMMIT:0:7}-$label.pkg"
+rm -f "$pkg_file"
+pkg --contentid "$CONTENT_ID" "$stage/" "$pkg_file" > "$LOGS/pkg.log" 2>&1 ||
+  { show_tail "$LOGS/pkg.log"; die "packing the PKG failed"; }
+say "done: $pkg_file ($(du -h "$pkg_file" | cut -f1 | tr -d ' '))"
+say "results: $results"

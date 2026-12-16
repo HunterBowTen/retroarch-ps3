@@ -1,0 +1,120 @@
+Subject: Give the PSL1GHT stol and stoul fallbacks names of their own
+
+Upstream: not sent yet
+
+On PSL1GHT the CUE parser adds std::stol and std::stoul, which older
+libstdc++ for the PS3 lacked. GCC 16's libstdc++ (PS3DK) declares them
+unconditionally, and every call becomes ambiguous. Name the fallbacks
+toc_stol and toc_stoul, and map those to std:: elsewhere.
+---
+diff --git a/src/cdromtoc.cpp b/src/cdromtoc.cpp
+index 50cb044..40bd6eb 100644
+--- a/src/cdromtoc.cpp
++++ b/src/cdromtoc.cpp
+@@ -29,16 +29,20 @@ void CdromToc::clear()
+     m_totalSectors = 0;
+ }
+ 
++// Older PSL1GHT libstdc++ has no std::stol and std::stoul; newer ones do, so
++// the fallbacks get names of their own instead of joining namespace std.
+ #ifdef __PSL1GHT__
+-namespace std
++static long toc_stol(const std::string& str)
+ {
+-    long stol (const std::string& str) {
+-	return strtol(str.c_str(), NULL, 10);
+-    }
+-    unsigned long stoul (const std::string& str) {
+-        return strtoul(str.c_str(), NULL, 10);
+-    }
++    return strtol(str.c_str(), NULL, 10);
++}
++static unsigned long toc_stoul(const std::string& str)
++{
++    return strtoul(str.c_str(), NULL, 10);
+ }
++#else
++#define toc_stol(str) std::stol(str)
++#define toc_stoul(str) std::stoul(str)
+ #endif
+ 
+ bool CdromToc::loadCueSheet(const std::string &filename)
+@@ -163,7 +167,7 @@ bool CdromToc::loadCueSheet(const std::string &filename)
+                 return false;
+             }
+ 
+-            int newTrack = std::stol(match[1].str());
++            int newTrack = toc_stol(match[1].str());
+ 
+             if ((newTrack < 1) || (newTrack > 99))
+             {
+@@ -232,9 +236,9 @@ bool CdromToc::loadCueSheet(const std::string &filename)
+                 return false;
+             }
+ 
+-            uint32_t m = std::stoul(match[1].str());
+-            uint32_t s = std::stoul(match[2].str());
+-            uint32_t f = std::stoul(match[3].str());
++            uint32_t m = toc_stoul(match[1].str());
++            uint32_t s = toc_stoul(match[2].str());
++            uint32_t f = toc_stoul(match[3].str());
+             uint32_t length = fromMSF(m, s, f);
+ 
+             m_toc.push_back({ -1, { static_cast<uint8_t>(currentTrack), 0 }, TrackType::Silence, 0, 0, 0, length });
+@@ -258,7 +262,7 @@ bool CdromToc::loadCueSheet(const std::string &filename)
+                 return false;
+             }
+ 
+-            int newIndex = std::stol(match[1].str());
++            int newIndex = toc_stol(match[1].str());
+ 
+             if ((newIndex < 0) || (newIndex > 99))
+             {
+@@ -278,9 +282,9 @@ bool CdromToc::loadCueSheet(const std::string &filename)
+                 return false;
+             }
+ 
+-            uint32_t m = std::stoul(match[2].str());
+-            uint32_t s = std::stoul(match[3].str());
+-            uint32_t f = std::stoul(match[4].str());
++            uint32_t m = toc_stoul(match[2].str());
++            uint32_t s = toc_stoul(match[3].str());
++            uint32_t f = toc_stoul(match[4].str());
+             uint32_t indexPosition = fromMSF(m, s, f);
+ 
+             currentIndex = newIndex;
+@@ -314,9 +318,9 @@ bool CdromToc::loadCueSheet(const std::string &filename)
+             }
+ 
+             ++currentIndex;
+-            uint32_t m = std::stoul(match[1].str());
+-            uint32_t s = std::stoul(match[2].str());
+-            uint32_t f = std::stoul(match[3].str());
++            uint32_t m = toc_stoul(match[1].str());
++            uint32_t s = toc_stoul(match[2].str());
++            uint32_t f = toc_stoul(match[3].str());
+             uint32_t length = fromMSF(m, s, f);
+ 
+             m_toc.push_back({ -1, { static_cast<uint8_t>(currentTrack), static_cast<uint8_t>(currentIndex) }, TrackType::Silence, 0, 0, 0, length });
+@@ -520,8 +524,8 @@ bool  CdromToc::loadChd(const std::string& filename)
+         if (v2Metadata)
+         {
+             // Get pre / post gap length from metadata
+-            pregapLength = std::stoul(match[5].str());
+-            postgapLength = std::stoul(match[8].str());
++            pregapLength = toc_stoul(match[5].str());
++            postgapLength = toc_stoul(match[8].str());
+         }
+         else
+         {
+@@ -531,8 +535,8 @@ bool  CdromToc::loadChd(const std::string& filename)
+         }
+ 
+         //Get the track number and length from metadata
+-        trackNumber = std::stoul(match[1].str());
+-        trackLength = std::stoul(match[4].str());
++        trackNumber = toc_stoul(match[1].str());
++        trackLength = toc_stoul(match[4].str());
+ 
+         // Find the track type
+         const std::string trackTypeStr = match[2];

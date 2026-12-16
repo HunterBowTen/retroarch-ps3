@@ -1,0 +1,24 @@
+Subject: Use newlib's locale support on PS3
+
+Upstream: none possible; mGBA dropped Makefile.libretro (8940477) and builds
+libretro with CMake, which has no PS3 target. This applies to the pinned
+517e518, the last commit with the make build.
+
+newlib 4 (PS3DK) has locale_t, newlocale, uselocale and strtof_l, the last
+only under _GNU_SOURCE. Without HAVE_LOCALE and HAVE_STRTOF_L, mGBA declares
+its own locale_t, which clashes, and defines its own strtof_l, which the
+link then finds twice.
+---
+diff --git a/Makefile.libretro b/Makefile.libretro
+index 06fad52..94848c9 100644
+--- a/Makefile.libretro
++++ b/Makefile.libretro
+@@ -268,7 +268,7 @@ else ifneq (,$(filter $(platform), psl1ght))
+    TARGET := $(TARGET_NAME)_libretro_$(platform).a
+    CC = $(PS3DEV)/ppu/bin/ppu-gcc$(EXE_EXT)
+    AR = $(PS3DEV)/ppu/bin/ppu-ar$(EXE_EXT)
+-   PLATFORM_DEFINES := -D__PPC__ -D__BIG_ENDIAN__
++   PLATFORM_DEFINES := -D__PPC__ -D__BIG_ENDIAN__ -D_GNU_SOURCE -DHAVE_LOCALE -DHAVE_STRTOF_L
+    STATIC_LINKING = 1
+    DEFINES += -std=gnu99 -fms-extensions
+    HAVE_VFS_FD = 0

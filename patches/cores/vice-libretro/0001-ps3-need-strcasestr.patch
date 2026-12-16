@@ -1,0 +1,20 @@
+Subject: Use the bundled strcasestr on PS3
+
+Upstream: not sent yet
+
+newlib declares strcasestr only under _GNU_SOURCE, so the PS3 build calls it
+undeclared, which GCC 14 and newer reject. Set NEED_STRCASESTR, as the other
+platforms without it do, to use libretro-common's compat_strcasestr.
+---
+diff --git a/Makefile b/Makefile
+index dd094a8..f52e52e 100644
+--- a/Makefile
++++ b/Makefile
+@@ -365,6 +365,7 @@ else ifneq (,$(filter $(platform), ps3 psl1ght))
+    AR = $(PS3DEV)/ppu/bin/ppu-$(COMMONLV)ar$(EXE_EXT)
+    OLD_GCC := 1
+    COMMONFLAGS += -D__POWERPC__ -D__ppc__ -D__PS3__ -DWORDS_BIGENDIAN=1 -D__unix__ -DHAVE_STRTOUL -D_NO_CPP_INLINES
++   COMMONFLAGS += -DNEED_STRCASESTR
+    ifeq ($(platform), psl1ght)
+        COMMONFLAGS += -D__PSL1GHT__
+    endif

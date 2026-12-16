@@ -5,6 +5,11 @@
 # Hatari uses main: the recipe's master branch no longer exists.
 # Switched off in libretro's PS3 list: desmume2015 fmsx mame2010 np2kai pcsx_rearmed prosystem stella
 # virtualjaguar.
+# mgba is pinned to 517e518 (2026-08-03): the next commit moved its libretro build to CMake and
+# dropped the PS3 target. Commented out, no PS3 build: hatari and squirreljme (CMake only), uw8
+# (wasm3 needs tail calls the PPU cannot do).
+# scummvm, commented out: its PS3 build merges its libraries with "ar rcs -M" and the host ranlib,
+# and adds -mvsx, which the Cell PPU lacks. It needs a real port.
 nes            1  nestopia             https://github.com/libretro/nestopia.git                    master     d071ee07c39b5501bb7de5122beae05e11649fc6  Makefile           libretro                          -
 nes            2  fceumm               https://github.com/libretro/libretro-fceumm.git             master     fb919fb6fa881aaa6279b765d480220579e5c606  Makefile.libretro  .                                 -
 nes            3  quicknes             https://github.com/libretro/QuickNES_Core.git               master     26bb785c9deddb66a17717b21bb4e328f03ade32  Makefile           .                                 -
@@ -15,7 +20,7 @@ snes           4  snes9x2002           https://github.com/libretro/snes9x2002.gi
 gb             1  gearboy              https://github.com/drhelius/Gearboy.git                     master     1564f72f21781af142785efc0dd47118565823eb  Makefile           platforms/libretro                -
 gb             2  gambatte             https://github.com/libretro/gambatte-libretro.git           master     c29be25df4e65241cb91830f138e2ef93a4cbdbd  Makefile           .                                 -
 gb             3  tgbdual              https://github.com/libretro/tgbdual-libretro.git            master     0392c9c469e653205e471114c7949c07c83bfce9  Makefile           .                                 -
-gba            1  mgba                 https://github.com/libretro/mgba.git                        master     0756cfb071bf1031b60777cfa02efa360a015c32  Makefile.libretro  .                                 -
+gba            1  mgba                 https://github.com/libretro/mgba.git                        master     517e518c48e351def04042dc159064dd098830a9  Makefile.libretro  .                                 -
 gba            2  gpsp                 https://github.com/libretro/gpsp.git                        master     6d362f608b1ea758062c8a0720f921946229ecf6  Makefile           .                                 -
 gba            3  vba_next             https://github.com/libretro/vba-next.git                    master     3368846492beb2632d8d6b013582abb3b720689e  Makefile.libretro  .                                 -
 virtualboy     1  mednafen_vb          https://github.com/libretro/beetle-vb-libretro.git          master     3d8052cfee21bf3987545edc684c37f150155d4f  Makefile           .                                 -
@@ -38,14 +43,14 @@ supergrafx     1  mednafen_supergrafx  https://github.com/libretro/beetle-superg
 pc88           1  quasi88              https://github.com/libretro/quasi88-libretro.git            master     f1a4c794db12206c8b399e95b3a4285ca3a05443  Makefile           .                                 -
 pc98           1  np2kai               https://github.com/libretro/NP2kai.git                      master     1ea561cd7fd62b33f4e7b3f1c2e30fc3e6089f28  Makefile.libretro  sdl                               -
 pc98           2  nekop2               https://github.com/libretro/libretro-meowPC98.git           master     5fdbb2187f6b14ca7bf668dd52b36c820b989995  Makefile.libretro  libretro                          -
-atari2600      1  stella               https://github.com/stella-emu/stella.git                    master     39a6ac64f67d49f86d4efd8aca8be60ca62f3d5f  Makefile           src/libretro                      -
+atari2600      1  stella               https://github.com/stella-emu/stella.git                    master     39a6ac64f67d49f86d4efd8aca8be60ca62f3d5f  Makefile           src/os/libretro                      -
 atari2600      2  stella2014           https://github.com/libretro/stella2014-libretro.git         master     7d1361e407e63f29e52892655069e5fb4096e691  Makefile           .                                 -
 atari8bit      1  atari800             https://github.com/libretro/libretro-atari800.git           master     05debffb99f6c6dd51ba5206c08614bcda280762  Makefile           .                                 -
 atari7800      1  prosystem            https://github.com/libretro/prosystem-libretro.git          master     8a88014287c7a01cd568067e5a557d0a2b2a051f  Makefile           .                                 -
 lynx           1  handy                https://github.com/libretro/libretro-handy.git              master     bc55d462f0b2d6b073ea93dc552ebd73cec60fd1  Makefile           .                                 -
 lynx           2  mednafen_lynx        https://github.com/libretro/beetle-lynx-libretro.git        master     fcdefcfb3c11d6d2e71be076a5d3df2e88ab73ed  Makefile           .                                 -
 jaguar         1  virtualjaguar        https://github.com/libretro/virtualjaguar-libretro.git      master     cf21e71681b244439e17762811c52b12cd534c64  Makefile           .                                 -
-atarist        1  hatari               https://github.com/libretro/hatari.git                      main       97182f74909036b99ac898f9fc6b6f420a6a7941  Makefile.libretro  .                                 -
+# atarist        1  hatari               https://github.com/libretro/hatari.git                      main       97182f74909036b99ac898f9fc6b6f420a6a7941  Makefile.libretro  .                                 -
 arcade-fbneo   1  fbneo                https://github.com/libretro/FBNeo.git                       master     4985829256c84f298c481139585bbe1800470990  Makefile           src/burner/libretro               -
 arcade-fbneo   2  fbalpha2012          https://github.com/libretro/fbalpha2012.git                 master     0ce31536bef3162fe7e69ff5f555334ec4913cef  makefile.libretro  svn-current/trunk                 -
 arcade-mame    1  mame2010             https://github.com/libretro/mame2010-libretro.git           master     16a9093cf0fded4895c035e7fb01e88f38eaf08d  Makefile           .                                 VRENDER=soft      PTR64=0
@@ -80,15 +85,15 @@ thomson        1  theodore             https://github.com/Zlika/theodore.git    
 bk             1  bk                   https://github.com/libretro/bk-emulator.git                 master     92042a753289cedf05e7e6bd8e75849f83e48966  Makefile.libretro  .                                 -
 palmos         1  mu                   https://github.com/libretro/Mu.git                          master     afaeb157b8ba38a4a9bdf426ba663f7efb2cc6f8  Makefile           libretroBuildSystem               -
 ti83           1  numero               https://github.com/nbarkhina/numero.git                     master     c0b07a39782feafebcde0c8ccfa91fc92732c999  Makefile           .                                 -
-javame         1  squirreljme          https://github.com/XerTheSquirrel/SquirrelJME.git           trunk      6f4f4a0b2a7891e6830e7a27ffd1717cb7ef10dc  makefilelibretro   ratufacoat                        -
+# javame         1  squirreljme          https://github.com/XerTheSquirrel/SquirrelJME.git           trunk      6f4f4a0b2a7891e6830e7a27ffd1717cb7ef10dc  makefilelibretro   ratufacoat                        -
 doom           1  prboom               https://github.com/libretro/libretro-prboom.git             master     ab781e69a8bdb1e8b086df960b09a786f69850f1  Makefile           .                                 -
 quake          1  tyrquake             https://github.com/libretro/tyrquake.git                    master     956701d7ddddeb57f3ace660482c053c78c07418  Makefile           .                                 -
 quake2         1  vitaquake2           https://github.com/libretro/vitaquake2.git                  libretro   058bbf257d0e517426ba445dd2d47b3a90a5c977  Makefile           .                                 -
 wolf3d         1  ecwolf               https://github.com/libretro/ecwolf.git                      master     0cccd9a85d7ffa33fb695691a8a5db246606518c  Makefile           src/libretro                      -
 cavestory      1  nxengine             https://github.com/libretro/nxengine-libretro.git           master     fd1c0686f8b4c0aea9b5addbc077e3ad7da23bb7  Makefile           .                                 -
 rickdangerous  1  xrick                https://github.com/libretro/xrick-libretro.git              master     fcfde3623a04b4e986548e06d46630fcd0bd1e18  Makefile           .                                 -
-scummvm        1  scummvm              https://github.com/libretro/scummvm.git                     master     9ca99835452ed8a1c2ef22d6e30a4795e5417877  Makefile           backends/platform/libretro/build  -
+# scummvm        1  scummvm              https://github.com/libretro/scummvm.git                     master     9ca99835452ed8a1c2ef22d6e30a4795e5417877  Makefile           backends/platform/libretro        -
 mrboom         1  mrboom               https://github.com/libretro/mrboom-libretro.git             master     92d4edc59cfb2ee184c34bc7ebbe97eb3dbbefd2  Makefile           .                                 -
 lowresnx       1  lowresnx             https://github.com/timoinutilis/lowres-nx.git               retroarch  12aeb1690108c5fe3f404475d59f86a12a21949d  Makefile           platform/LibRetro                 -
-microw8        1  uw8                  https://github.com/libretro/uw8-libretro.git                main       1a64f4bde9662cb3dc04214d2b9f8ead19c85f0a  Makefile           .                                 -
+# microw8        1  uw8                  https://github.com/libretro/uw8-libretro.git                main       1a64f4bde9662cb3dc04214d2b9f8ead19c85f0a  Makefile           .                                 -
 smoke-test     1  2048                 https://github.com/libretro/libretro-2048.git               master     39333f7b13dc4daea7c151d9c38d22b961246343  Makefile.libretro  .                                 -

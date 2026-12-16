@@ -1,0 +1,23 @@
+Subject: Include <math.h> from C in PS3_include.h
+
+Upstream: not sent yet
+
+PS3_include.h is included by retrodep/archdep.c, a C file, but includes
+the C++ header <cmath>. Use <math.h> when compiling C.
+---
+diff --git a/include/PS3_include.h b/include/PS3_include.h
+index c6ace2e..b6d64bf 100644
+--- a/include/PS3_include.h
++++ b/include/PS3_include.h
+@@ -2,7 +2,11 @@
+ #include <sys/timer.h>
+ #include <sys/types.h>
+ #include <sys/time.h>
++#ifdef __cplusplus
+ #include <cmath>
++#else
++#include <math.h>
++#endif
+ 
+ #ifndef PS3_HEADER
+ #define PS3_HEADER
