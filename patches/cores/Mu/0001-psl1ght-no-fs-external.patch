@@ -1,0 +1,20 @@
+Subject: Include sys/fs_external.h only with the Sony SDK
+
+Upstream: not sent yet
+
+The bundled libretro-common includes <sys/fs_external.h> on every __PS3__
+build, but only Sony's SDK has it; PSL1GHT does not.
+---
+diff --git a/libretroBuildSystem/libretro-common/include/retro_miscellaneous.h b/libretroBuildSystem/libretro-common/include/retro_miscellaneous.h
+index 83b4cf3..6b7c671 100644
+--- a/libretroBuildSystem/libretro-common/include/retro_miscellaneous.h
++++ b/libretroBuildSystem/libretro-common/include/retro_miscellaneous.h
+@@ -39,7 +39,7 @@
+ #include <Xtl.h>
+ #endif
+ 
+-#if defined(__PS3__)
++#if defined(__PS3__) && !defined(__PSL1GHT__)
+ #include <sys/fs_external.h>
+ #endif
+ 

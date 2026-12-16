@@ -1,14 +1,15 @@
 # retroarch-ps3
 
 Unofficial PlayStation 3 builds of [RetroArch](https://github.com/libretro/RetroArch), made with
-[PS3DK](https://github.com/FirebirdTA01/PS3DK). This is not a libretro release. libretro publishes no PS3 builds,
+[PSL1GHT](https://github.com/ps3dev/PSL1GHT) and [ps3toolchain](https://github.com/ps3dev/ps3toolchain), the SDK
+upstream builds the PS3 port with. This is not a libretro release. libretro publishes no PS3 builds,
 so this repository builds upstream RetroArch for the PS3 and releases the result.
 
 ## Status
 
-Nothing is released yet. `scripts/build.sh --all` builds RetroArch at the pinned commit and a core for 51 of the 59
-systems in `cores.txt`, 14 of them with an alternate. Only the 2048 build has run, in the RPCS3 emulator; nothing
-has been tested on a real PS3.
+Nothing is released yet. `scripts/build.sh --all` builds RetroArch at the pinned commit, with no changes to its
+source, and a core for 59 of the 60 systems in `cores.txt`, 13 of them with an alternate. Only the 2048 build has
+run, in the RPCS3 emulator; nothing has been tested on a real PS3.
 
 ## How it works
 
@@ -17,26 +18,26 @@ the patches in `patches/`, builds, and packages.
 
 | Path | What it holds |
 |---|---|
-| `versions.env` | the pinned RetroArch, PS3DK and core-info commits, and the package IDs |
+| `versions.env` | the pinned RetroArch, toolchain, PSL1GHT and core-info versions, and the package IDs |
 | `cores.txt` | the systems, each with its cores in order of preference, and each core's repository and pinned commit |
-| `patches/` | changes upstream has not merged yet: `retroarch/`, and `cores/<repository>/` for the cores |
+| `patches/` | changes upstream has not merged yet, in `cores/<repository>/` (and `retroarch/` when needed) |
 | `scripts/build.sh` | the build: fetch, patch, build, package |
-| `tools/` | `sprxlinker-opd-fill`, which points the `.opd` entries PS3DK leaves at address 0 at a trap instruction |
 
 On the PS3 each core is its own executable: RetroArch linked with that one core.
 
 ### Building
 
-It needs PS3DK installed, GNU Make 4, git and Python 3. It has been run on macOS only.
+It needs ps3toolchain with PSL1GHT installed (the release and commit in `versions.env`), GNU Make 4 and git. It has
+been run on macOS only.
 
 ```sh
-PS3DEV=~/.ps3dk/v0.36.0-fixes/ps3dev scripts/build.sh            # the 2048 smoke test
-PS3DEV=~/.ps3dk/v0.36.0-fixes/ps3dev scripts/build.sh nes snes   # chosen systems
-PS3DEV=~/.ps3dk/v0.36.0-fixes/ps3dev scripts/build.sh --all      # every system but smoke-test
+PS3DEV=~/.ps3toolchain/nightly-2026-10-11/ps3dev scripts/build.sh            # the 2048 smoke test
+PS3DEV=~/.ps3toolchain/nightly-2026-10-11/ps3dev scripts/build.sh nes snes   # chosen systems
+PS3DEV=~/.ps3toolchain/nightly-2026-10-11/ps3dev scripts/build.sh --all      # every system but smoke-test
 ```
 
 Sources go to `build/src`, logs to `build/logs`. The PKG and `results.tsv`, which says what each core did, go to
-`dist/`. A second run reuses the sources and RetroArch's objects while the pins and patches stay the same. A core
+`dist/`. A second run reuses the sources and objects while the pins, patches and toolchain stay the same. A core
 whose library holds objects built for the host, not the PS3, counts as failed.
 
 ### Cores and fallbacks
@@ -67,7 +68,8 @@ Planned upstream pull requests, in order:
 2. Random numbers: use the PS3's hardware generator (`sysGetRandomNumber`) in `libretro-common/crypto/kdf.c`.
 3. HTTPS for the PS3 build (RetroArch's built-in TLS client).
 4. The core downloader for the PS3 build.
-5. PS3DK support (`patches/retroarch/0001-ps3dk-support.patch`).
+5. `-mno-sum-in-toc` in `Makefile.psl1ght`: with GCC 13, `griffin.o`'s TOC overflows without it. The build passes
+   it on the make line until then.
 6. The PS3 build's default core download address.
 
 ## Licenses

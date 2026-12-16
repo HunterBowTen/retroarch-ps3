@@ -1,0 +1,23 @@
+Subject: Skip the Sony time headers on PSL1GHT
+
+Upstream: not sent yet
+
+ps3_headers.h includes <sys/sys_time.h> and <sys/timer.h>, which only Sony's
+SDK has. Only the !__PSL1GHT__ code below uses them (sys_timer_usleep,
+sys_time_get_system_time).
+---
+diff --git a/deps-ps3/ps3_headers.h b/deps-ps3/ps3_headers.h
+index ce63c89..fea3103 100644
+--- a/deps-ps3/ps3_headers.h
++++ b/deps-ps3/ps3_headers.h
+@@ -1,8 +1,10 @@
+ #include <unistd.h>
+ #include <sys/stat.h>
+ #include <sys/time.h>
++#ifndef __PSL1GHT__
+ #include <sys/sys_time.h>
+ #include <sys/timer.h>
++#endif
+ #include <dirent.h>
+ #include <sys/cdefs.h>
+ #include <ctype.h>

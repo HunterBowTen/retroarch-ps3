@@ -1,0 +1,30 @@
+Subject: Build m3u_file.c in static builds too
+
+Upstream: not sent yet
+
+Static builds leave libretro-common to the frontend, but current RetroArch
+no longer has formats/m3u/m3u_file.c, so linking it with theodore fails on
+m3u_file_init and the rest. Always build it.
+---
+diff --git a/Makefile.common b/Makefile.common
+index 4d9d48b..457ce0a 100644
+--- a/Makefile.common
++++ b/Makefile.common
+@@ -23,6 +23,9 @@ SOURCES_C += $(CORE_DIR)/src/vkeyb/vkeyb.c
+ SOURCES_C += $(CORE_DIR)/src/vkeyb/vkeyb_config.c
+ SOURCES_C += $(CORE_DIR)/src/vkeyb/vkeyb_layout.c
+ 
++# RetroArch no longer carries m3u_file.c, so a static build needs its own.
++SOURCES_C += $(LIBRETRO_COMM_DIR)/formats/m3u/m3u_file.c
++
+ ifneq ($(STATIC_LINKING), 1)
+     SOURCES_C += $(LIBRETRO_COMM_DIR)/compat/compat_posix_string.c
+     SOURCES_C += $(LIBRETRO_COMM_DIR)/compat/compat_strcasestr.c
+@@ -31,7 +34,6 @@ ifneq ($(STATIC_LINKING), 1)
+     SOURCES_C += $(LIBRETRO_COMM_DIR)/encodings/encoding_utf.c
+     SOURCES_C += $(LIBRETRO_COMM_DIR)/file/file_path.c
+     SOURCES_C += $(LIBRETRO_COMM_DIR)/file/file_path_io.c
+-    SOURCES_C += $(LIBRETRO_COMM_DIR)/formats/m3u/m3u_file.c
+     SOURCES_C += $(LIBRETRO_COMM_DIR)/lists/string_list.c
+     SOURCES_C += $(LIBRETRO_COMM_DIR)/streams/file_stream.c
+     SOURCES_C += $(LIBRETRO_COMM_DIR)/string/stdstring.c

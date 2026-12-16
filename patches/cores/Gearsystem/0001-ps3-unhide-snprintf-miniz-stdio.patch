@@ -1,0 +1,23 @@
+Subject: Let C++ see snprintf on PS3, and build miniz with stdio
+
+Upstream: not sent yet
+
+newlib 1.20 (PSL1GHT) declares snprintf and vsnprintf only when __STRICT_ANSI__
+is unset or for C99, and -std=c++11 sets it. Undefine it in the PS3 build.
+common.h also uses miniz's file functions, which MINIZ_NO_STDIO removes;
+newlib has stdio, so build miniz with it.
+---
+diff --git a/platforms/libretro/Makefile b/platforms/libretro/Makefile
+index aababae..757308b 100644
+--- a/platforms/libretro/Makefile
++++ b/platforms/libretro/Makefile
+@@ -159,7 +159,8 @@ else ifneq (,$(filter $(platform), ps3 psl1ght))
+ 	CC = $(PS3DEV)/ppu/bin/ppu-$(COMMONLV)gcc$(EXE_EXT)
+ 	CXX = $(PS3DEV)/ppu/bin/ppu-$(COMMONLV)g++$(EXE_EXT)
+ 	AR = $(PS3DEV)/ppu/bin/ppu-$(COMMONLV)ar$(EXE_EXT)
+-	PLATFORM_FLAGS += -DMINIZ_NO_TIME -DMINIZ_NO_STDIO -Wall -D__ppc__ -DMSB_FIRST
++	# newlib hides snprintf and vsnprintf from strict C++ (-std=c++11).
++	PLATFORM_FLAGS += -DMINIZ_NO_TIME -Wall -D__ppc__ -DMSB_FIRST -U__STRICT_ANSI__
+ 	STATIC_LINKING = 1
+ # OSX
+ else ifneq (,$(findstring osx,$(platform)))

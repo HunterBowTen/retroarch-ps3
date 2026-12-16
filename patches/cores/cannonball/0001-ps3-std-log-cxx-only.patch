@@ -1,0 +1,20 @@
+Subject: Keep the PS3 std::log define to C++
+
+Upstream: not sent yet
+
+ym2151.c is C now, but still maps log to std::log on __PS3__, which C
+cannot compile. Apply it only to C++.
+---
+diff --git a/src/main/hwaudio/ym2151.c b/src/main/hwaudio/ym2151.c
+index 095f095..b42d5de 100644
+--- a/src/main/hwaudio/ym2151.c
++++ b/src/main/hwaudio/ym2151.c
+@@ -29,7 +29,7 @@ static void YM2151_chan7_calc(YM2151* self);
+ static void YM2151_advance_eg(YM2151* self);
+ static void YM2151_advance(YM2151* self);
+ 
+-#ifdef __PS3__
++#if defined(__PS3__) && defined(__cplusplus)
+ #define log std::log
+ #endif
+ 

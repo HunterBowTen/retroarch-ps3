@@ -1,0 +1,23 @@
+Subject: Build the MOD player with the psl1ght mixer
+
+Upstream: not sent yet
+
+The psl1ght build adds libretro-common's audio_mixer.c, which calls the
+ibxm MOD player (dispose_replay, module_load, new_replay...), but not
+ibxm.c, so linking RetroArch fails. Add it, as the shared build does.
+---
+diff --git a/Makefile.common b/Makefile.common
+index 99db992..0e4710f 100644
+--- a/Makefile.common
++++ b/Makefile.common
+@@ -50,7 +50,9 @@ ifeq ($(STATIC_LINKING), 1)
+       SOURCES_C += $(LIBRETRO_COMM_DIR)/audio/audio_mixer.c
+    endif
+    ifeq ($(platform), psl1ght)
+-      SOURCES_C += $(LIBRETRO_COMM_DIR)/audio/audio_mixer.c
++      SOURCES_C += $(LIBRETRO_COMM_DIR)/audio/audio_mixer.c \
++                   $(CORE_DIR)/libretro/ibxm/ibxm.c
++      INCFLAGS += -I$(CORE_DIR)/libretro/ibxm
+    endif
+ else
+    ifeq ($(LIBSDL),)

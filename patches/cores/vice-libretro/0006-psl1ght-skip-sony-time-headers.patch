@@ -1,0 +1,18 @@
+Subject: Skip the Sony time headers on PSL1GHT
+
+Upstream: not sent yet
+
+PS3_include.h includes <sys/sys_time.h> and <sys/timer.h>, which only Sony's
+SDK has. Nothing in it uses them, and archdep.c's Sony time code is already
+behind !__PSL1GHT__.
+---
+--- a/include/PS3_include.h
++++ b/include/PS3_include.h
+@@ -1,5 +1,7 @@
++#ifndef __PSL1GHT__
+ #include <sys/sys_time.h>
+ #include <sys/timer.h>
++#endif
+ #include <sys/types.h>
+ #include <sys/time.h>
+ #ifdef __cplusplus

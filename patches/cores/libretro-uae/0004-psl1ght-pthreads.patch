@@ -1,0 +1,193 @@
+Subject: Add pthreads for PSL1GHT
+
+Upstream: not sent yet
+
+PSL1GHT has no pthreads; retrodep/threaddep and deps-ps3/semaphore.h need
+them. deps-ps3, already on the PS3 include path, gets a pthread.h with just
+those calls on lv2 threads and lightweight mutexes and condition variables,
+as RetroArch's rthreads does. Other SDKs keep their own <pthread.h>.
+---
+diff --git a/deps-ps3/pthread.h b/deps-ps3/pthread.h
+new file mode 100644
+index 0000000..cbcc1a9
+--- /dev/null
++++ b/deps-ps3/pthread.h
+@@ -0,0 +1,178 @@
++/* pthreads for PSL1GHT, which has none: only what retrodep/threaddep and
++ * deps-ps3/semaphore.h call, on lv2 threads and lightweight mutexes and
++ * condition variables. Other SDKs keep their own <pthread.h>. */
++#ifndef PUAE_PS3_PTHREAD_H
++#define PUAE_PS3_PTHREAD_H
++
++#ifndef __PSL1GHT__
++#include_next <pthread.h>
++#else
++
++#include <errno.h>
++#include <sched.h>
++#include <stdlib.h>
++#include <string.h>
++#include <sys/thread.h>
++#include <lv2/mutex.h>
++#include <lv2/cond.h>
++
++/* lv2 schedules lower numbers first; 1000 is what RetroArch's threads use.
++ * The stack is generous: the emulated CPU can run on one of these threads. */
++#define PUAE_PS3_THREAD_PRIORITY 1000
++#define PUAE_PS3_THREAD_STACK    (256 * 1024)
++
++typedef sys_ppu_thread_t pthread_t;
++typedef int pthread_attr_t;
++typedef int pthread_mutexattr_t;
++typedef int pthread_condattr_t;
++typedef sys_lwmutex_t pthread_mutex_t;
++
++/* lv2 ties a condition variable to one mutex when it is created, so it is
++ * created on the first wait, with the mutex that wait holds. */
++typedef struct
++{
++   sys_lwcond_t cond;
++   sys_lwmutex_t *bound;
++} pthread_cond_t;
++
++struct puae_ps3_thread_start
++{
++   void *(*routine)(void *);
++   void *arg;
++};
++
++static void puae_ps3_thread_entry(void *data)
++{
++   struct puae_ps3_thread_start start = *(struct puae_ps3_thread_start *)data;
++   free(data);
++   start.routine(start.arg);
++   sysThreadExit(0);
++}
++
++static inline int pthread_create(pthread_t *thread, const pthread_attr_t *attr,
++      void *(*routine)(void *), void *arg)
++{
++   char name[] = "puae";
++   struct puae_ps3_thread_start *start =
++      (struct puae_ps3_thread_start *)malloc(sizeof(*start));
++   (void)attr;
++   if (!start)
++      return EAGAIN;
++   start->routine = routine;
++   start->arg     = arg;
++   if (sysThreadCreate(thread, puae_ps3_thread_entry, start,
++            PUAE_PS3_THREAD_PRIORITY, PUAE_PS3_THREAD_STACK,
++            THREAD_JOINABLE, name) != 0)
++   {
++      free(start);
++      return EAGAIN;
++   }
++   return 0;
++}
++
++static inline int pthread_join(pthread_t thread, void **retval)
++{
++   u64 ret = 0;
++   if (sysThreadJoin(thread, &ret) != 0)
++      return EINVAL;
++   if (retval)
++      *retval = NULL;
++   return 0;
++}
++
++static inline int pthread_detach(pthread_t thread)
++{
++   return sysThreadDetach(thread) == 0 ? 0 : EINVAL;
++}
++
++static inline pthread_t pthread_self(void)
++{
++   sys_ppu_thread_t id = 0;
++   sysThreadGetId(&id);
++   return id;
++}
++
++static inline void pthread_exit(void *retval)
++{
++   (void)retval;
++   sysThreadExit(0);
++}
++
++static inline int pthread_mutex_init(pthread_mutex_t *mutex,
++      const pthread_mutexattr_t *attr)
++{
++   sys_lwmutex_attr_t lwattr;
++   (void)attr;
++   memset(&lwattr, 0, sizeof(lwattr));
++   lwattr.attr_protocol  = SYS_LWMUTEX_PROTOCOL_PRIO;
++   lwattr.attr_recursive = SYS_LWMUTEX_ATTR_NOT_RECURSIVE;
++   return sysLwMutexCreate(mutex, &lwattr) == 0 ? 0 : EAGAIN;
++}
++
++static inline int pthread_mutex_destroy(pthread_mutex_t *mutex)
++{
++   return sysLwMutexDestroy(mutex) == 0 ? 0 : EBUSY;
++}
++
++static inline int pthread_mutex_lock(pthread_mutex_t *mutex)
++{
++   return sysLwMutexLock(mutex, 0) == 0 ? 0 : EINVAL;
++}
++
++static inline int pthread_mutex_trylock(pthread_mutex_t *mutex)
++{
++   return sysLwMutexTryLock(mutex) == 0 ? 0 : EBUSY;
++}
++
++static inline int pthread_mutex_unlock(pthread_mutex_t *mutex)
++{
++   return sysLwMutexUnlock(mutex) == 0 ? 0 : EPERM;
++}
++
++static inline int pthread_cond_init(pthread_cond_t *cond,
++      const pthread_condattr_t *attr)
++{
++   (void)attr;
++   cond->bound = NULL;
++   return 0;
++}
++
++static inline int pthread_cond_destroy(pthread_cond_t *cond)
++{
++   if (cond->bound)
++      sysLwCondDestroy(&cond->cond);
++   cond->bound = NULL;
++   return 0;
++}
++
++static inline int pthread_cond_wait(pthread_cond_t *cond, pthread_mutex_t *mutex)
++{
++   if (!cond->bound)
++   {
++      sys_lwcond_attr_t lwattr;
++      memset(&lwattr, 0, sizeof(lwattr));
++      if (sysLwCondCreate(&cond->cond, mutex, &lwattr) != 0)
++         return EAGAIN;
++      cond->bound = mutex;
++   }
++   return sysLwCondWait(&cond->cond, 0) == 0 ? 0 : EINVAL;
++}
++
++/* Callers signal with the mutex held, so a condition no thread has waited on
++ * yet has no waiter to wake. */
++static inline int pthread_cond_signal(pthread_cond_t *cond)
++{
++   if (cond->bound)
++      sysLwCondSignal(&cond->cond);
++   return 0;
++}
++
++static inline int pthread_cond_broadcast(pthread_cond_t *cond)
++{
++   if (cond->bound)
++      sysLwCondSignalAll(&cond->cond);
++   return 0;
++}
++
++#endif /* __PSL1GHT__ */
++#endif

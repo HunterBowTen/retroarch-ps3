@@ -1,8 +1,0 @@
-#!/usr/bin/env bash
-set -euo pipefail
-HERE="$(cd "$(dirname "$0")" && pwd)"
-for elf in "$@"; do
-  case "$elf" in -*) continue ;; esac
-  python3 -I "$HERE/opd-fill-zero.py" "$elf"
-done
-exec sprxlinker "$@"

@@ -1,0 +1,74 @@
+Subject: Get by without getpwnam, ftime and dirname on PSL1GHT
+
+Upstream: not sent yet
+
+newlib as PSL1GHT ships it lacks all three. Skip the ~username lookup, as
+on the Switch and PSP; read the BIOS time with gettimeofday, which it has;
+and give LoadCueSheet a small dirname of its own.
+---
+diff --git a/src/dos/cdrom_image.cpp b/src/dos/cdrom_image.cpp
+index 04d6997..c344a17 100644
+--- a/src/dos/cdrom_image.cpp
++++ b/src/dos/cdrom_image.cpp
+@@ -447,6 +447,20 @@ static string FAKEdirname(char * file) {
+ #define dirname FAKEdirname
+ #endif
+ 
++#ifdef __PSL1GHT__
++#include <string.h>
++/* newlib here declares dirname but does not implement it */
++static char *psl1ght_dirname(char *path)
++{
++	char *slash = strrchr(path, '/');
++	if (!slash) return (char *)".";
++	if (slash == path) slash++;
++	*slash = '\0';
++	return path;
++}
++#define dirname psl1ght_dirname
++#endif
++
+ bool CDROM_Interface_Image::LoadCueSheet(char *cuefile)
+ {
+ 	Track track = {0, 0, 0, 0, 0, 0, false, NULL};
+diff --git a/src/ints/bios.cpp b/src/ints/bios.cpp
+index 74f7664..1df9275 100644
+--- a/src/ints/bios.cpp
++++ b/src/ints/bios.cpp
+@@ -38,6 +38,8 @@
+ 
+ #if defined(DB_HAVE_CLOCK_GETTIME) && ! defined(WIN32) || defined(ANDROID)
+ //time.h is already included
++#elif defined(__PSL1GHT__)
++#include <sys/time.h>
+ #else
+ #include <sys/timeb.h>
+ #endif
+@@ -534,6 +536,14 @@ static void BIOS_HostTimeSync() {
+ 	struct tm *loctime;
+ 	loctime = localtime(&tp.tv_sec);
+ 	milli = (Bit32u) (tp.tv_nsec / 1000000);
++#elif defined(__PSL1GHT__)
++	/* newlib here has gettimeofday, but neither ftime nor clock_gettime */
++	struct timeval tv;
++	gettimeofday(&tv, NULL);
++
++	struct tm *loctime;
++	loctime = localtime(&tv.tv_sec);
++	milli = (Bit32u) (tv.tv_usec / 1000);
+ #else
+ 	/* Setup time and date */
+ 	struct timeb timebuffer;
+diff --git a/src/misc/cross.cpp b/src/misc/cross.cpp
+index abc3c3f..cbd3791 100644
+--- a/src/misc/cross.cpp
++++ b/src/misc/cross.cpp
+@@ -120,7 +120,7 @@ void Cross::ResolveHomedir(std::string & temp_line) {
+ 	if(temp_line.size() == 1 || temp_line[1] == CROSS_FILESPLIT) { //The ~ and ~/ variant
+ 		char * home = getenv("HOME");
+ 		if(home) temp_line.replace(0,1,std::string(home));
+-#if defined HAVE_SYS_TYPES_H && defined HAVE_PWD_H && !defined HAVE_LIBNX && !defined PSP
++#if defined HAVE_SYS_TYPES_H && defined HAVE_PWD_H && !defined HAVE_LIBNX && !defined PSP && !defined __PSL1GHT__
+ 	} else { // The ~username variant
+ 		std::string::size_type namelen = temp_line.find(CROSS_FILESPLIT);
+ 		if(namelen == std::string::npos) namelen = temp_line.size();

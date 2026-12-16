@@ -1,0 +1,19 @@
+Subject: Include <stdio.h> in burner.h
+
+Upstream: not sent yet
+
+burner.h declares functions taking FILE* but includes <stdio.h> only through
+other headers, which PSL1GHT's do not do.
+---
+diff --git a/src/burner/burner.h b/src/burner/burner.h
+index 3aa4257..41fc720 100644
+--- a/src/burner/burner.h
++++ b/src/burner/burner.h
+@@ -3,6 +3,7 @@
+ #pragma once
+ #include <limits.h>
+ #include <stdarg.h>
++#include <stdio.h>
+ #include <stdlib.h>
+ #include <string.h>
+ #include <math.h>

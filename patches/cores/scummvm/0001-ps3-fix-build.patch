@@ -1,0 +1,43 @@
+Subject: Fix the PS3 build
+
+Upstream: not sent yet
+
+- Merge the libraries with a plain ar for -M, as on the Wii U: AR carries
+  "rcs", and "ar rcs -M" builds nothing useful, so linking failed on
+  hundreds of Common:: symbols.
+- Use the PPU ranlib, not the host one.
+- Drop -mvsx and -mvsx-timode: the Cell PPU has no VSX.
+- Drop HAVE_OPENGL: PSL1GHT has no OpenGL.
+- Build the lite engine set, for the PS3's 256 MB.
+---
+diff --git a/backends/platform/libretro/Makefile b/backends/platform/libretro/Makefile
+index 5a4aaac7..0000d87d 100644
+--- a/backends/platform/libretro/Makefile
++++ b/backends/platform/libretro/Makefile
+@@ -182,13 +182,14 @@ else ifneq (,$(filter $(platform), ps3 psl1ght))
+    CC = $(PS3DEV)/ppu/bin/ppu-$(COMMONLV)gcc$(EXE_EXT)
+    CXX = $(PS3DEV)/ppu/bin/ppu-$(COMMONLV)g++$(EXE_EXT)
+    AR = $(PS3DEV)/ppu/bin/ppu-$(COMMONLV)ar$(EXE_EXT) rcs
++   AR_ALONE = $(PS3DEV)/ppu/bin/ppu-$(COMMONLV)ar$(EXE_EXT)
++   RANLIB = $(PS3DEV)/ppu/bin/ppu-$(COMMONLV)ranlib$(EXE_EXT)
+    DEFINES := -D__PS3__ -DRETRO_IS_BIG_ENDIAN=1 -DRETRO_IS_LITTLE_ENDIAN=0 -DWORDS_BIGENDIAN=1 -mcpu=cell -mno-fp-in-toc -I$(PS3DEV)/ppu/include
+    ifeq ($(platform), psl1ght)
+       DEFINES += -D__PSL1GHT__
+-      CFLAGS   += -mvsx -mvsx-timode
+-      CXXFLAGS += -mvsx -mvsx-timode
+-      HAVE_OPENGL := 1
+    endif
++   # The PS3 has 256 MB: the lite engine set, as on the Wii and Wii U.
++   LITE := 1
+    STATIC_LINKING = 1
+ 
+ # Nintendo Wii
+@@ -685,7 +686,7 @@ else
+ endif
+ endif
+ 
+-ifneq (,$(filter $(platform), wiiu emscripten))
++ifneq (,$(filter $(platform), wiiu emscripten ps3 psl1ght))
+ $(TARGET): $(OBJS) libdeps.a libdetect.a
+ 	$(MKDIR) libtemp
+ 	$(CP) $+ libtemp/

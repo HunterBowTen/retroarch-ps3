@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds RetroArch for the PS3 with PS3DK from the pins in versions.env and cores.txt.
+# Builds RetroArch for the PS3 with PSL1GHT from the pins in versions.env and cores.txt.
 set -uo pipefail
 
 usage() {
@@ -14,7 +14,8 @@ becomes its default, the next one its alternate. A core that fails is logged
 and the next one is tried.
 
 Environment:
-  PS3DEV  the PS3DK install (required), e.g. ~/.ps3dk/v0.36.0-fixes/ps3dev
+  PS3DEV  the ps3toolchain install with PSL1GHT (required),
+          e.g. ~/.ps3toolchain/nightly-2026-10-11/ps3dev
   JOBS    parallel jobs (default: all CPUs)
 EOF
 }
@@ -43,7 +44,7 @@ patch_id() { cat "$1"/*.patch 2>/dev/null | shasum -a 256 | cut -c1-16; }
 prepare() {
   local url="$1" commit="$2" dir="$3" pdir="$4" stamp p
   case "$dir" in "$SRC"/*) ;; *) die "refusing to fetch outside $SRC: $dir" ;; esac
-  stamp="$commit $(patch_id "$pdir")"
+  stamp="$commit $(patch_id "$pdir") $TOOLCHAIN_ID"
   [ "$(cat "$dir/.retroarch-ps3-stamp" 2>/dev/null)" = "$stamp" ] && return 0
   rm -rf "$dir" && mkdir -p "$dir" &&
     git -C "$dir" init -q &&
@@ -69,7 +70,7 @@ build_core() {
   # Patches go by repository, so the VICE cores share theirs.
   local pdir tree="$SRC/cores/$core" log="$LOGS/core-$core.log" lib key foreign
   pdir="$ROOT/patches/cores/$(basename "$url" .git)"
-  key="$commit $args $(patch_id "$pdir")"
+  key="$commit $args $(patch_id "$pdir") $TOOLCHAIN_ID"
   if [ -f "$OUT/$core.a" ] && [ "$(cat "$OUT/$core.a.key" 2>/dev/null)" = "$key" ]; then
     return 0
   fi
@@ -106,7 +107,7 @@ link_core() {
   cp "$OUT/$core.a" "$RA/libretro_psl1ght.a"
   # The ELF depends only on RetroArch's objects, so a new core would not relink it.
   rm -f "$RA/retroarch_psl1ght.elf" "$RA/retroarch_psl1ght.self"
-  ( cd "$RA" && $MAKE -f Makefile.psl1ght -j"$JOBS" "$INC" "SPRX=$SPRX_TOOL" ) > "$log" 2>&1 < /dev/null &&
+  ( cd "$RA" && $MAKE -f Makefile.psl1ght -j"$JOBS" "$MACHDEP" ) > "$log" 2>&1 < /dev/null &&
     [ -f "$RA/retroarch_psl1ght.self" ] ||
     { echo "link failed" > "$RUN/$core"; show_tail "$log"; return 1; }
   cp "$RA/retroarch_psl1ght.self" "$OUT/${core}_libretro_psl1ght.SELF"
@@ -148,20 +149,24 @@ fi
 
 # Pins and toolchain.
 . "$ROOT/versions.env"
-[ -n "${PS3DEV:-}" ] || die "set PS3DEV to the PS3DK install, e.g. ~/.ps3dk/v0.36.0-fixes/ps3dev"
+[ -n "${PS3DEV:-}" ] || die "set PS3DEV to the ps3toolchain install, e.g. ~/.ps3toolchain/nightly-2026-10-11/ps3dev"
 [ -x "$PS3DEV/ppu/bin/ppu-gcc" ] || die "no ppu-gcc in $PS3DEV/ppu/bin"
-export PS3DK="$PS3DEV/ps3dk" PSL1GHT="$PS3DEV/ps3dk" PPU_PREFIX="$PS3DEV/ppu" SPU_PREFIX="$PS3DEV/spu"
+[ -f "$PS3DEV/ppu_rules" ] || die "no PSL1GHT in $PS3DEV (ppu_rules is missing)"
+export PSL1GHT="$PS3DEV"
 export PATH="$PS3DEV/bin:$PS3DEV/ppu/bin:$PS3DEV/spu/bin:$PATH"
+# Part of every cache key: objects from another compiler or PSL1GHT build are never reused.
+psl1ght_id="$(find "$PS3DEV/ppu/lib" "$PS3DEV/ppu/include" -type f \( -name '*.a' -o -name '*.h' \) |
+  LC_ALL=C sort | xargs shasum | shasum | cut -c1-16)"
+TOOLCHAIN_ID="$(ppu-gcc --version | head -n 1) $PS3DEV $psl1ght_id"
 if command -v gmake > /dev/null; then MAKE="gmake"; else MAKE="make"; fi
 case "$($MAKE --version 2>/dev/null)" in
   "GNU Make "[4-9]*) ;;
   *) die "GNU Make 4 or newer is needed (gmake or make)" ;;
 esac
 JOBS="${JOBS:-$(sysctl -n hw.ncpu 2>/dev/null || nproc)}"
-# PS3DK's ppu_rules adds -I.../simdmath, and through the built-in ppu/include
-# <simdmath.h> would then include itself forever.
-INC="LIBPSL1GHT_INC=-I$PS3DEV/ps3dk/ppu/include"
-SPRX_TOOL="$ROOT/tools/sprxlinker-opd-fill"
+# With GCC 13, griffin.o's TOC is 328 bytes over the 64 KiB one object may have;
+# -mno-sum-in-toc brings it to 91%.
+MACHDEP="MACHDEP=-D__PSL1GHT__ -D__PS3__ -mcpu=cell -mno-sum-in-toc"
 
 mkdir -p "$SRC/cores" "$LOGS" "$OUT" "$DIST"
 rm -rf "$RUN" && mkdir -p "$RUN"
@@ -178,7 +183,7 @@ prepare "$CORE_INFO_REPO" "$CORE_INFO_COMMIT" "$INFO_SRC" "$ROOT/patches/core-in
   { show_tail "$LOGS/core-info-fetch.log"; die "could not fetch libretro-core-info"; }
 
 say "salamander (EBOOT.BIN): building"
-( cd "$RA" && $MAKE -f Makefile.psl1ght.salamander -j"$JOBS" "$INC" ) > "$LOGS/salamander.log" 2>&1 < /dev/null &&
+( cd "$RA" && $MAKE -f Makefile.psl1ght.salamander -j"$JOBS" ) > "$LOGS/salamander.log" 2>&1 < /dev/null &&
   [ -f "$RA/pkg/psl1ght/pkg/USRDIR/EBOOT.BIN" ] ||
   { show_tail "$LOGS/salamander.log"; die "the salamander build failed"; }
 

@@ -1,0 +1,20 @@
+Subject: Add PSL1GHT's include folder to the psl1ght build
+
+Upstream: not sent yet
+
+The bundled libretro-common includes <lv2/sysfs.h>, which PSL1GHT installs in
+$(PS3DEV)/ppu/include, a folder the compiler does not search by default.
+---
+diff --git a/Makefile.libretro b/Makefile.libretro
+index 8494661..c2bbf29 100644
+--- a/Makefile.libretro
++++ b/Makefile.libretro
+@@ -297,7 +297,7 @@ else ifneq (,$(filter $(platform), ps3 psl1ght))
+ 	HAVE_COMPAT = 1
+ 	CFLAGS += -DWORDS_BIGENDIAN -DMSB_FIRST
+ 	ifeq ($(platform), psl1ght)
+-		PLATFORM_DEFINES += -D__PSL1GHT__ 
++		PLATFORM_DEFINES += -D__PSL1GHT__ -I$(PS3DEV)/ppu/include
+ 	endif
+ 	
+ # PSP

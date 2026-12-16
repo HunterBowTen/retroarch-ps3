@@ -1,0 +1,33 @@
+Subject: Include <string.h> instead of <memory.h>
+
+Upstream: not sent yet
+
+<memory.h> is an old BSD header that only pulls in <string.h>; newlib as
+shipped with PSL1GHT does not have it.
+---
+diff --git a/src/cpu/cpu.cpp b/src/cpu/cpu.cpp
+index ff1960c..493319e 100644
+--- a/src/cpu/cpu.cpp
++++ b/src/cpu/cpu.cpp
+@@ -22,7 +22,7 @@
+ #include <stddef.h>
+ #include "dosbox.h"
+ #include "cpu.h"
+-#include "memory.h"
++#include <string.h>
+ #include "debug.h"
+ #include "mapper.h"
+ #include "setup.h"
+diff --git a/src/hardware/mame/emu.h b/src/hardware/mame/emu.h
+index dfacd66..2575ece 100644
+--- a/src/hardware/mame/emu.h
++++ b/src/hardware/mame/emu.h
+@@ -11,7 +11,7 @@
+ #include <math.h>
+ #include <float.h>
+ #include <stdlib.h>
+-#include <memory.h>
++#include <string.h>
+ 
+ #if C_DEBUG
+ #include <stdio.h>

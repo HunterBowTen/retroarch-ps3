@@ -1,0 +1,21 @@
+Subject: Let C++ see vsnprintf on PSL1GHT
+
+Upstream: not sent yet
+
+newlib 1.20 declares vsnprintf only when __STRICT_ANSI__ is unset or for C99,
+and -std=c++14 sets it. Undefine it in the psl1ght build.
+---
+diff --git a/Makefile b/Makefile
+index 362f632..26e2c29 100644
+--- a/Makefile
++++ b/Makefile
+@@ -218,7 +218,8 @@ else ifeq ($(platform), psl1ght)
+    CC_AS = $(PS3DEV)/ppu/bin/ppu-gcc$(EXE_EXT)
+    AR = $(PS3DEV)/ppu/bin/ppu-ar$(EXE_EXT)
+    CFLAGS += -D__PSL1GHT__ -mcpu=cell -D_XOPEN_SOURCE=500
+-   CXXFLAGS += -D__PSL1GHT__ -mcpu=cell -DDISABLE_AUDIO_THREAD=1 -D_XOPEN_SOURCE=500
++   # newlib hides vsnprintf from strict C++ (-std=c++14).
++   CXXFLAGS += -D__PSL1GHT__ -mcpu=cell -DDISABLE_AUDIO_THREAD=1 -D_XOPEN_SOURCE=500 -U__STRICT_ANSI__
+    STATIC_LINKING = 1
+ else
+    CC ?= gcc
