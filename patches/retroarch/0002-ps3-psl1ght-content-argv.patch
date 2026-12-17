@@ -1,0 +1,88 @@
+Subject: PS3: take the content path from the launch arguments in PSL1GHT builds
+
+Upstream: not sent yet
+
+frontend_ps3_get_env read argv[1] as the content to load only in Cell SDK
+builds: the block sat inside #ifndef __PSL1GHT__. frontend_ps3_exec passes
+the content as argv[1] when it relaunches into another core (a playlist,
+history, or content loaded with a core that is not the running one), and
+external launchers pass it the same way, so on PSL1GHT the new core came up
+with "core requires content, but nothing was provided". Only the cellGame
+calls and the multiMAN check are SDK-only; the argument handling is not.
+
+Take the first non-empty argument after the SELF: RPCS3 started from its
+command line passes an empty argv[1] before the arguments it forwards.
+---
+diff --git a/frontend/drivers/platform_ps3.c b/frontend/drivers/platform_ps3.c
+index 699ecfe..3f6e148 100644
+--- a/frontend/drivers/platform_ps3.c
++++ b/frontend/drivers/platform_ps3.c
+@@ -349,10 +349,10 @@ static void frontend_ps3_get_env(int *argc, char *argv[],
+    CellGameContentSize size;
+    unsigned int type, attributes;
+    char dirname[CELL_GAME_DIRNAME_SIZE];
++#endif
+ #ifndef IS_SALAMANDER
+    struct rarch_main_wrap *params = (struct rarch_main_wrap*)params_data;
+ #endif
+-#endif
+ #ifndef IS_SALAMANDER
+    bool verbosity = verbosity_is_enabled();
+ 
+@@ -384,24 +384,42 @@ static void frontend_ps3_get_env(int *argc, char *argv[],
+    else
+ #endif
+ #endif
++#endif
+ #ifndef IS_SALAMANDER
+-   if (params && *argc > 1 && (argv[1] && *argv[1]))
++   if (params)
++   {
++      /* The first argument after the SELF is the content. Skip empty
++       * ones: RPCS3 started from its command line puts an empty
++       * string before the arguments it passes on. */
++      int i;
++      const char *content = NULL;
++
++      for (i = 1; i < *argc; i++)
++         if (argv[i] && *argv[i])
++         {
++            content = argv[i];
++            break;
++         }
++
++      if (content
+ #ifdef HAVE_NETWORKING
+-   /* If the process was forked for netplay purposes,
+-      DO NOT touch the arguments. */
+-   if (!string_is_equal(argv[1], "-H") && !string_is_equal(argv[1], "-C"))
++            /* If the process was forked for netplay purposes,
++               DO NOT touch the arguments. */
++            && !string_is_equal(content, "-H")
++            && !string_is_equal(content, "-C")
+ #endif
+-   {
+-      params->content_path  = argv[1];
+-      params->sram_path     = NULL;
+-      params->state_path    = NULL;
+-      params->config_path   = NULL;
+-      params->libretro_path = NULL;
+-      params->flags        &= ~(RARCH_MAIN_WRAP_FLAG_VERBOSE
+-                              | RARCH_MAIN_WRAP_FLAG_NO_CONTENT);
+-      params->flags        |=   RARCH_MAIN_WRAP_FLAG_TOUCHED;
++         )
++      {
++         params->content_path  = content;
++         params->sram_path     = NULL;
++         params->state_path    = NULL;
++         params->config_path   = NULL;
++         params->libretro_path = NULL;
++         params->flags        &= ~(RARCH_MAIN_WRAP_FLAG_VERBOSE
++                                 | RARCH_MAIN_WRAP_FLAG_NO_CONTENT);
++         params->flags        |=   RARCH_MAIN_WRAP_FLAG_TOUCHED;
++      }
+    }
+-#endif
+ #endif
+ 
+    fill_derived_paths();

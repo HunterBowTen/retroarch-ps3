@@ -1,0 +1,28 @@
+Subject: libco/ppc: start a coroutine with its entry's TOC
+
+Upstream: not sent yet
+
+With LIBCO_PPC_ASM on the PS3, co_swap_asm keeps r2 in the second word of
+the buffer, where co_create copies the entry's TOC from its descriptor.
+The priming CO_SWAP_ASM(t, t) then saved co_create's own TOC over it, and
+in a program linked with several TOC groups (RetroArch with DOSBox-SVN)
+wrap_dosbox started with libco's TOC and read a null pointer from it.
+---
+diff --git a/libretro/deps/common/libco/ppc.c b/libretro/deps/common/libco/ppc.c
+index b6f8d18..ee5ca4f 100644
+--- a/libretro/deps/common/libco/ppc.c
++++ b/libretro/deps/common/libco/ppc.c
+@@ -555,6 +555,13 @@ cothread_t co_create(unsigned int size, void (*entry_)(void))
+          have proper values when thread is begun */
+       CO_SWAP_ASM(t, t);
+ 
++#if LIBCO_PPCDESC && defined(LIBCO_PPC_ASM)
++      /* co_swap_asm keeps r2 in the second word, where the entry's
++         descriptor put its TOC; the swap above saved this function's
++         TOC over it. In a program with several TOCs they differ. */
++      ((void**)t)[1] = ((void**)entry)[1];
++#endif
++
+ #if LIBCO_PPCDESC
+       /* Get real address */
+       entry     = (uintptr_t) *(void**)entry;

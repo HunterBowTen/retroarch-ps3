@@ -4,13 +4,15 @@ Upstream: not sent yet
 
 Build for the PS3 with PSL1GHT the way the Wii U target builds: fake SDL,
 big-endian PowerPC defines, a static library, no recompiler. The libretro
-port runs DOSBox on libco, which RetroArch's PS3 build provides.
+port runs DOSBox on libco; LIBCO_PPC_ASM makes it switch through the
+co_swap_asm that RetroArch's PS3 build links (libco/ps3.S), since the
+generic PowerPC switch runs code from data, which the PS3 refuses.
 ---
 diff --git a/libretro/Makefile.libretro b/libretro/Makefile.libretro
-index 782589a..918b751 100644
+index 782589a..0c0e053 100644
 --- a/libretro/Makefile.libretro
 +++ b/libretro/Makefile.libretro
-@@ -157,6 +157,16 @@ else ifeq ($(platform), wiiu)
+@@ -157,6 +157,17 @@ else ifeq ($(platform), wiiu)
  	COMMONFLAGS += -DGEKKO -DWIIU -DHW_RVL -mcpu=750 -meabi -mhard-float -I./deps/include/
  	COMMONFLAGS += -U__INT32_TYPE__ -U __UINT32_TYPE__ -D__INT32_TYPE__=int -DWITH_FAKE_SDL -D__POWERPC__ -D__ppc__ -DMSB_FIRST -DWORDS_BIGENDIAN=1
  	STATIC_LINKING = 1
@@ -20,7 +22,8 @@ index 782589a..918b751 100644
 +	CXX = $(PS3DEV)/ppu/bin/ppu-g++$(EXE_EXT)
 +	AR = $(PS3DEV)/ppu/bin/ppu-ar$(EXE_EXT)
 +	WITH_FAKE_SDL = 1
-+	COMMONFLAGS += -D__PS3__ -D__PSL1GHT__ -mcpu=cell -I$(PS3DEV)/ppu/include
++	# libco switches through RetroArch's ps3.S (co_swap_asm): code in data does not run on the PS3.
++	COMMONFLAGS += -D__PS3__ -D__PSL1GHT__ -mcpu=cell -I$(PS3DEV)/ppu/include -DLIBCO_PPC_ASM
 +	COMMONFLAGS += -DWITH_FAKE_SDL -D__POWERPC__ -D__ppc__ -DMSB_FIRST -DWORDS_BIGENDIAN=1
 +	STATIC_LINKING = 1
 +	WITH_DYNAREC =

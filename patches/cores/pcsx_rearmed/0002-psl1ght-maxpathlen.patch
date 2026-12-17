@@ -1,0 +1,14 @@
+diff --git a/Makefile.libretro b/Makefile.libretro
+index 72e6ede..99d1e5d 100644
+--- a/Makefile.libretro
++++ b/Makefile.libretro
+@@ -336,6 +336,9 @@ else ifeq ($(platform), psl1ght)
+ 	CFLAGS += -DBLARGG_BIG_ENDIAN=1 -D__ppc__ -D__PS3__ -D__PSL1GHT__
+ 	CFLAGS += -I$(PSL1GHT)/ppu/include
+ 	CFLAGS += -DNO_DYLIB
++	# newlib's sys/unistd.h defines MAXPATHLEN as 1024 and include/config.h
++	# falls back to 256: files would disagree on the layout of Config.
++	CFLAGS += -DMAXPATHLEN=1024
+ 	NO_UNDEF_CHECK := 1
+ 	STATIC_LINKING := 1
+ 	NO_MMAP := 1

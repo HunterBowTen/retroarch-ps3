@@ -4,10 +4,14 @@ set -uo pipefail
 
 usage() {
   cat >&2 <<'EOF'
-usage: scripts/build.sh [--all] [SYSTEM...]
+usage: scripts/build.sh [--all] [--portable] [SYSTEM...]
 
 Builds RetroArch and the cores of each SYSTEM in cores.txt (default: smoke-test),
-then packs them into a PKG in dist/. --all builds every system but smoke-test.
+then packs them into a PKG in dist/, and each core into its own zip in
+dist/cores/. --all builds every system but smoke-test.
+
+--portable also packs a PKG with no cores: RetroArch on its own, which starts
+in the menu; cores are added later from the per-core zips.
 
 A system's cores are tried in order of preference: the first core that builds
 becomes its default, the next one its alternate. A core that fails is logged
@@ -28,6 +32,8 @@ OUT="$BUILD/out"
 RUN="$BUILD/run"
 DIST="$ROOT/dist"
 RA="$SRC/RetroArch"
+# RetroArch built with no core, for the portable PKG.
+RA_DUMMY="$SRC/RetroArch-dummy"
 INFO_SRC="$SRC/libretro-core-info"
 
 say() { printf '%s %s\n' "$(date +%H:%M:%S)" "$*" >&2; }
@@ -127,9 +133,11 @@ try_core() {
 # Arguments.
 systems=""
 label=""
+portable=0
 while [ $# -gt 0 ]; do
   case "$1" in
     -h|--help) usage; exit 0 ;;
+    --portable) portable=1 ;;
     --all)
       systems="$(grep -v '^#' "$ROOT/cores.txt" | awk '$1 != "smoke-test" && !seen[$1]++ {print $1}')"
       label=full ;;
@@ -138,14 +146,15 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
-[ -n "$systems" ] || systems=smoke-test
+[ -n "$systems" ] || [ $portable -eq 1 ] || systems=smoke-test
 for s in $systems; do
   [ -n "$(system_lines "$s")" ] || die "no system '$s' in cores.txt"
 done
-if [ -z "$label" ]; then
+if [ -z "$label" ] && [ -n "$systems" ]; then
   set -- $systems
   if [ $# -eq 1 ]; then label="$1"; else label=custom; fi
 fi
+command -v zip > /dev/null || die "zip is needed for the per-core zips"
 
 # Pins and toolchain.
 . "$ROOT/versions.env"
@@ -187,50 +196,85 @@ say "salamander (EBOOT.BIN): building"
   [ -f "$RA/pkg/psl1ght/pkg/USRDIR/EBOOT.BIN" ] ||
   { show_tail "$LOGS/salamander.log"; die "the salamander build failed"; }
 
-# Each system: the first core that builds is the default, the next the alternate.
-results="$DIST/results.tsv"
-printf 'system\trank\tcore\tresult\trole\n' > "$results"
-ship=""
-for s in $systems; do
-  found=0
-  while read -r system rank core url _branch commit mk dir args; do
-    if [ $found -ge 2 ]; then
-      printf '%s\t%s\t%s\tnot tried\t-\n' "$system" "$rank" "$core" >> "$results"
-      continue
-    fi
-    if try_core "$core" "$url" "$commit" "$mk" "$dir" "$args"; then
-      found=$((found + 1))
-      if [ $found -eq 1 ]; then role=default; else role=alternate; fi
-      printf '%s\t%s\t%s\tok\t%s\n' "$system" "$rank" "$core" "$role" >> "$results"
-      case " $ship " in *" $core "*) ;; *) ship="$ship $core" ;; esac
-      say "$system: $core is the $role"
-    else
-      printf '%s\t%s\t%s\t%s\t-\n' "$system" "$rank" "$core" "$(cat "$RUN/$core")" >> "$results"
-      say "$system: $core failed ($(cat "$RUN/$core"))"
-    fi
-  done < <(system_lines "$s")
-  [ $found -gt 0 ] || say "$s: no core built, left out"
-done
-[ -n "$ship" ] || die "no core built; nothing to package (see $results)"
+# A fresh stage: RetroArch's committed PKG template and the launcher (salamander).
+new_stage() {
+  local stage="$1"
+  rm -rf "$stage" "$BUILD/template" && mkdir -p "$BUILD/template"
+  git -C "$RA" archive HEAD pkg/psl1ght/pkg | tar -x -C "$BUILD/template" || die "could not copy the PKG template"
+  mv "$BUILD/template/pkg/psl1ght/pkg" "$stage"
+  mkdir -p "$stage/USRDIR/cores" "$stage/USRDIR/info"
+  cp "$RA/pkg/psl1ght/pkg/USRDIR/EBOOT.BIN" "$stage/USRDIR/EBOOT.BIN"
+}
 
-# The PKG: RetroArch's committed template, the launcher, the cores and their info files.
-stage="$BUILD/stage"
-rm -rf "$stage" "$BUILD/template" && mkdir -p "$BUILD/template"
-git -C "$RA" archive HEAD pkg/psl1ght/pkg | tar -x -C "$BUILD/template" || die "could not copy the PKG template"
-mv "$BUILD/template/pkg/psl1ght/pkg" "$stage"
-mkdir -p "$stage/USRDIR/cores" "$stage/USRDIR/info"
-cp "$RA/pkg/psl1ght/pkg/USRDIR/EBOOT.BIN" "$stage/USRDIR/EBOOT.BIN"
-for core in $ship; do
-  cp "$OUT/${core}_libretro_psl1ght.SELF" "$stage/USRDIR/cores/"
-  if [ -f "$INFO_SRC/${core}_libretro.info" ]; then
-    cp "$INFO_SRC/${core}_libretro.info" "$stage/USRDIR/info/"
-  else
-    say "warning: no ${core}_libretro.info in libretro-core-info"
-  fi
-done
-pkg_file="$DIST/retroarch-ps3-${RETROARCH_COMMIT:0:7}-$label.pkg"
-rm -f "$pkg_file"
-pkg --contentid "$CONTENT_ID" "$stage/" "$pkg_file" > "$LOGS/pkg.log" 2>&1 ||
-  { show_tail "$LOGS/pkg.log"; die "packing the PKG failed"; }
-say "done: $pkg_file ($(du -h "$pkg_file" | cut -f1 | tr -d ' '))"
-say "results: $results"
+pack() {
+  local stage="$1" pkg_file="$2"
+  rm -f "$pkg_file"
+  pkg --contentid "$CONTENT_ID" "$stage/" "$pkg_file" > "$LOGS/pkg.log" 2>&1 ||
+    { show_tail "$LOGS/pkg.log"; die "packing $(basename "$pkg_file") failed"; }
+  say "done: $pkg_file ($(du -h "$pkg_file" | cut -f1 | tr -d ' '))"
+}
+
+if [ -n "$systems" ]; then
+  # Each system: the first core that builds is the default, the next the alternate.
+  results="$DIST/results.tsv"
+  printf 'system\trank\tcore\tresult\trole\n' > "$results"
+  ship=""
+  for s in $systems; do
+    found=0
+    while read -r system rank core url _branch commit mk dir args; do
+      if [ $found -ge 2 ]; then
+        printf '%s\t%s\t%s\tnot tried\t-\n' "$system" "$rank" "$core" >> "$results"
+        continue
+      fi
+      if try_core "$core" "$url" "$commit" "$mk" "$dir" "$args"; then
+        found=$((found + 1))
+        if [ $found -eq 1 ]; then role=default; else role=alternate; fi
+        printf '%s\t%s\t%s\tok\t%s\n' "$system" "$rank" "$core" "$role" >> "$results"
+        case " $ship " in *" $core "*) ;; *) ship="$ship $core" ;; esac
+        say "$system: $core is the $role"
+      else
+        printf '%s\t%s\t%s\t%s\t-\n' "$system" "$rank" "$core" "$(cat "$RUN/$core")" >> "$results"
+        say "$system: $core failed ($(cat "$RUN/$core"))"
+      fi
+    done < <(system_lines "$s")
+    [ $found -gt 0 ] || say "$s: no core built, left out"
+  done
+  [ -n "$ship" ] || die "no core built; nothing to package (see $results)"
+
+  # The PKG with the cores, and each core as a zip laid out like USRDIR.
+  stage="$BUILD/stage"
+  new_stage "$stage"
+  rm -rf "$DIST/cores" && mkdir -p "$DIST/cores"
+  for core in $ship; do
+    zipdir="$BUILD/zip/$core"
+    rm -rf "$zipdir" && mkdir -p "$zipdir/cores" "$zipdir/info"
+    cp "$OUT/${core}_libretro_psl1ght.SELF" "$stage/USRDIR/cores/"
+    cp "$OUT/${core}_libretro_psl1ght.SELF" "$zipdir/cores/"
+    if [ -f "$INFO_SRC/${core}_libretro.info" ]; then
+      cp "$INFO_SRC/${core}_libretro.info" "$stage/USRDIR/info/"
+      cp "$INFO_SRC/${core}_libretro.info" "$zipdir/info/"
+    else
+      say "warning: no ${core}_libretro.info in libretro-core-info"
+    fi
+    ( cd "$zipdir" && zip -q -r "$DIST/cores/${core}_libretro_psl1ght.zip" cores info ) ||
+      die "zipping $core failed"
+  done
+  pack "$stage" "$DIST/retroarch-ps3-${RETROARCH_COMMIT:0:7}-$label.pkg"
+  say "results: $results"
+fi
+
+if [ $portable -eq 1 ]; then
+  # RetroArch with no core, built in a tree of its own: HAVE_STATIC_DUMMY changes griffin.o.
+  say "RetroArch with no core: preparing"
+  prepare "$RETROARCH_REPO" "$RETROARCH_COMMIT" "$RA_DUMMY" "$ROOT/patches/retroarch" > "$LOGS/retroarch-dummy-fetch.log" 2>&1 < /dev/null ||
+    { show_tail "$LOGS/retroarch-dummy-fetch.log"; die "could not fetch or patch RetroArch"; }
+  say "RetroArch with no core: building"
+  ( cd "$RA_DUMMY" && $MAKE -f Makefile.psl1ght -j"$JOBS" HAVE_STATIC_DUMMY=1 "$MACHDEP" ) > "$LOGS/retroarch-dummy.log" 2>&1 < /dev/null &&
+    [ -f "$RA_DUMMY/retroarch_psl1ght.self" ] ||
+    { show_tail "$LOGS/retroarch-dummy.log"; die "the build of RetroArch with no core failed"; }
+  # Salamander starts the first executable in USRDIR/cores; this one opens the menu.
+  stage="$BUILD/stage-portable"
+  new_stage "$stage"
+  cp "$RA_DUMMY/retroarch_psl1ght.self" "$stage/USRDIR/cores/retroarch_libretro_psl1ght.SELF"
+  pack "$stage" "$DIST/retroarch-ps3-${RETROARCH_COMMIT:0:7}-portable.pkg"
+fi
