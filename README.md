@@ -55,7 +55,7 @@ Versions follow `<RetroArch version>-rsx.<build>`, for example `1.22.2-rsx.1`.
 
 | Page | Contents |
 | --- | --- |
-| [Supported systems and cores](docs/cores.md) | Every system, its cores, and the RPCS3 test result |
+| [Supported systems and cores](docs/cores.md) | Every system, its cores, the game each was tested with, and its speed on a real PS3 |
 | [USB drives and folders](docs/usb-drives.md) | Drive format, the `ROMS` folder layout, and file types per system |
 | [Building RetroRSX](docs/building.md) | Toolchain, build commands, output, core selection, repository layout |
 | [Patches and upstream work](docs/patches.md) | Local RetroArch and core patches, and planned fixes |

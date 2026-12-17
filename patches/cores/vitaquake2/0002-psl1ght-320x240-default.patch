@@ -1,0 +1,14 @@
+diff --git a/libretro/libretro_core_options.h b/libretro/libretro_core_options.h
+index 963e296..7ffca9a 100644
+--- a/libretro/libretro_core_options.h
++++ b/libretro/libretro_core_options.h
+@@ -105,6 +105,9 @@ struct retro_core_option_v2_definition option_defs_us[] = {
+       "320x240"
+ #elif defined(_3DS)
+       "400x240"
++#elif defined(__PSL1GHT__)
++      /* Software rendering: 47-49 fps in the demo on a PS3, 17 at 960x544 */
++      "320x240"
+ #else
+       "960x544"
+ #endif

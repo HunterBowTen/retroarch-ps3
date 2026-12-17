@@ -56,7 +56,8 @@ atari8bit      1  atari800             https://github.com/libretro/libretro-atar
 atari7800      1  prosystem            https://github.com/libretro/prosystem-libretro.git          master     8a88014287c7a01cd568067e5a557d0a2b2a051f  Makefile           .                    -
 lynx           1  handy                https://github.com/libretro/libretro-handy.git              master     bc55d462f0b2d6b073ea93dc552ebd73cec60fd1  Makefile           .                    -
 lynx           2  mednafen_lynx        https://github.com/libretro/beetle-lynx-libretro.git        master     fcdefcfb3c11d6d2e71be076a5d3df2e88ab73ed  Makefile           .                    -
-jaguar         1  virtualjaguar        https://github.com/libretro/virtualjaguar-libretro.git      master     cf21e71681b244439e17762811c52b12cd534c64  Makefile           .                    -
+# Removed 2026-12-17, too slow on a PS3 (12 fps of 60): docs/internal/removed-cores.md
+#jaguar         1  virtualjaguar        https://github.com/libretro/virtualjaguar-libretro.git      master     cf21e71681b244439e17762811c52b12cd534c64  Makefile           .                    -
 # atarist        1  hatari               https://github.com/libretro/hatari.git                      main       97182f74909036b99ac898f9fc6b6f420a6a7941  Makefile.libretro  .                                 -
 # arcade-fbneo   1  fbneo                https://github.com/libretro/FBNeo.git                       master     4985829256c84f298c481139585bbe1800470990  Makefile           src/burner/libretro  -
 arcade-fbneo   1  fbalpha2012          https://github.com/libretro/fbalpha2012.git                 master     0ce31536bef3162fe7e69ff5f555334ec4913cef  makefile.libretro  svn-current/trunk    -
@@ -73,12 +74,15 @@ intellivision  1  freeintv             https://github.com/libretro/FreeIntv.git 
 odyssey2       1  o2em                 https://github.com/libretro/libretro-o2em.git               master     14629e951febf3ff15d3ecb47cc8b4d010e8f535  Makefile           .                    -
 vectrex        1  vecx                 https://github.com/libretro/libretro-vecx.git               master     dccff5402a16d1ea7c112095a8e42632bf149506  Makefile.libretro  .                    -
 channelf       1  freechaf             https://github.com/libretro/FreeChaF.git                    master     76c7a84f1f7e80f3e6f2bba96fe100cb24e99124  Makefile           .                    -
-uzebox         1  uzem                 https://github.com/libretro/libretro-uzem.git               master     d991ee94547c8294abc1c4cb73d63116aa58b5bc  Makefile           .                    -
+# Removed 2026-12-17, too slow on a PS3 (21 fps of 60): docs/internal/removed-cores.md
+#uzebox         1  uzem                 https://github.com/libretro/libretro-uzem.git               master     d991ee94547c8294abc1c4cb73d63116aa58b5bc  Makefile           .                    -
 amiga          1  puae                 https://github.com/libretro/libretro-uae.git                master     cf9ae8b26fdb9a8c81f49cb4cc2345df9e758c53  Makefile           .                    -
-c64            1  vice_x64sc           https://github.com/libretro/vice-libretro.git               master     cd72607de795d70fee50b77b8ada053c7847ef55  Makefile           .                    EMUTYPE=x64sc
-c64            2  vice_x64             https://github.com/libretro/vice-libretro.git               master     cd72607de795d70fee50b77b8ada053c7847ef55  Makefile           .                    -
+c64            1  vice_x64             https://github.com/libretro/vice-libretro.git               master     cd72607de795d70fee50b77b8ada053c7847ef55  Makefile           .                    -
+# Removed 2026-12-17, too slow on a PS3 (27 fps of 50): docs/internal/removed-cores.md
+#c64            2  vice_x64sc           https://github.com/libretro/vice-libretro.git               master     cd72607de795d70fee50b77b8ada053c7847ef55  Makefile           .                    EMUTYPE=x64sc
 vic20          1  vice_xvic            https://github.com/libretro/vice-libretro.git               master     cd72607de795d70fee50b77b8ada053c7847ef55  Makefile           .                    EMUTYPE=xvic
-c128           1  vice_x128            https://github.com/libretro/vice-libretro.git               master     cd72607de795d70fee50b77b8ada053c7847ef55  Makefile           .                    EMUTYPE=x128
+# Removed 2026-12-17, too slow on a PS3 (30 fps of 50): docs/internal/removed-cores.md
+#c128           1  vice_x128            https://github.com/libretro/vice-libretro.git               master     cd72607de795d70fee50b77b8ada053c7847ef55  Makefile           .                    EMUTYPE=x128
 plus4          1  vice_xplus4          https://github.com/libretro/vice-libretro.git               master     cd72607de795d70fee50b77b8ada053c7847ef55  Makefile           .                    EMUTYPE=xplus4
 pet            1  vice_xpet            https://github.com/libretro/vice-libretro.git               master     cd72607de795d70fee50b77b8ada053c7847ef55  Makefile           .                    EMUTYPE=xpet
 cbm2           1  vice_xcbm2           https://github.com/libretro/vice-libretro.git               master     cd72607de795d70fee50b77b8ada053c7847ef55  Makefile           .                    EMUTYPE=xcbm2

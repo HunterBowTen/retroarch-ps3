@@ -1,0 +1,43 @@
+diff --git a/frontend/drivers/platform_ps3.c b/frontend/drivers/platform_ps3.c
+--- a/frontend/drivers/platform_ps3.c
++++ b/frontend/drivers/platform_ps3.c
+@@ -331,7 +331,10 @@
+       writable = false;
+    if (filestream_delete(path) != 0 || !writable)
+       return false;
+-   return ps3_user_data_migrate(g_defaults.dirs[DEFAULT_DIR_PORT]);
++   if (!ps3_user_data_migrate(g_defaults.dirs[DEFAULT_DIR_PORT]))
++      return false;
++   ps3_user_defaults_seed(g_defaults.dirs[DEFAULT_DIR_PORT]);
++   return true;
+ }
+ 
+ static void use_app_path(char *content_info_path)
+diff --git a/frontend/drivers/platform_ps3_paths.c b/frontend/drivers/platform_ps3_paths.c
+--- a/frontend/drivers/platform_ps3_paths.c
++++ b/frontend/drivers/platform_ps3_paths.c
+@@ -315,3 +315,11 @@
+    free(src);
+    return ret;
+ }
++
++bool ps3_user_defaults_seed(const char *root)
++{
++   char src[PATH_MAX_LENGTH];
++
++   fill_pathname_join(src, root, "defaults/config", sizeof(src));
++   return ps3_copy_tree(src, g_defaults.dirs[DEFAULT_DIR_MENU_CONFIG], 0);
++}
+diff --git a/frontend/drivers/platform_ps3_paths.h b/frontend/drivers/platform_ps3_paths.h
+--- a/frontend/drivers/platform_ps3_paths.h
++++ b/frontend/drivers/platform_ps3_paths.h
+@@ -14,6 +14,9 @@
+ /* Copies the shared layout's personal data to a user without a
+  * configuration yet; false leaves them without one */
+ bool ps3_user_data_migrate(const char *root);
++/* Copies root's defaults/config (per-core overrides and options) to
++ * the user's config directory, skipping files the user already has */
++bool ps3_user_defaults_seed(const char *root);
+ bool ps3_config_import(const char *path, char *dest, size_t len);
+ 
+ RETRO_END_DECLS

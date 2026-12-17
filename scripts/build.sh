@@ -190,8 +190,10 @@ JOBS="${JOBS:-$(sysctl -n hw.ncpu 2>/dev/null || nproc)}"
 MACHDEP="MACHDEP=-D__PSL1GHT__ -D__PS3__ -mcpu=cell -mno-sum-in-toc"
 # The release's identity (versions.env): the frontend's install and user folders through
 # CFLAGS, which RetroArch's makefiles only add to, and the launcher's IDs through make.
-RA_IDENTITY="$NAME $TITLE_ID $CONTENT_ID $USER_DIR"
-RA_CFLAGS="-DEMULATOR_CONTENT_DIR=\\\"$TITLE_ID\\\" -DPS3_USER_DIR_NAME=\\\"$USER_DIR\\\""
+# Network commands (UDP 55355) for testing on a PS3; off until network_cmd_enable is set.
+RA_FEATURES="-DHAVE_COMMAND -DHAVE_NETWORK_CMD"
+RA_IDENTITY="$NAME $TITLE_ID $CONTENT_ID $USER_DIR $RA_FEATURES"
+RA_CFLAGS="-DEMULATOR_CONTENT_DIR=\\\"$TITLE_ID\\\" -DPS3_USER_DIR_NAME=\\\"$USER_DIR\\\" $RA_FEATURES"
 RA_IDS=("APPID=$TITLE_ID" "CONTENTID=$CONTENT_ID" "TITLE=$NAME")
 PKG_BASE="$DIST/$(printf '%s' "$NAME" | tr '[:upper:]' '[:lower:]')-$VERSION"
 
@@ -220,6 +222,8 @@ new_stage() {
   mv "$BUILD/template/pkg/psl1ght/pkg" "$stage"
   mkdir -p "$stage/USRDIR/cores" "$stage/USRDIR/info"
   cp "$RA/pkg/psl1ght/pkg/USRDIR/EBOOT.BIN" "$stage/USRDIR/EBOOT.BIN"
+  # Per-core overrides RetroArch copies to a user's config folder on first use.
+  cp -R "$ROOT/defaults" "$stage/USRDIR/defaults"
   # The XMB's title and ID: RetroArch's PARAM.SFO with only those two changed.
   sfo --toxml "$stage/PARAM.SFO" "$BUILD/template/param.xml" > /dev/null &&
     sfo --fromxml --title="$NAME" --appid="$TITLE_ID" "$BUILD/template/param.xml" "$stage/PARAM.SFO" > /dev/null ||
