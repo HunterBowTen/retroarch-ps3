@@ -1,0 +1,22 @@
+diff --git a/libretro/libretro.c b/libretro/libretro.c
+index 49f5fda..a98ef20 100644
+--- a/libretro/libretro.c
++++ b/libretro/libretro.c
+@@ -1268,6 +1268,17 @@ int Hunk_End (void)
+     * plays such dirty tricks with the returned pointers
+     * that this turned out to be impractical (it would
+     * have required a major rewrite of the renderers...) */
++#ifdef __PSL1GHT__
++   /* No virtual memory: the whole reservation is real RAM, and a level's
++    * models used up the PS3's. newlib's realloc() shrinks a block in
++    * place, so the pointers into it stay valid. */
++   if (membase && cursize < hunkmaxsize)
++   {
++      if (realloc(membase, cursize ? cursize : 1) != membase)
++         Sys_Error("Hunk_End: the hunk moved");
++      hunkmaxsize = cursize;
++   }
++#endif
+    return cursize;
+ }
+ 

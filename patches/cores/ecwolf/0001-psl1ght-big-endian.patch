@@ -1,0 +1,13 @@
+diff --git a/src/libretro/Makefile b/src/libretro/Makefile
+index c8da48a..67c5b24 100644
+--- a/src/libretro/Makefile
++++ b/src/libretro/Makefile
+@@ -243,6 +243,8 @@ else ifeq ($(platform), psl1ght)
+    CC_AS = $(PS3DEV)/ppu/bin/ppu-gcc$(EXE_EXT)
+    AR = $(PS3DEV)/ppu/bin/ppu-ar$(EXE_EXT)
+    COMMON_CFLAGS += -Dstricmp=strcasecmp -Dstrnicmp=strncasecmp -D__PSL1GHT__ -mcpu=cell
++   # The Cell is big-endian: the game data is read with byte swaps.
++   COMMON_CFLAGS += -DMSB_FIRST
+    STATIC_LINKING = 1
+ # Nintendo Switch (libnx)
+ else ifeq ($(platform), libnx)

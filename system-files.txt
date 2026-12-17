@@ -1,0 +1,6 @@
+# Free system files cores need at run time, shipped in USRDIR/system with the core (and in its zip).
+# Tab-separated: core, path in the core's source tree, path below USRDIR/system.
+bluemsx	system/bluemsx/Databases	Databases
+bluemsx	system/bluemsx/Machines/MSX - C-BIOS	Machines/MSX - C-BIOS
+bluemsx	system/bluemsx/Machines/MSX2 - C-BIOS	Machines/MSX2 - C-BIOS
+bluemsx	system/bluemsx/Machines/MSX2+ - C-BIOS	Machines/MSX2+ - C-BIOS

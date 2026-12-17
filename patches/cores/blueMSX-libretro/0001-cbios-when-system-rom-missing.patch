@@ -1,0 +1,43 @@
+diff --git a/libretro.c b/libretro.c
+index 2a4f40c..de7748e 100644
+--- a/libretro.c
++++ b/libretro.c
+@@ -1152,6 +1152,30 @@ static void reevaluate_variables_io_sound(bool setToMixer)
+       mixerEnableChannelType(mixer, MIXER_CHANNEL_IO, properties->sound.mixerChannel[MIXER_CHANNEL_IO].enable);
+ }
+ 
++/* MSX, MSX2 and MSX2+ need copyrighted system ROMs. Without them, run
++ * the bundled C-BIOS machine of the same generation, which is free. */
++static void use_cbios_if_rom_missing(const char *machines_dir)
++{
++   static const char *const machines[][2] = {
++      { "MSX",   "MSX.rom"   },
++      { "MSX2",  "MSX2.rom"  },
++      { "MSX2+", "MSX2P.rom" },
++   };
++   char path[512];
++   size_t i;
++
++   for (i = 0; i < sizeof(machines) / sizeof(machines[0]); i++)
++   {
++      if (strcmp(msx_type, machines[i][0]))
++         continue;
++      snprintf(path, sizeof(path), "%s%cShared Roms%c%s",
++            machines_dir, SLASH, SLASH, machines[i][1]);
++      if (!path_is_valid(path))
++         snprintf(msx_type, sizeof(msx_type), "%s - C-BIOS", machines[i][0]);
++      return;
++   }
++}
++
+ bool retro_load_game(const struct retro_game_info *info)
+ {
+    const char *save_dir = NULL;
+@@ -1245,6 +1269,7 @@ bool retro_load_game(const struct retro_game_info *info)
+ 
+    properties->emulation.vdpSyncMode       = msx_vdp_synctype;
+    properties->video.monitorType           = P_VIDEO_PALNONE;
++   use_cbios_if_rom_missing(machines_dir);
+    strcpy(properties->emulation.machineName, msx_type);
+ 
+    properties->sound.chip.enableYM2413 = msx_ym2413_enable;

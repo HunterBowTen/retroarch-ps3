@@ -68,6 +68,17 @@ prepare() {
   printf '%s\n' "$stamp" > "$dir/.retroarch-ps3-stamp"
 }
 
+# Copies a core's free system files (system-files.txt) below dir/system.
+ship_system_files() {
+  local core="$1" dir="$2" c from to
+  while IFS=$'\t' read -r c from to; do
+    [ "$c" = "$core" ] || continue
+    [ -e "$SRC/cores/$core/$from" ] || die "$core: no $from in its source"
+    mkdir -p "$dir/system/$(dirname "$to")"
+    cp -R "$SRC/cores/$core/$from" "$dir/system/$to"
+  done < <(grep -v '^#' "$ROOT/system-files.txt")
+}
+
 # Core lines of cores.txt for one system, in order of preference.
 system_lines() { grep -v '^#' "$ROOT/cores.txt" | awk -v s="$1" '$1 == s' | sort -k2,2n; }
 
@@ -265,7 +276,9 @@ if [ -n "$systems" ]; then
     else
       say "warning: no ${core}_libretro.info in libretro-core-info"
     fi
-    ( cd "$zipdir" && zip -q -r "$DIST/cores/${core}_libretro_psl1ght.zip" cores info ) ||
+    ship_system_files "$core" "$stage/USRDIR"
+    ship_system_files "$core" "$zipdir"
+    ( cd "$zipdir" && zip -q -r "$DIST/cores/${core}_libretro_psl1ght.zip" . ) ||
       die "zipping $core failed"
   done
   pack "$stage" "$PKG_BASE-$label.pkg"
