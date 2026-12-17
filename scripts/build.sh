@@ -46,11 +46,12 @@ show_tail() { say "log: $1"; tail -n 15 "$1" | sed 's/^/    /' >&2; }
 patch_id() { cat "$1"/*.patch 2>/dev/null | shasum -a 256 | cut -c1-16; }
 
 # Puts one commit of a repository into dir with the patches of pdir applied, or keeps dir
-# if it already holds that commit with those patches.
+# if it already holds that commit with those patches. An optional fifth argument names
+# other inputs built into the tree: a change in it also starts the tree afresh.
 prepare() {
-  local url="$1" commit="$2" dir="$3" pdir="$4" stamp p
+  local url="$1" commit="$2" dir="$3" pdir="$4" extra="${5:-}" stamp p
   case "$dir" in "$SRC"/*) ;; *) die "refusing to fetch outside $SRC: $dir" ;; esac
-  stamp="$commit $(patch_id "$pdir") $TOOLCHAIN_ID"
+  stamp="$commit $(patch_id "$pdir") $TOOLCHAIN_ID $extra"
   [ "$(cat "$dir/.retroarch-ps3-stamp" 2>/dev/null)" = "$stamp" ] && return 0
   rm -rf "$dir" && mkdir -p "$dir" &&
     git -C "$dir" init -q &&
@@ -113,7 +114,7 @@ link_core() {
   cp "$OUT/$core.a" "$RA/libretro_psl1ght.a"
   # The ELF depends only on RetroArch's objects, so a new core would not relink it.
   rm -f "$RA/retroarch_psl1ght.elf" "$RA/retroarch_psl1ght.self"
-  ( cd "$RA" && $MAKE -f Makefile.psl1ght -j"$JOBS" "$MACHDEP" ) > "$log" 2>&1 < /dev/null &&
+  ( cd "$RA" && CFLAGS="$RA_CFLAGS" $MAKE -f Makefile.psl1ght -j"$JOBS" "$MACHDEP" "${RA_IDS[@]}" ) > "$log" 2>&1 < /dev/null &&
     [ -f "$RA/retroarch_psl1ght.self" ] ||
     { echo "link failed" > "$RUN/$core"; show_tail "$log"; return 1; }
   cp "$RA/retroarch_psl1ght.self" "$OUT/${core}_libretro_psl1ght.SELF"
@@ -176,6 +177,12 @@ JOBS="${JOBS:-$(sysctl -n hw.ncpu 2>/dev/null || nproc)}"
 # With GCC 13, griffin.o's TOC is 328 bytes over the 64 KiB one object may have;
 # -mno-sum-in-toc brings it to 91%.
 MACHDEP="MACHDEP=-D__PSL1GHT__ -D__PS3__ -mcpu=cell -mno-sum-in-toc"
+# The release's identity (versions.env): the frontend's install and user folders through
+# CFLAGS, which RetroArch's makefiles only add to, and the launcher's IDs through make.
+RA_IDENTITY="$NAME $TITLE_ID $CONTENT_ID $USER_DIR"
+RA_CFLAGS="-DEMULATOR_CONTENT_DIR=\\\"$TITLE_ID\\\" -DPS3_USER_DIR_NAME=\\\"$USER_DIR\\\""
+RA_IDS=("APPID=$TITLE_ID" "CONTENTID=$CONTENT_ID" "TITLE=$NAME")
+PKG_BASE="$DIST/$(printf '%s' "$NAME" | tr '[:upper:]' '[:lower:]')-$VERSION"
 
 mkdir -p "$SRC/cores" "$LOGS" "$OUT" "$DIST"
 rm -rf "$RUN" && mkdir -p "$RUN"
@@ -183,16 +190,14 @@ say "PS3DEV $PS3DEV: $(ppu-gcc --version | head -n 1)"
 
 # RetroArch at the pin, with patches/retroarch applied. Kept between runs while the pin and patches stay the same.
 say "RetroArch ${RETROARCH_COMMIT:0:7}: preparing"
-prepare "$RETROARCH_REPO" "$RETROARCH_COMMIT" "$RA" "$ROOT/patches/retroarch" > "$LOGS/retroarch-fetch.log" 2>&1 < /dev/null ||
+prepare "$RETROARCH_REPO" "$RETROARCH_COMMIT" "$RA" "$ROOT/patches/retroarch" "$RA_IDENTITY" > "$LOGS/retroarch-fetch.log" 2>&1 < /dev/null ||
   { show_tail "$LOGS/retroarch-fetch.log"; die "could not fetch or patch RetroArch"; }
-grep -q "^CONTENTID[[:space:]]*= *$CONTENT_ID\$" "$RA/Makefile.psl1ght.salamander" ||
-  die "versions.env's CONTENT_ID differs from RetroArch's; changing the package IDs is not supported yet"
 
 prepare "$CORE_INFO_REPO" "$CORE_INFO_COMMIT" "$INFO_SRC" "$ROOT/patches/core-info" > "$LOGS/core-info-fetch.log" 2>&1 < /dev/null ||
   { show_tail "$LOGS/core-info-fetch.log"; die "could not fetch libretro-core-info"; }
 
 say "salamander (EBOOT.BIN): building"
-( cd "$RA" && $MAKE -f Makefile.psl1ght.salamander -j"$JOBS" ) > "$LOGS/salamander.log" 2>&1 < /dev/null &&
+( cd "$RA" && CFLAGS="$RA_CFLAGS" $MAKE -f Makefile.psl1ght.salamander -j"$JOBS" "${RA_IDS[@]}" ) > "$LOGS/salamander.log" 2>&1 < /dev/null &&
   [ -f "$RA/pkg/psl1ght/pkg/USRDIR/EBOOT.BIN" ] ||
   { show_tail "$LOGS/salamander.log"; die "the salamander build failed"; }
 
@@ -204,6 +209,10 @@ new_stage() {
   mv "$BUILD/template/pkg/psl1ght/pkg" "$stage"
   mkdir -p "$stage/USRDIR/cores" "$stage/USRDIR/info"
   cp "$RA/pkg/psl1ght/pkg/USRDIR/EBOOT.BIN" "$stage/USRDIR/EBOOT.BIN"
+  # The XMB's title and ID: RetroArch's PARAM.SFO with only those two changed.
+  sfo --toxml "$stage/PARAM.SFO" "$BUILD/template/param.xml" > /dev/null &&
+    sfo --fromxml --title="$NAME" --appid="$TITLE_ID" "$BUILD/template/param.xml" "$stage/PARAM.SFO" > /dev/null ||
+    die "could not write PARAM.SFO"
 }
 
 pack() {
@@ -259,22 +268,22 @@ if [ -n "$systems" ]; then
     ( cd "$zipdir" && zip -q -r "$DIST/cores/${core}_libretro_psl1ght.zip" cores info ) ||
       die "zipping $core failed"
   done
-  pack "$stage" "$DIST/retroarch-ps3-${RETROARCH_COMMIT:0:7}-$label.pkg"
+  pack "$stage" "$PKG_BASE-$label.pkg"
   say "results: $results"
 fi
 
 if [ $portable -eq 1 ]; then
   # RetroArch with no core, built in a tree of its own: HAVE_STATIC_DUMMY changes griffin.o.
   say "RetroArch with no core: preparing"
-  prepare "$RETROARCH_REPO" "$RETROARCH_COMMIT" "$RA_DUMMY" "$ROOT/patches/retroarch" > "$LOGS/retroarch-dummy-fetch.log" 2>&1 < /dev/null ||
+  prepare "$RETROARCH_REPO" "$RETROARCH_COMMIT" "$RA_DUMMY" "$ROOT/patches/retroarch" "$RA_IDENTITY" > "$LOGS/retroarch-dummy-fetch.log" 2>&1 < /dev/null ||
     { show_tail "$LOGS/retroarch-dummy-fetch.log"; die "could not fetch or patch RetroArch"; }
   say "RetroArch with no core: building"
-  ( cd "$RA_DUMMY" && $MAKE -f Makefile.psl1ght -j"$JOBS" HAVE_STATIC_DUMMY=1 "$MACHDEP" ) > "$LOGS/retroarch-dummy.log" 2>&1 < /dev/null &&
+  ( cd "$RA_DUMMY" && CFLAGS="$RA_CFLAGS" $MAKE -f Makefile.psl1ght -j"$JOBS" HAVE_STATIC_DUMMY=1 "$MACHDEP" "${RA_IDS[@]}" ) > "$LOGS/retroarch-dummy.log" 2>&1 < /dev/null &&
     [ -f "$RA_DUMMY/retroarch_psl1ght.self" ] ||
     { show_tail "$LOGS/retroarch-dummy.log"; die "the build of RetroArch with no core failed"; }
   # Salamander starts the first executable in USRDIR/cores; this one opens the menu.
   stage="$BUILD/stage-portable"
   new_stage "$stage"
   cp "$RA_DUMMY/retroarch_psl1ght.self" "$stage/USRDIR/cores/retroarch_libretro_psl1ght.SELF"
-  pack "$stage" "$DIST/retroarch-ps3-${RETROARCH_COMMIT:0:7}-portable.pkg"
+  pack "$stage" "$PKG_BASE-portable.pkg"
 fi

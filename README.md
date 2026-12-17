@@ -1,15 +1,32 @@
-# retroarch-ps3
+# RetroRSX
 
-Unofficial PlayStation 3 builds of [RetroArch](https://github.com/libretro/RetroArch), made with
+RetroRSX is [RetroArch](https://github.com/libretro/RetroArch) for the PlayStation 3, built with
 [PSL1GHT](https://github.com/ps3dev/PSL1GHT) and [ps3toolchain](https://github.com/ps3dev/ps3toolchain), the SDK
-upstream builds the PS3 port with. This is not a libretro release. libretro publishes no PS3 builds,
-so this repository builds upstream RetroArch for the PS3 and releases the result.
+upstream builds the PS3 port with. It is not affiliated with libretro: libretro publishes no PS3 builds, so this
+repository builds upstream RetroArch and its cores for the PS3 and releases the result under a name of its own.
+RetroArch is a trademark of libretro.
+
+RetroRSX installs under its own title ID, `RRSX00001`, so it sits beside the official RetroArch (`SSNE10001`)
+without sharing files: its cores, settings and saves stay apart.
 
 ## Status
 
-Nothing is released yet. `scripts/build.sh --all` builds RetroArch at the pinned commit, with no changes to its
-source, and a core for 59 of the 60 systems in `cores.txt`, 13 of them with an alternate. Only the 2048 build has
-run, in the RPCS3 emulator; nothing has been tested on a real PS3.
+Nothing is released yet. `scripts/build.sh --all` builds RetroArch at the pinned commit and a core for 59 of the
+60 systems in `cores.txt`, 13 of them with an alternate. Every system has been booted in the RPCS3 emulator, 23
+with a test program and 8 to the menu; nothing has been tested on a real PS3 yet.
+
+## Packages
+
+| File | What it holds |
+|---|---|
+| `retrorsx-<version>-full.pkg` | RetroArch with every system's default and alternate cores (about 340 MB) |
+| `retrorsx-<version>-portable.pkg` | RetroArch alone (about 4 MB): it starts in the menu, with no cores |
+| `cores/<core>_libretro_psl1ght.zip` | one core, laid out like `USRDIR`: unzip it into `/dev_hdd0/game/RRSX00001/USRDIR/` |
+
+Settings and saves go to `/dev_hdd0/home/<user>/retrorsx/`, one folder per PS3 user. Firmware (BIOS files) goes to
+`/dev_hdd0/game/RRSX00001/USRDIR/system/`.
+
+The version, such as `1.22.2-rsx.1`, is the RetroArch release it is built from and the RetroRSX build of it.
 
 ## How it works
 
@@ -18,12 +35,13 @@ the patches in `patches/`, builds, and packages.
 
 | Path | What it holds |
 |---|---|
-| `versions.env` | the pinned RetroArch, toolchain, PSL1GHT and core-info versions, and the package IDs |
+| `versions.env` | the pinned RetroArch, toolchain, PSL1GHT and core-info versions, and the release's name, version and IDs |
 | `cores.txt` | the systems, each with its cores in order of preference, and each core's repository and pinned commit |
-| `patches/` | changes upstream has not merged yet, in `cores/<repository>/` (and `retroarch/` when needed) |
+| `patches/` | changes upstream has not merged yet: `retroarch/` and `cores/<repository>/` |
 | `scripts/build.sh` | the build: fetch, patch, build, package |
 
-On the PS3 each core is its own executable: RetroArch linked with that one core.
+On the PS3 each core is its own executable: RetroArch linked with that one core. The launcher (`EBOOT.BIN`)
+starts the last core used, or the first one in `USRDIR/cores`.
 
 ### Building
 
@@ -31,14 +49,14 @@ It needs ps3toolchain with PSL1GHT installed (the release and commit in `version
 been run on macOS only.
 
 ```sh
-PS3DEV=~/.ps3toolchain/nightly-2026-10-11/ps3dev scripts/build.sh            # the 2048 smoke test
-PS3DEV=~/.ps3toolchain/nightly-2026-10-11/ps3dev scripts/build.sh nes snes   # chosen systems
-PS3DEV=~/.ps3toolchain/nightly-2026-10-11/ps3dev scripts/build.sh --all      # every system but smoke-test
+PS3DEV=~/.ps3toolchain/nightly-2026-10-11/ps3dev scripts/build.sh                    # the 2048 smoke test
+PS3DEV=~/.ps3toolchain/nightly-2026-10-11/ps3dev scripts/build.sh nes snes           # chosen systems
+PS3DEV=~/.ps3toolchain/nightly-2026-10-11/ps3dev scripts/build.sh --all --portable   # the release packages
 ```
 
-Sources go to `build/src`, logs to `build/logs`. The PKG and `results.tsv`, which says what each core did, go to
-`dist/`. A second run reuses the sources and objects while the pins, patches and toolchain stay the same. A core
-whose library holds objects built for the host, not the PS3, counts as failed.
+Sources go to `build/src`, logs to `build/logs`. The packages, the core zips and `results.tsv`, which says what
+each core did, go to `dist/`. A second run reuses the sources and objects while the pins, patches, identity and
+toolchain stay the same. A core whose library holds objects built for the host, not the PS3, counts as failed.
 
 ### Cores and fallbacks
 
@@ -50,18 +68,22 @@ alternate for games the default runs too slowly. A system with no passing core i
 
 The `smoke-test` system (2048) is built to check the toolchain and is never shipped.
 
-### Packages
-
-Two packages are planned. The full package holds each system's default and alternate cores. The light package
-holds only RetroArch, and downloads cores from this repository's releases through RetroArch's core downloader.
-
 ## Staying close to upstream
 
-Every change to RetroArch or a core goes upstream as a pull request. Until it is merged, it waits in `patches/` as a
-file that names its pull request. When the pin moves past the merged change, the file is deleted. The goal is an
-empty `patches/` folder.
+Every change to RetroArch or a core goes upstream as a pull request. Until it is merged, it waits in `patches/`.
+When the pin moves past the merged change, the file is deleted. The goal is an empty `patches/` folder.
 
-Planned upstream pull requests, in order:
+RetroArch patches waiting to go upstream:
+
+1. libco on the PS3 keeps each thread's TOC, for programs with more than one TOC.
+2. PSL1GHT builds load the content named on the command line.
+3. The launcher looks for another core when the saved one is missing.
+4. The PS3 install and user folder names can be set at build time.
+
+Core patches cover DOSBox-SVN (libco on the PS3) and PCSX-ReARMed (one `MAXPATHLEN` for PSL1GHT, and the
+interpreter when the dynarec cannot start), as well as the build fixes in each core's folder.
+
+Still to do upstream, in order:
 
 1. Keyboard input: the two inner loops in `input/drivers/ps3_input.c` step `i` instead of `k`, and count ports
    instead of key codes.

@@ -1,0 +1,43 @@
+diff --git a/frontend/drivers/platform_ps3.c b/frontend/drivers/platform_ps3.c
+index 3f6e148..1fdbbf5 100644
+--- a/frontend/drivers/platform_ps3.c
++++ b/frontend/drivers/platform_ps3.c
+@@ -63,11 +63,13 @@
+ #include "../../network/netplay/netplay.h"
+ #endif
+ 
++#ifndef EMULATOR_CONTENT_DIR
+ #ifdef __PSL1GHT__
+ #define EMULATOR_CONTENT_DIR "SSNE10001"
+ #else
+ #define EMULATOR_CONTENT_DIR "SSNE10000"
+ #endif
++#endif
+ 
+ #ifdef __PSL1GHT__
+ struct ps3_user_info
+diff --git a/frontend/drivers/platform_ps3_paths.c b/frontend/drivers/platform_ps3_paths.c
+index 6c83167..8811e60 100644
+--- a/frontend/drivers/platform_ps3_paths.c
++++ b/frontend/drivers/platform_ps3_paths.c
+@@ -17,6 +17,11 @@
+ #include "../../defaults.h"
+ #include "../../file_path_special.h"
+ 
++/* Builds under another title ID keep their users' data apart. */
++#ifndef PS3_USER_DIR_NAME
++#define PS3_USER_DIR_NAME "retroarch"
++#endif
++
+ /* name: below the user directory. legacy: below USRDIR in the shared
+  * layout, NULL where that layout left the directory unset. migrate:
+  * copied to a user on their first boot. */
+@@ -81,7 +86,7 @@ bool ps3_user_paths_init(unsigned user_id)
+       return false;
+ 
+    snprintf(user_dir, sizeof(user_dir),
+-         "/dev_hdd0/home/%08u/retroarch", user_id);
++         "/dev_hdd0/home/%08u/" PS3_USER_DIR_NAME, user_id);
+    for (i = 0; i < PS3_ARRAY_SIZE(ps3_user_dirs); i++)
+       fill_pathname_join(g_defaults.dirs[ps3_user_dirs[i].dir], user_dir,
+             ps3_user_dirs[i].name, sizeof(g_defaults.dirs[0]));
