@@ -6,7 +6,7 @@ Write the result next to each line: **ok**, **slow**, **no sound**, **crash** (a
 
 ## 0. Set up
 
-- [ ] Copy the test content to a FAT32 USB stick so it reads as `/dev_usb000/ROMS/...`. It's the `ROMS` folder in `~/.playwright-mcp/output/retrorsx-ps3-test-2026-12-17/` (92 MB).
+- [ ] Plug in a FAT32 USB drive with the test games in the [folder layout](usb-drives.md#folder-layout), so they read as `/dev_usb000/ROMS/...`. The PS3SSD drive already has them.
 - [ ] Note the firmware (HEN or CFW, version) and the PS3 model.
 - [ ] Turn on logging: *Settings → Logging*: *Logging Verbosity* and *Log to File* on (names may differ slightly). Logs go to the `logs` folder. If something crashes, fetch the log over FTP from `/dev_hdd0/home/<user>/retrorsx/`.
 
@@ -30,8 +30,8 @@ To show FPS: *Settings → On-Screen Display → On-Screen Notifications → Not
 
 | Core | File | Expected |
 |---|---|---|
-| ECWolf | `wolf3d/Wolfenstein 3D v1.4 (Shareware)/VSWAP.WL1` | id Software credits, then the menu. Start a game and play 1 minute. |
-| vitaQuake 2 | `quake2/Q2demo/baseq2/pak0.pak` | The demo plays. Leave it **5 minutes**, since it used to run out of memory. |
+| ECWolf | `ports/wolf3d/Wolfenstein 3D v1.4 (Shareware)/VSWAP.WL1` | id Software credits, then the menu. Start a game and play 1 minute. |
+| vitaQuake 2 | `ports/quake2/Q2demo/baseq2/pak0.pak` | The demo plays. Leave it **5 minutes**, since it used to run out of memory. |
 | blueMSX | no content: *Start Core* | Blue C-BIOS screen, "No cartridge found". |
 | PUAE (Amiga) | no content: *Start Core* | AROS "Waiting for bootable media", with no firmware prompt. |
 | PCSX-ReARMed (PS1) | `psx/240pTestSuitePS1-EMU/240pTestSuitePS1-EMU.cue` | Test suite menu. See section 3 for fast mode. |
@@ -44,20 +44,20 @@ To show FPS: *Settings → On-Screen Display → On-Screen Notifications → Not
 | FCEUmm | `nes/Spacegulls (v1.1).nes`: play 1 minute |
 | Snes9x | `snes/240pTestSuite-SNES-latest/240pSuite.sfc` |
 | Snes9x 2010 | same file |
-| Genesis Plus GX | `md/240pTestSuite-MD_Genesis-latest/240pSuite-1.22.bin` |
+| Genesis Plus GX | `megadrive/240pTestSuite-MD_Genesis-latest/240pSuite-1.22.bin` |
 | PicoDrive | same file |
-| Gearsystem | `sms/Genesis 6 Button Controller Test by Charles MacDonald (PD).sms` |
-| Genesis Plus GX (Game Gear) | `gg/ButtonTest/ButtonTest.gg` |
+| Gearsystem | `mastersystem/Genesis 6 Button Controller Test by Charles MacDonald (PD).sms` |
+| Genesis Plus GX (Game Gear) | `gamegear/ButtonTest/ButtonTest.gg` |
 | Gambatte | `gb/Tobu Tobu Girl/Tobu Tobu Girl.gb`: play 1 minute |
 | Gearboy | same file |
 | mGBA | `gba/Celeste Classic (v1.0)/Celeste Classic (v1.0).gba`: play 1 minute |
 | gpSP | same file |
 | Beetle NeoPop | `ngp/Gears of Fate/Gears of Fate.ngp` |
-| Beetle PCE Fast | `pce/PadTest.pce` |
+| Beetle PCE Fast | `pcengine/PadTest.pce` |
 | Beetle SuperGrafx | same file |
-| Beetle Cygne | `wswan/swandriving.wsc` |
-| Beetle VB | `vb/VB Racing (FlashBoy Version) (PVBCC).vb` |
-| Stella 2014 | `a2600/Sheep It Up/sheepitup_ntsc.a26` |
+| Beetle Cygne | `wonderswan/swandriving.wsc` |
+| Beetle VB | `virtualboy/VB Racing (FlashBoy Version) (PVBCC).vb` |
+| Stella 2014 | `atari2600/Sheep It Up/sheepitup_ntsc.a26` |
 | vecx | `vectrex/Bedlam (USA, Europe).vec` |
 | PokeMini | `pokemini/Touhou - Bad Apple.min`: watch for sound sync |
 | Uzem | `uzebox/BABTOWER.UZE` |
@@ -68,10 +68,10 @@ To show FPS: *Settings → On-Screen Display → On-Screen Notifications → Not
 
 | Core | File |
 |---|---|
-| PrBoom | `doom/Doom (Shareware)/Doom/doom1.wad`: play 1 minute |
-| TyrQuake | `quake/id1/pak0.pak`: play 1 minute |
-| NXEngine | `cavestory/Cave Story (En)/Cave Story (en)/Doukutsu.exe` |
-| xrick | `rick/Rick Dangerous/data.zip` |
+| PrBoom | `ports/doom/Doom (Shareware)/Doom/doom1.wad`: play 1 minute |
+| TyrQuake | `ports/quake/id1/pak0.pak`: play 1 minute |
+| NXEngine | `ports/cavestory/Cave Story (En)/Cave Story (en)/Doukutsu.exe` |
+| xrick | `ports/xrick/Rick Dangerous/data.zip` |
 | DOSBox-SVN | `dos/Commander Keen 1 - Marooned on Mars (1990)/KEEN1.EXE`: play 1 minute |
 | MAME 2003-Plus | `arcade/alienar.zip` |
 | Mr.Boom | no content: *Start Core* |
@@ -90,7 +90,7 @@ To show FPS: *Settings → On-Screen Display → On-Screen Notifications → Not
 
 | Core | Expected |
 |---|---|
-| FreeIntv + `intv/4-Tris.rom` | "put GROM/EXEC" message |
+| FreeIntv + `intellivision/4-Tris.rom` | "put GROM/EXEC" message |
 | Mu, Numero, QUASI88, bk | their own message or a black screen, then L3+R3 opens the menu |
 | any one of FB Alpha 2012, FBNeo, Handy, ProSystem | *Start Core* shows the menu or a "needs content" message |
 
@@ -108,7 +108,7 @@ RPCS3 couldn't test this, so it's new on hardware.
 RetroRSX turns this prompt off. In RPCS3 its OK button did nothing; this checks whether that is a real bug.
 
 - [ ] *Settings → Core → Missing Firmware Notifications*: on.
-- [ ] Load FreeIntv with `intv/4-Tris.rom`. The firmware prompt appears.
+- [ ] Load FreeIntv with `intellivision/4-Tris.rom`. The firmware prompt appears.
 - [ ] Press OK. Does it go on to the "put GROM/EXEC" message (**OK works**), or stay stuck (**same bug as RPCS3**)?
 - [ ] Turn the setting off again.
 
