@@ -26,6 +26,11 @@ RetroRSX RetroArch patches found on a real PS3:
   (used by `memset` and `memcpy`) faults, so PrBoom froze the console at a level
   start. RPCS3 doesn’t emulate that fault. A proper upstream fix would lend cached
   memory instead.
+- **Gamepad layout:** the PS3 menu now follows the console’s confirm button by default.
+  Existing configurations can override this with `menu_swap_ok_cancel_buttons`. The pad driver
+  already puts the console’s confirm button (Cross, or Circle on Japanese consoles) on
+  OK, and RetroArch’s default swap turned it back, so Cross went back and Circle
+  confirmed. Upstream candidate.
 - **Shipped per-core defaults:** on start, RetroArch copies any file in
   `USRDIR/defaults/config` the user doesn’t have to their config folder. RetroRSX
   uses it to turn threaded video on for Beetle VB, PUAE and vitaQuake 2. The files
@@ -35,8 +40,9 @@ Core patches:
 - DOSBox-SVN: libco fix, and 5,000 fixed CPU cycles by default on the PS3 (the
   default 10,000 ran at half speed).
 - PCSX-ReARMed: PSL1GHT `MAXPATHLEN` fix, interpreter fallback when the dynarec
-  can’t start, and the interpreter by default on the PS3, because the dynarec
-  freezes the console on Cobra CFW.
+  can’t start, and two dynarec (lightrec) fixes for the PS3’s 64-bit PowerPC
+  calling convention. The 240p Test Suite reached 59.9 FPS on Cobra, up from
+  about 20 FPS with the interpreter. See the [lightrec diagnosis](internal/removed-cores.md#fixed-the-ps1-dynarec).
 - ECWolf: big-endian build flag.
 - vitaQuake 2: shrink each memory hunk to what it uses, so the game doesn’t run out
   of memory, and render at 320×240 by default on the PS3 (17 FPS at 960×544).
@@ -58,3 +64,6 @@ includes for each core, such as blueMSX’s database and C-BIOS machines.
 5. **GCC 13 build flag:** add `-mno-sum-in-toc` to `Makefile.psl1ght` to avoid
    `griffin.o` TOC overflow. The build script currently passes it to Make.
 6. **Download URL:** set the PS3 build’s default core download address.
+7. **Network load after a failure:** once a load fails (for example a core whose BIOS
+   is missing), RetroRSX ignores later `LOAD_CONTENT` and `LOAD_CORE` network commands
+   until it restarts. Loading from the menu isn’t affected.

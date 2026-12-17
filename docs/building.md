@@ -7,7 +7,7 @@ Builds have been run on macOS only.
 - ps3toolchain with PSL1GHT installed, matching the release and commit in
   [versions.env](../versions.env).
 - GNU Make 4 or newer (`gmake` or `make`).
-- Git and `zip`.
+- Git, `zip` and Perl (for the FinalBurn Neo subsets).
 - Internet access to fetch the pinned sources.
 
 ## Commands
@@ -63,9 +63,19 @@ The build script tries them in that order:
 2. The next core that builds and links becomes the alternate.
 3. Remaining candidates are skipped. A system with no successful core is omitted.
 
-These roles reflect build results. Before release, each selected core still needs
-manual checks for memory use, booting, full-speed gameplay, and hands-on play on a
-real PS3. An alternate may perform better for games that run slowly on the default.
+A core can serve more than one system. For `1.22.2-rsx.1`, the full build
+selected 56 defaults and 12 alternates. Genesis Plus GX and PicoDrive each
+appear twice, leaving 66 distinct executables. To check a new full build,
+run these commands before building a smaller selection:
+
+```sh
+awk -F '\t' '$4 == "ok" { print $3 }' dist/results.tsv | sort -u | wc -l
+find build/stage/USRDIR/cores -name '*.SELF' | wc -l
+```
+
+The counts should agree. A successful build only confirms that a core linked.
+See the [hardware results](cores.md) and [manual checks](ps3-test-checklist.md)
+for speed, audio and saves.
 
 The `smoke-test` system (2048) checks the toolchain. It is excluded from `--all`
 release packages.

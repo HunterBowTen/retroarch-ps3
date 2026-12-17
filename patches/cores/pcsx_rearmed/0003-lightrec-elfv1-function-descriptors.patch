@@ -1,0 +1,56 @@
+diff --git a/deps/lightrec/lightrec-private.h b/deps/lightrec/lightrec-private.h
+index a0ffb36..c458ec0 100644
+--- a/deps/lightrec/lightrec-private.h
++++ b/deps/lightrec/lightrec-private.h
+@@ -177,6 +177,10 @@ struct lightrec_state {
+ 	u32 old_cycle_counter;
+ 	u32 cycles_per_op;
+ 	void *c_wrapper;
++#if defined(__powerpc64__) && (!defined(_CALL_ELF) || _CALL_ELF != 2)
++	/* ELFv1 calls go through a function descriptor */
++	void *c_wrapper_desc[3];
++#endif
+ 	struct block *dispatcher;
+ 	void *c_wrappers[C_WRAPPERS_COUNT];
+ 	struct blockcache *block_cache;
+diff --git a/deps/lightrec/lightrec.c b/deps/lightrec/lightrec.c
+index a7fe5aa..175692c 100644
+--- a/deps/lightrec/lightrec.c
++++ b/deps/lightrec/lightrec.c
+@@ -1263,6 +1263,13 @@ static struct block * generate_dispatcher(struct lightrec_state *state)
+ 		goto err_free_jit;
+ 
+ 	state->c_wrapper = jit_address(c_wrapper);
++#if defined(__powerpc64__) && (!defined(_CALL_ELF) || _CALL_ELF != 2)
++	/* Blocks call it through a function descriptor */
++	state->c_wrapper_desc[0] = state->c_wrapper;
++	state->c_wrapper_desc[1] = NULL;
++	state->c_wrapper_desc[2] = NULL;
++	state->c_wrapper = state->c_wrapper_desc;
++#endif
+ 
+ 	state->eob_wrapper_func = jit_address(addr2);
+ 	if (OPT_DETECT_IMPOSSIBLE_BRANCHES)
+@@ -1546,6 +1553,12 @@ int lightrec_compile_block(struct lightrec_cstate *cstate,
+ 
+ 	lightrec_regcache_reset(cstate->reg_cache);
+ 
++	/* First: on ELFv1 PowerPC, lightning puts a function descriptor
++	 * in front of code that doesn't start with its prolog, and blocks
++	 * are entered by a jump, not a call. */
++	jit_prolog();
++	jit_tramp(256);
++
+ 	if (OPT_PRELOAD_PC && (block->flags & BLOCK_PRELOAD_PC))
+ 		lightrec_preload_pc(cstate->reg_cache, _jit);
+ 
+@@ -1557,9 +1570,6 @@ int lightrec_compile_block(struct lightrec_cstate *cstate,
+ 	cstate->nb_targets = 0;
+ 	cstate->no_load_delay = false;
+ 
+-	jit_prolog();
+-	jit_tramp(256);
+-
+ 	start_of_block = jit_label();
+ 
+ 	for (i = 0; i < block->nb_ops; i++) {

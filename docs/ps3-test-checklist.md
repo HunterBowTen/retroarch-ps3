@@ -1,32 +1,38 @@
 # RetroRSX: PS3 test checklist
 
-For `1.22.2-rsx.1` on a real console. The same cores already passed in RPCS3. This round checks what the emulator can't: speed, sound, PS1 fast mode, saves and the firmware prompt.
+On 17 December 2026, RetroRSX `1.22.2-rsx.1` ran on PS3 firmware 4.93 with
+Cobra 8.5. See the [hardware results](cores.md) for frame rates and PS1 fast mode.
 
-Write the result next to each line: **ok**, **slow**, **no sound**, **crash** (and what was on screen), or **skip**.
+**Next checks** — Listen for crackling or slow music during play, then test
+[the firmware prompt](#4-firmware-prompt) and [saves and controls](#5-saves-and-general-use).
+These are manual checks. A frame rate alone can’t confirm them.
+
+For each test, record the core, game, result and any steps needed to reproduce
+a problem. Mark skipped tests and explain what was missing.
 
 ## 0. Set up
 
-- [ ] Plug in a FAT32 USB drive with the test games in the [folder layout](usb-drives.md#folder-layout), so they read as `/dev_usb000/ROMS/...`. The PS3SSD drive already has them.
-- [ ] Note the firmware (HEN or CFW, version) and the PS3 model.
-- [ ] Turn on logging: *Settings → Logging*: *Logging Verbosity* and *Log to File* on (names may differ slightly). Logs go to the `logs` folder. If something crashes, fetch the log over FTP from `/dev_hdd0/home/<user>/retrorsx/`.
+- [ ] Record the PS3 model, firmware version, CFW or HEN version and whether this is a clean install or an update.
+- [ ] Copy your test games to a [FAT32 USB drive](usb-drives.md#folder-layout). The paths below are examples relative to `ROMS/`. Substitute your drive number and filenames.
+- [ ] Back up existing settings and saves before changing them.
 
 ## 1. Install
 
-- [ ] Install `retrorsx-1.22.2-rsx.1-portable.pkg` (3.7 MB) first. On the XMB it should read "RetroRSX".
-- [ ] If the official RetroArch (`SSNE10001`) is installed, it still starts and its settings are unchanged.
-- [ ] Start the portable build. It should open the menu with no cores. Exit to the XMB.
-- [ ] Install `retrorsx-1.22.2-rsx.1-full.pkg` (346 MB) over it. *Load Core* lists about 70 cores.
-- [ ] `/dev_hdd0/home/<user>/retrorsx/` exists. RetroRSX keeps its settings there, not in `.../retroarch/`.
+- [ ] On a clean install, try `retrorsx-1.22.2-rsx.1-portable.pkg` first. Check that RetroRSX appears on the XMB and opens without emulation cores. Exit to the XMB. Skip this check if cores are already installed. Installing portable won’t remove them.
+- [ ] Install `retrorsx-1.22.2-rsx.1-full.pkg`. Check **Load Core** for Mr.Boom, Nestopia and PCSX ReARMed. The package contains 66 distinct core executables. Updates can leave older cores in the list.
+- [ ] Check that the PS3’s confirm button selects a menu item and the other face button (Cross or Circle) goes back. Record any saved button swap setting.
+- [ ] Check that `/dev_hdd0/home/<user>/retrorsx/` exists. If official RetroArch (`SSNE10001`) is installed, confirm it still starts with its own settings.
+- [ ] Under **Settings → Logging**, enable **Logging Verbosity** and **Log to File**. After a failure, copy `/dev_hdd0/home/<user>/retrorsx/retroarch-log.txt` before starting another core. Each start overwrites the log.
 
 ## 2. Cores
 
-For each one: *Load Core* → the core, then *Load Content* → `/dev_usb000/ROMS/...`. Picking a core restarts RetroRSX with it; that takes a few seconds.
+Choose **Load Core** and wait a few seconds for RetroRSX to restart. Select **Load Content** and open the file on your USB drive. For entries without a file, choose **Start Core**.
 
 Check these in each game: it starts, the speed is right (no slowdown, see FPS below), the sound doesn't crackle, and the pad works. To leave, press L3+R3, then *Quick Menu → Close Content*.
 
-To show FPS: *Settings → On-Screen Display → On-Screen Notifications → Notification Visibility → Display Framerate* (names may differ slightly). Most of these systems should hold 60 (50 on PAL).
+To show FPS: *Settings → On-Screen Display → On-Screen Notifications → Notification Visibility → Display Framerate* (names may differ slightly). Compare with the target for that test in the [results table](cores.md).
 
-### Fixed in the last round (most important)
+### Retest these fixes first
 
 | Core | File | Expected |
 |---|---|---|
@@ -55,14 +61,13 @@ To show FPS: *Settings → On-Screen Display → On-Screen Notifications → Not
 | Beetle NeoPop | `ngp/Gears of Fate/Gears of Fate.ngp` |
 | Beetle PCE Fast | `pcengine/PadTest.pce` |
 | Beetle SuperGrafx | same file |
-| Beetle Cygne | `wonderswan/swandriving.wsc` |
+| Beetle WonderSwan | `wonderswan/swandriving.wsc` |
 | Beetle VB | `virtualboy/VB Racing (FlashBoy Version) (PVBCC).vb` |
 | Stella 2014 | `atari2600/Sheep It Up/sheepitup_ntsc.a26` |
 | vecx | `vectrex/Bedlam (USA, Europe).vec` |
 | PokeMini | `pokemini/Touhou - Bad Apple.min`: watch for sound sync |
-| Uzem | `uzebox/BABTOWER.UZE` |
+| GW | `gameandwatch/egg.mgw` |
 | LowRes NX | `lowresnx/Air_Racer.nx` |
-| Virtual Jaguar | no content: *Start Core*. Shows the boot logo. |
 
 ### Games and engines
 
@@ -80,35 +85,39 @@ To show FPS: *Settings → On-Screen Display → On-Screen Notifications → Not
 
 | Core | Expected |
 |---|---|
+| QUASI88 | BASIC screen |
 | Atari800 | AltirraOS / BASIC |
 | Caprice32 | Amstrad BASIC |
 | Fuse | Sinclair copyright screen |
 | Theodore | Thomson TO8 menu |
-| VICE x64sc, x64, xvic, x128, xplus4, xpet, xcbm2 | BASIC prompt for each. Type a line to check the keyboard. |
+| VICE x64, xvic, xplus4, xpet, xcbm2 | BASIC prompt for each. Type a line to check the keyboard. |
 
 ### Expected stops (just check they don't crash)
 
 | Core | Expected |
 |---|---|
 | FreeIntv + `intellivision/4-Tris.rom` | "put GROM/EXEC" message |
-| Mu, Numero, QUASI88, bk | their own message or a black screen, then L3+R3 opens the menu |
-| any one of FB Alpha 2012, FBNeo, Handy, ProSystem | *Start Core* shows the menu or a "needs content" message |
+| bk | Requests `bk/MONIT10.ROM` |
+| Numero | Requests a TI-83 ROM |
+| Cannonball without OutRun data | Requests the original ROM files |
 
 ## 3. PS1 fast mode (dynarec)
 
-RPCS3 couldn't test this, so it's new on hardware.
+The 240p Test Suite reached 59.9 of 60 FPS with lightrec on Cobra and about
+20 FPS with the interpreter. If the recompiler can’t start, the core falls
+back to the interpreter even when the option is enabled.
 
 - [ ] With the PS1 test suite running: *Quick Menu → Core Options*. Check *Dynamic Recompiler* is on.
 - [ ] Check FPS holds 60 in the test suite's menus and patterns.
 - [ ] If it crashes or is slow: turn *Dynamic Recompiler* off, restart the content, and note whether the slow mode works.
-- [ ] Note whether this console runs HEN or Cobra. Fast mode needs one of them.
+- [ ] Record the firmware, recompiler setting and measured FPS together.
 
 ## 4. Firmware prompt
 
-RetroRSX turns this prompt off. In RPCS3 its OK button did nothing; this checks whether that is a real bug.
+The prompt is off by default. In RPCS3, pressing OK didn’t resume loading. Check whether the PS3 behaves the same way.
 
 - [ ] *Settings → Core → Missing Firmware Notifications*: on.
-- [ ] Load FreeIntv with `intellivision/4-Tris.rom`. The firmware prompt appears.
+- [ ] With `exec.bin` and `grom.bin` absent, load FreeIntv with `intellivision/4-Tris.rom`. The firmware prompt appears.
 - [ ] Press OK. Does it go on to the "put GROM/EXEC" message (**OK works**), or stay stuck (**same bug as RPCS3**)?
 - [ ] Turn the setting off again.
 
@@ -125,4 +134,4 @@ RetroRSX turns this prompt off. In RPCS3 its OK button did nothing; this checks 
 
 - The filled-in tables.
 - A photo or screenshot of anything wrong.
-- `retroarch.log` from any crash.
+- `retroarch-log.txt` captured immediately after a failure.

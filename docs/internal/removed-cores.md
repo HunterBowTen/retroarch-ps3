@@ -24,11 +24,31 @@ a new core or a faster renderer.
 | VICE x64sc (`vice_x64sc`) | Commodore 64 (alternate) | BASIC screen | 27.3 FPS | 50 | The cycle-exact C64 model. The C64 keeps VICE x64, which runs at 51.6 FPS. |
 | VICE x128 (`vice_x128`) | Commodore 128 | BASIC screen | 29.8 FPS | 50 | The only C128 core, and VICE has no faster C128 model. |
 
-## Not removed: open work
+## Fixed: the PS1 dynarec
 
-| Core | System | Measured | Why it stays |
-|---|---|---|---|
-| PCSX-ReARMed (`pcsx_rearmed`) | PlayStation | 19.5 FPS in the interpreter (240p Test Suite) | The dynarec (`lightrec`) should run at full speed, but on Cobra CFW it freezes the console when generated code starts running. The interpreter is the PS3 default (core patch 0003) until that's fixed. If the dynarec can't be fixed, remove PS1 too. |
+PCSX-ReARMed ran at 19.5 FPS (240p Test Suite) in its interpreter. Its dynarec, lightrec,
+hung the PS3 as soon as it ran PS1 code. It now runs at 59.9 FPS, and up to 119 FPS with
+fast-forward.
+
+The cause was the PS3's function-call convention (64-bit PowerPC ELFv1), which lightrec had
+not been used with before. Under it a function pointer points to a descriptor (code address
+and TOC), not to code. Two bugs, both fixed in core patch 0003:
+
+1. **Blocks were entered at their descriptor.** GNU lightning puts a descriptor in front of
+   generated code whose first node isn't its prolog. Lightrec added register hints before
+   each block's prolog, so every block got one, but the dispatcher jumps straight to a
+   block's address and ran the descriptor's data as code. The prolog now comes first;
+   with `jit_tramp` it emits no instructions.
+2. **Calls to `c_wrapper` read code as a descriptor.** Lightning emits every call
+   ELFv1-style, but `c_wrapper` is generated code with no descriptor. Lightrec now gives it
+   one.
+
+How it was found: the memory Cobra's PS3MAPI gives (syscall 8, opcode 0x33) is executable,
+proven by a two-instruction test. A trace build then logged each dispatch to a file on
+the HDD, and the generated code was dumped and disassembled with `ppu-objdump`. webMAN's
+`/xmb.ps3$exit` quits a hung program, so no reboot was needed between tests.
+
+In RPCS3 the PS3MAPI call fails, so the core falls back to the interpreter there.
 
 ## Rescued by tuning
 
