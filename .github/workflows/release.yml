@@ -1,0 +1,223 @@
+name: release
+
+# Releases are made by hand: Actions > release > Run workflow.
+# It builds both packages on GitHub's Linux machines with the pinned toolchain, checks them,
+# and on master makes a DRAFT release v<VERSION> from changelog/<VERSION>.md. Publish the draft
+# after the PS3 test checklist (docs/ps3-test-checklist.md). See docs/releasing.md.
+on:
+  workflow_dispatch:
+    inputs:
+      draft_release:
+        description: Make the draft GitHub release (off = build and check only)
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  # The toolchain's path is part of build.sh's cache keys: keep it the same in every job.
+  TOOLCHAIN_DIR: /home/runner/ps3toolchain
+  PS3DEV: /home/runner/ps3toolchain/ps3dev
+  APT_PACKAGES: build-essential git curl ca-certificates python3 zip unzip libelf-dev libgmp-dev libssl-dev zlib1g-dev pkg-config
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      shards: ${{ steps.shards.outputs.shards }}
+      toolchain_key: ${{ steps.v.outputs.toolchain_key }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Version and release notes
+        id: v
+        run: |
+          . ./versions.env
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          [ -s "changelog/$VERSION.md" ] || { echo "::error::No release notes: write changelog/$VERSION.md"; exit 1; }
+          if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" > /dev/null; then
+            echo "::error::v$VERSION is released already: raise VERSION in versions.env"
+            exit 1
+          fi
+          key="$(grep -E '^(PS3TOOLCHAIN|PSL1GHT)' versions.env | cat - scripts/ci/setup-toolchain.sh | sha256sum | cut -c1-16)"
+          echo "toolchain_key=ps3toolchain-linux-x64-$key" >> "$GITHUB_OUTPUT"
+          { echo "### RetroRSX $VERSION"; echo; cat "changelog/$VERSION.md"; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Docs and script tests
+        run: |
+          python3 scripts/check-docs.py
+          bash -n scripts/build.sh scripts/ci/setup-toolchain.sh scripts/ps3-test/ps3test.sh scripts/ps3-test/ffspeed.sh
+          bash scripts/tests/ps3-capture.sh
+      - name: Split the systems into groups
+        id: shards
+        run: |
+          python3 - <<'EOF' >> "$GITHUB_OUTPUT"
+          import json
+          seen = []
+          for line in open("cores.txt"):
+              f = line.split()
+              if f and not line.startswith("#") and f[0] != "smoke-test" and f[0] not in seen:
+                  seen.append(f[0])
+          n = 8
+          groups = [" ".join(seen[i::n]) for i in range(n)]
+          print("shards=" + json.dumps([{"id": i + 1, "systems": g} for i, g in enumerate(groups) if g]))
+          EOF
+
+  toolchain:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/cache@v4
+        id: cache
+        with:
+          path: ${{ env.TOOLCHAIN_DIR }}
+          key: ${{ needs.prepare.outputs.toolchain_key }}
+      - name: Install the toolchain and PSL1GHT
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends $APT_PACKAGES
+          scripts/ci/setup-toolchain.sh "$TOOLCHAIN_DIR"
+
+  cores:
+    name: cores ${{ matrix.shard.id }}
+    needs: [prepare, toolchain]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.prepare.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Host tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends $APT_PACKAGES
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.TOOLCHAIN_DIR }}
+          key: ${{ needs.prepare.outputs.toolchain_key }}
+          fail-on-cache-miss: true
+      - name: Build ${{ matrix.shard.systems }}
+        run: scripts/build.sh ${{ matrix.shard.systems }}
+      - name: Results
+        if: always()
+        run: |
+          [ -f dist/results.tsv ] || exit 0
+          { echo "### Cores ${{ matrix.shard.id }}"; echo; echo '```'; column -t -s $'\t' dist/results.tsv; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          cp dist/results.tsv "dist/results-${{ matrix.shard.id }}.tsv"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cores-${{ matrix.shard.id }}
+          path: dist/cores/*.zip
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: logs-cores-${{ matrix.shard.id }}
+          path: |
+            build/logs/
+            dist/results-*.tsv
+          retention-days: 14
+
+  package:
+    needs: [prepare, cores]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Host tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends $APT_PACKAGES
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.TOOLCHAIN_DIR }}
+          key: ${{ needs.prepare.outputs.toolchain_key }}
+          fail-on-cache-miss: true
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: cores-*
+          path: prebuilt
+          merge-multiple: true
+      - name: Build the full and portable packages from the cores
+        run: PREBUILT=prebuilt scripts/build.sh --all --portable
+      - name: Test the build
+        run: |
+          column -t -s $'\t' dist/results.tsv
+          python3 scripts/check-docs.py --build
+          PATH="$PS3DEV/bin:$PATH" python3 -I scripts/ci/check-packages.py
+      - name: Release files
+        run: |
+          mkdir release
+          cp "dist/retrorsx-$VERSION-full.pkg" "dist/retrorsx-$VERSION-portable.pkg" dist/cores/*.zip release/
+          cp dist/results.tsv "release/retrorsx-$VERSION-cores.tsv"
+          (cd release && sha256sum -- * > SHA256SUMS && cat SHA256SUMS | head -n 3)
+          {
+            echo "### Packages"
+            echo
+            ls -l release/*.pkg | awk '{print "- " $9 ": " $5 " bytes"}'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: retrorsx-${{ env.VERSION }}
+          path: release/
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: logs-package
+          path: build/logs/
+          retention-days: 14
+
+  release:
+    needs: [prepare, package]
+    if: inputs.draft_release && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: retrorsx-${{ env.VERSION }}
+          path: release
+      - name: Draft release v${{ env.VERSION }}
+        run: |
+          if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "::error::A release v$VERSION exists already (maybe a draft): delete it or raise VERSION"
+            exit 1
+          fi
+          cp "changelog/$VERSION.md" notes.md
+          printf '\n### Checksums and source\n\nSHA-256 checksums are in `SHA256SUMS`. The source of these packages is the tag [v%s](%s/%s/tree/v%s) (GPL-3.0); RetroArch and each core are built from the commits pinned in `versions.env` and `cores.txt`, with the patches in `patches/`.\n' \
+            "$VERSION" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$VERSION" >> notes.md
+          gh release create "v$VERSION" release/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --draft \
+            --target "$GITHUB_SHA" \
+            --title "RetroRSX $VERSION" \
+            --notes-file notes.md
+          echo "### Draft release v$VERSION is ready: check it on a PS3, then publish it under Releases" >> "$GITHUB_STEP_SUMMARY"

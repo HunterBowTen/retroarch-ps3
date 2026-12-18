@@ -21,6 +21,9 @@ Environment:
   PS3DEV  the ps3toolchain install with PSL1GHT (required),
           e.g. ~/.ps3toolchain/nightly-2026-10-11/ps3dev
   JOBS    parallel jobs (default: all CPUs)
+  PREBUILT  a folder of per-core zips from earlier builds (the release workflow's
+          parallel jobs): cores are taken from it instead of being built, and a
+          core with no zip there counts as failed
 EOF
 }
 
@@ -138,6 +141,14 @@ try_core() {
     [ "$(cat "$RUN/$core")" = ok ]
     return
   fi
+  if [ -n "${PREBUILT:-}" ]; then
+    if [ -f "$PREBUILT/${core}_libretro_psl1ght.zip" ]; then
+      echo ok > "$RUN/$core"
+      return 0
+    fi
+    echo "no zip in PREBUILT" > "$RUN/$core"
+    return 1
+  fi
   build_core "$@" && link_core "$core" || return 1
   echo ok > "$RUN/$core"
 }
@@ -167,6 +178,10 @@ if [ -z "$label" ] && [ -n "$systems" ]; then
   if [ $# -eq 1 ]; then label="$1"; else label=custom; fi
 fi
 command -v zip > /dev/null || die "zip is needed for the per-core zips"
+if [ -n "${PREBUILT:-}" ]; then
+  PREBUILT="$(cd "$PREBUILT" && pwd)" || die "no PREBUILT folder"
+  command -v unzip > /dev/null || die "unzip is needed with PREBUILT"
+fi
 
 # Pins and toolchain.
 . "$ROOT/versions.env"
@@ -195,6 +210,12 @@ RA_FEATURES="-DHAVE_COMMAND -DHAVE_NETWORK_CMD"
 RA_IDENTITY="$NAME $TITLE_ID $CONTENT_ID $USER_DIR $RA_FEATURES"
 RA_CFLAGS="-DEMULATOR_CONTENT_DIR=\\\"$TITLE_ID\\\" -DPS3_USER_DIR_NAME=\\\"$USER_DIR\\\" $RA_FEATURES"
 RA_IDS=("APPID=$TITLE_ID" "CONTENTID=$CONTENT_ID" "TITLE=$NAME")
+# PARAM.SFO's APP_VER (XX.YY) from VERSION: 0.1.0 is 00.10, 1.2.3 is 01.23.
+IFS=. read -r v_major v_minor v_patch v_rest <<< "$VERSION"
+case "$v_major $v_minor $v_patch ${v_rest:-}" in
+  [0-9]*" "[0-9]" "[0-9]" ") APP_VER="$(printf '%02d.%d%d' "$((10#$v_major))" "$v_minor" "$v_patch")" ;;
+  *) die "VERSION must be MAJOR.MINOR.PATCH with MINOR and PATCH below 10, not $VERSION" ;;
+esac
 PKG_BASE="$DIST/$(printf '%s' "$NAME" | tr '[:upper:]' '[:lower:]')-$VERSION"
 
 mkdir -p "$SRC/cores" "$LOGS" "$OUT" "$DIST"
@@ -224,8 +245,12 @@ new_stage() {
   cp "$RA/pkg/psl1ght/pkg/USRDIR/EBOOT.BIN" "$stage/USRDIR/EBOOT.BIN"
   # Per-core overrides RetroArch copies to a user's config folder on first use.
   cp -R "$ROOT/defaults" "$stage/USRDIR/defaults"
+  # RetroRSX's own XMB icon and background (scripts/art/make-art.py draws them).
+  cp "$ROOT/assets/ICON0.PNG" "$ROOT/assets/PIC1.PNG" "$stage/"
   # The XMB's title and ID: RetroArch's PARAM.SFO with only those two changed.
   sfo --toxml "$stage/PARAM.SFO" "$BUILD/template/param.xml" > /dev/null &&
+    sed -i.bak "s|\(name=\"APP_VER\" type=\"string\">\)[^<]*<|\1$APP_VER<|" "$BUILD/template/param.xml" &&
+    grep -q ">$APP_VER<" "$BUILD/template/param.xml" &&
     sfo --fromxml --title="$NAME" --appid="$TITLE_ID" "$BUILD/template/param.xml" "$stage/PARAM.SFO" > /dev/null ||
     die "could not write PARAM.SFO"
 }
@@ -270,6 +295,13 @@ if [ -n "$systems" ]; then
   new_stage "$stage"
   rm -rf "$DIST/cores" && mkdir -p "$DIST/cores"
   for core in $ship; do
+    if [ -n "${PREBUILT:-}" ]; then
+      # A zip is laid out like USRDIR: the core, its info file and its system files.
+      cp "$PREBUILT/${core}_libretro_psl1ght.zip" "$DIST/cores/" &&
+        unzip -q -o "$DIST/cores/${core}_libretro_psl1ght.zip" -d "$stage/USRDIR" ||
+        die "unpacking $core's zip failed"
+      continue
+    fi
     zipdir="$BUILD/zip/$core"
     rm -rf "$zipdir" && mkdir -p "$zipdir/cores" "$zipdir/info"
     cp "$OUT/${core}_libretro_psl1ght.SELF" "$stage/USRDIR/cores/"

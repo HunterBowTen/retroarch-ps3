@@ -118,7 +118,7 @@ groups Genesis Plus GX under Mega Drive and Master System instead.
 ## Measurement details
 
 On **17 December 2026**, 48 combinations ran on a PS3 with firmware 4.93,
-Cobra 8.5 and RetroRSX 1.22.2-rsx.1. Games were on a FAT32 USB drive.
+Cobra 8.5 and RetroRSX 0.1.0 (then numbered 1.22.2-rsx.1). Games were on a FAT32 USB drive.
 After startup, the test measured the change in RetroArch’s frame counter over
 10 seconds. A dash in the FPS column means there’s no measurement.
 

@@ -21,7 +21,7 @@ RetroRSX uses its own title ID, `RRSX00001`. It can sit beside RetroArch
 RetroRSX is built on RetroArch’s development branch (`master`) as of 16 December 2026,
 commit [`677d663`](https://github.com/libretro/RetroArch/commit/677d663b1c7cf982018f75ad91edba1102614a90),
 not on the last official release (1.22.2, November 2025). That commit still reports
-version 1.22.2, which is why RetroRSX versions start with `1.22.2-rsx`.
+version 1.22.2. RetroRSX has version numbers of its own, starting at 0.1.0.
 
 **No public release yet.** The GitHub source ZIP contains no installer.
 [Build the packages](docs/building.md) or use an existing local build. You need a PS3 set up to install homebrew packages (CFW or HEN).
@@ -31,7 +31,7 @@ The hardware results below come from Cobra CFW. HEN still needs testing.
 
 If you use HEN, enable it first.
 
-1. Choose `dist/retrorsx-1.22.2-rsx.1-full.pkg`. Copy it to the root of a
+1. Choose `dist/retrorsx-0.1.0-full.pkg`. Copy it to the root of a
    [FAT32 USB drive](docs/usb-drives.md#drive-format). Back up the drive before
    formatting it. You can reuse an existing compatible drive.
 2. Plug the drive into the PS3. In the XMB’s **Game** column, open **Package Manager**
@@ -69,7 +69,7 @@ save slots and choosing between cores.
 ## What ran on a real PS3
 
 Tested on **17 December 2026** with PS3 firmware **4.93**, Cobra **8.5** and
-RetroRSX **1.22.2-rsx.1**. Of 68 system and core combinations in the
+RetroRSX **0.1.0** (then numbered 1.22.2-rsx.1). Of 68 system and core combinations in the
 [test results](docs/cores.md), **48 ran on the console**.
 
 | Result | What the test showed |
@@ -92,8 +92,8 @@ Already installed? [Back up your saves](docs/updating.md#back-up-first) before u
 
 | File in `dist/` | When to use it |
 | --- | --- |
-| `retrorsx-1.22.2-rsx.1-full.pkg` (~331 MB) | Start here for the complete set of cores. |
-| `retrorsx-1.22.2-rsx.1-portable.pkg` (~4 MB) | Install the menu and add only the cores you want. There’s no in-app core downloader yet. |
+| `retrorsx-0.1.0-full.pkg` (~331 MB) | Start here for the complete set of cores. |
+| `retrorsx-0.1.0-portable.pkg` (~4 MB) | Install the menu and add only the cores you want. There’s no in-app core downloader yet. |
 | `cores/<core>_libretro_psl1ght.zip` | Add one core. Extract the ZIP and copy its folders into `/dev_hdd0/game/RRSX00001/USRDIR/`, merging them with the existing folders. |
 
 The full build selects 56 defaults and 12 alternates from [cores.txt](cores.txt).
@@ -137,6 +137,7 @@ changing settings or moving saves.
 | [Building RetroRSX](docs/building.md) | Toolchain, build commands, output, core selection, repository layout |
 | [Patches and upstream work](docs/patches.md) | Local RetroArch and core patches, and planned fixes |
 | [PS3 test checklist](docs/ps3-test-checklist.md) | Steps for testing a release on a real PS3 |
+| [Releasing RetroRSX](docs/releasing.md) | The GitHub release workflow, its tests and publishing a release |
 
 For the hardware setup, sample log and test scripts, see the
 [December 2026 test notes](docs/internal/handover-2026-12-17.md).

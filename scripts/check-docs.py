@@ -115,7 +115,7 @@ def check_build(write):
         rows = [r for r in csv.DictReader(data, delimiter="\t") if r["result"] == "ok"]
     cores = {r["core"] for r in rows}
     check(Counter(r["role"] for r in rows) == {"default": 56, "alternate": 12}
-          and len(cores) == 66, "Expected the complete rsx.1 build. Check dist/results.tsv.")
+          and len(cores) == 66, "Expected the complete 0.1.0 build. Check dist/results.tsv.")
     for kind in ("full", "portable"):
         check((dist / f"retrorsx-{VERSION}-{kind}.pkg").stat().st_size > 0, f"Empty {kind} PKG")
     for folder, suffix in ((stage / "cores", "_libretro_psl1ght.SELF"),

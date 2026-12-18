@@ -1,6 +1,6 @@
 # RetroRSX: PS3 test checklist
 
-On 17 December 2026, RetroRSX `1.22.2-rsx.1` ran on PS3 firmware 4.93 with
+On 17 December 2026, RetroRSX 0.1.0 (then numbered `1.22.2-rsx.1`) ran on PS3 firmware 4.93 with
 Cobra 8.5. See the [hardware results](cores.md) for frame rates and PS1 fast mode.
 
 **Next checks** — Listen for crackling or slow music during play, then test
@@ -29,8 +29,8 @@ used shorter measurement windows. A startup-only pass doesn’t establish gamepl
 
 ## 1. Install
 
-- [ ] On a clean install, try `retrorsx-1.22.2-rsx.1-portable.pkg` first. Check that RetroRSX appears on the XMB and opens without emulation cores. Exit to the XMB. Skip this check if cores are already installed. Installing portable won’t remove them.
-- [ ] Install `retrorsx-1.22.2-rsx.1-full.pkg`. Check **Load Core** for Mr.Boom, Nestopia and PCSX ReARMed. The package contains 66 distinct core executables. Updates can leave older cores in the list.
+- [ ] On a clean install, try `retrorsx-0.1.0-portable.pkg` first. Check that RetroRSX appears on the XMB and opens without emulation cores. Exit to the XMB. Skip this check if cores are already installed. Installing portable won’t remove them.
+- [ ] Install `retrorsx-0.1.0-full.pkg`. Check **Load Core** for Mr.Boom, Nestopia and PCSX ReARMed. The package contains 66 distinct core executables. Updates can leave older cores in the list.
 - [ ] Check that the PS3’s confirm button selects a menu item and the other face button (Cross or Circle) goes back. Record any saved button swap setting.
 - [ ] Check that `/dev_hdd0/home/<user>/retrorsx/` exists. If official RetroArch (`SSNE10001`) is installed, confirm it still starts with its own settings.
 - [ ] Under **Settings → Logging**, enable **Logging Verbosity** and **Log to File**. After a failure, copy `/dev_hdd0/home/<user>/retrorsx/retroarch-log.txt` before starting another core. Each start overwrites the log.
