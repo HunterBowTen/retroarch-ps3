@@ -1,0 +1,61 @@
+# Troubleshooting RetroRSX
+
+Start with **Load Core → Mr.Boom → Start Core** on the full package. If you reach
+the player selection screen, the launcher and at least one core work. Next,
+try one uncompressed NES game to check the USB drive separately.
+
+## Installation and menus
+
+| Symptom | What to check first |
+| --- | --- |
+| Package missing in Package Manager | Put the extracted `.pkg` at the USB root. Check [FAT32 and MBR](usb-drives.md#drive-format) before considering a reformat. |
+| No cores listed | A clean portable install needs [individual cores](updating.md#add-a-core-to-portable). Check for an extra directory above `cores/`. |
+| Old cores still listed | Updates leave previous files in place. Check the [current list](cores.md) before reporting a removed core. |
+| Cross goes back | Try Circle. If the console normally confirms with Cross, quit, back up `retroarch.cfg` and set `menu_swap_ok_cancel_buttons = "false"`. Restart. |
+| L3 + R3 does nothing | Click both sticks together. Check **Settings → Input → Hotkeys → Menu Toggle (Controller Combo)** from the main menu. |
+
+## USB and game files
+
+- **Drive missing** — Check whether the XMB sees it. Try a different port
+  and look for `/dev_usb001/` or higher. A drive visible in another homebrew
+  app may still use an unsupported filesystem.
+- **Empty folder** — Select the correct core first. Check the [file extension](usb-drives.md#consoles-and-handhelds)
+  and extract ordinary cartridge ZIPs. Ignore [Mac metadata files](usb-drives.md#copying-from-a-mac).
+- **CD audio or tracks missing** — Open the `.cue` file in a text editor
+  and compare every referenced filename with the actual tracks. Keep all
+  tracks together and launch the cue sheet.
+- **Arcade ZIP fails** — Leave it zipped. Check the [romset, parent and BIOS](usb-drives.md#arcade).
+- **Black screen or missing firmware** — Check [BIOS paths](bios.md) and
+  spelling. The general prompt is off by default. A core can still need files.
+  A BASIC or C-BIOS screen after **Start Core** may simply mean no game is loaded.
+
+## Slow games
+
+Compare against [the same test](cores.md) before changing global settings.
+On Cobra, the PS1 test suite ran near 20 FPS with the interpreter and 59.9 FPS
+with the dynamic recompiler. Check **Quick Menu → Core Options → Dynamic
+Recompiler**, restart the content and compare. If a title crashes, try disabling
+it and report both results. HEN performance is unverified.
+
+For Quake II, check 320×240 and threaded video. For DOSBox, the Keen test used
+5,000 cycles. Amiga reached only 41–45 of 50 FPS at startup. If you updated,
+check [older overrides](updating.md#update-an-existing-installation).
+
+## Missing saves
+
+Reopen the same game with the same core, filename and PS3 account. Check
+**Settings → Directory** and compare with the [default paths](../README.md#where-files-live).
+For a state, check the slot and core version. Back up existing files before
+trying to restore anything.
+
+## Report a failure
+
+Enable **Settings → Logging → Logging Verbosity** and **Log to File**.
+Reproduce the problem once. Copy `/dev_hdd0/home/<user>/retrorsx/retroarch-log.txt`
+**before starting another core**, which overwrites it. If a network load fails,
+restart RetroRSX before another network test. Menu loads can still work.
+
+Use the [report template](ps3-test-checklist.md#6-send-back) in a
+[GitHub issue](https://github.com/HunterBowTen/retroarch-ps3/issues).
+Remove personal paths and network addresses from shared logs. Leave out
+games, BIOS files and private saves.

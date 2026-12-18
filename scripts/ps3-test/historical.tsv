@@ -1,0 +1,7 @@
+# label	core	content (under /dev_usb001/ROMS, empty = start without content)	seconds to let it run before measuring
+uzebox-uzem	uzem	uzebox/BABTOWER.UZE	10
+jaguar-virtualjaguar	virtualjaguar		10
+c64-vice_x64sc	vice_x64sc		15
+c128-vice_x128	vice_x128		15
+arcade-mame2003	mame2003	arcade/alienar.zip	25
+palm-mu	mu		15

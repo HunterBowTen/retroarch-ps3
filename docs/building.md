@@ -1,14 +1,61 @@
 # Building RetroRSX
 
-Builds have been run on macOS only.
+The tested host is an Apple Silicon Mac. The commands use Bash or zsh,
+Xcode Command Line Tools and Homebrew. Other hosts are unverified. If you
+already have the pinned toolchain with PSL1GHT, [skip to the build](#commands).
 
-## Requirements
+## Set up a Mac
 
-- ps3toolchain with PSL1GHT installed, matching the release and commit in
-  [versions.env](../versions.env).
-- GNU Make 4 or newer (`gmake` or `make`).
-- Git, `zip` and Perl (for the FinalBurn Neo subsets).
-- Internet access to fetch the pinned sources.
+A local full build occupied about 9.7 GiB under `build/` and 1 GiB under
+`dist/` including previous packages. Allow additional space for the SDK, source
+downloads and temporary files. Use a path without spaces.
+
+1. Install Command Line Tools with `xcode-select --install` if needed. Install
+   [Homebrew](https://brew.sh/) if you don’t already have it. Open a new terminal.
+2. Install host tools and clone the repository. If you already have a checkout,
+   change into its root instead of cloning again.
+
+   ```sh
+   brew install make libelf gmp openssl@3 pkgconf
+   git clone https://github.com/HunterBowTen/retroarch-ps3.git
+   cd retroarch-ps3
+   command -v git zip perl shasum gmake
+   ```
+
+3. From the repository root, run the block below in a fresh SDK directory.
+   It reads [the pins](../versions.env), downloads the
+   [arm64 archive](https://github.com/ps3dev/ps3toolchain/releases/tag/nightly-2026-10-11)
+   and checks its SHA-256 before extracting. It stops if the SDK directory
+   already exists. Keep an existing installation or choose a different `T`.
+
+   ```sh
+   (
+     set -e
+     . ./versions.env
+     T="$HOME/.ps3toolchain/$PS3TOOLCHAIN_RELEASE"
+     mkdir -p "$HOME/.ps3toolchain"
+     mkdir "$T"
+     cd "$T"
+     file=ps3dev-macos-ARM64.tar.gz
+     curl -fL "https://github.com/ps3dev/ps3toolchain/releases/download/$PS3TOOLCHAIN_RELEASE/$file" -o "$file"
+     printf '%s  %s\n' "$PS3TOOLCHAIN_SHA256" "$file" | shasum -a 256 -c -
+     tar -xzf "$file"
+     git clone "$PSL1GHT_REPO" PSL1GHT
+     cd PSL1GHT
+     git checkout --detach "$PSL1GHT_COMMIT"
+     export PS3DEV="$T/ps3dev" PSL1GHT="$T/ps3dev"
+     export PATH="$PS3DEV/bin:$PS3DEV/ppu/bin:$PS3DEV/spu/bin:$(brew --prefix make)/libexec/gnubin:$PATH"
+     gmake install-ctrl
+     gmake -j4
+     gmake install
+     ppu-gcc --version
+     command -v pkg sfo
+   )
+   ```
+
+Expect GCC 13.2.0 and both tools under `ps3dev/bin`. A checksum error means
+the archive differs from the pin. Check the release name and download again
+before continuing. The SDK build follows [PSL1GHT](https://github.com/ps3dev/PSL1GHT).
 
 ## Commands
 
@@ -23,6 +70,16 @@ Build the 2048 smoke test to check the toolchain:
 ```sh
 scripts/build.sh
 ```
+
+On the test Mac, a fresh smoke build with a rebuilt SDK and locally cached
+Git repositories took 7 minutes 30 seconds. This excludes SDK setup and
+network downloads. Most of that time was spent compiling RetroArch after
+the script printed `linking RetroArch`. Check `build/logs/link-2048.log`
+for progress. A full build takes longer.
+
+Look for `dist/retrorsx-1.22.2-rsx.1-smoke-test.pkg` and an `ok` row for
+2048 in `dist/results.tsv`. This package shares the application ID with full
+and portable. Use a separate test installation if you plan to run it.
 
 Build selected systems using their names from [cores.txt](../cores.txt):
 
@@ -41,6 +98,11 @@ Run `scripts/build.sh --help` for options. Set `JOBS` to limit parallel compilat
 for example `JOBS=4 scripts/build.sh nes`.
 
 ## Output
+
+**Back up any ZIPs you want to keep.** A build that selects systems, including
+the smoke test, replaces `dist/cores/` and `dist/results.tsv`. A portable-only
+build leaves them alone. Existing PKGs with the same name get replaced.
+
 
 | Path | Contents |
 | --- | --- |
@@ -79,6 +141,26 @@ for speed, audio and saves.
 
 The `smoke-test` system (2048) checks the toolchain. It is excluded from `--all`
 release packages.
+
+## Verify or troubleshoot
+
+Run `python3 scripts/check-docs.py` from a checkout with Python 3.9 or later.
+After `scripts/build.sh --all --portable`, add `--build` to compare the staged
+files, ZIPs and [BIOS reference](bios.md). Use `--write-bios` only when you
+want to regenerate the firmware table. Review the diff before committing.
+
+| Failure | First check |
+| --- | --- |
+| `no ppu-gcc` or missing `ppu_rules` | Check `PS3DEV` points at the extracted `ps3dev` directory and that SDK installation finished. |
+| GNU Make too old | Run `gmake --version`. The script prefers `gmake` when available. |
+| Missing core | Look up its result in `dist/results.tsv` and read the matching `build/logs/` file. One failed candidate can leave a usable alternate. |
+| Link failure | Read `build/logs/link-<core>.log`. Keep the PS3 flags from the build script. |
+| Package failure | Check `build/logs/pkg.log` and the available disk space. |
+
+For a clean rebuild, stop all builds and move `build/` and `dist/` to separate
+backup locations outside the checkout. Run the full command again. This
+downloads the pinned sources again. Preserve edits as patches first because
+the build script can replace individual source directories when inputs change.
 
 ## Repository layout
 

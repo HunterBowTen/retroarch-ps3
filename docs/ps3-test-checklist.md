@@ -16,6 +16,17 @@ a problem. Mark skipped tests and explain what was missing.
 - [ ] Copy your test games to a [FAT32 USB drive](usb-drives.md#folder-layout). The paths below are examples relative to `ROMS/`. Substitute your drive number and filenames.
 - [ ] Back up existing settings and saves before changing them.
 
+### How long to test
+
+| Pass | Duration | Record |
+| --- | --- | --- |
+| Startup | 30 seconds | Last screen reached, time to load and any error |
+| Gameplay | 5 minutes | Play a level, use the pad, listen for crackle and compare FPS |
+| Stability | 30 minutes | Freezes, slowdowns, changes in audio, successful return to the menu |
+
+These are targets for new manual runs. The [published samples](cores.md#measurement-details)
+used shorter measurement windows. A startup-only pass doesn’t establish gameplay.
+
 ## 1. Install
 
 - [ ] On a clean install, try `retrorsx-1.22.2-rsx.1-portable.pkg` first. Check that RetroRSX appears on the XMB and opens without emulation cores. Exit to the XMB. Skip this check if cores are already installed. Installing portable won’t remove them.
@@ -124,14 +135,43 @@ The prompt is off by default. In RPCS3, pressing OK didn’t resume loading. Che
 ## 5. Saves and general use
 
 - [ ] **In-game save:** in Tobu Tobu Girl (Gambatte), play until the high score is saved. Close the content, load it again, and check the score is still there.
-- [ ] **Save state:** in Spacegulls, L3+R3 → *Save State*, play on, then *Load State*. You go back to the saved spot.
+- [ ] **Save state:** in Spacegulls, L3+R3 → *Save States → Save State*, play on, then *Load State*. You go back to the saved spot.
 - [ ] **Persistent settings:** change a setting (for example the menu colour), quit to the XMB, start again. The change is kept.
-- [ ] **Quit:** *Main Menu → Quit RetroRSX* returns to the XMB without freezing.
+- [ ] **Quit:** *Main Menu → Quit* returns to the XMB without freezing.
 - [ ] **Exit from a game:** PS button → *Quit Game* from inside a game also returns cleanly.
 - [ ] **Second pad:** with a second controller, both work in a two-player game (Mr.Boom).
 
+### Regression checks
+
+- [ ] Repeat the install and Mr.Boom test on HEN and Cobra separately. Mark unavailable setups as skipped.
+- [ ] On fresh portable, [add just Mr.Boom](updating.md#add-a-core-to-portable) and check it launches.
+- [ ] Upgrade over an older build after backing up. Verify a known setting and in-game save.
+- [ ] Switch NES → SNES → NES. Check a game starts each time.
+- [ ] After a missing-file failure, load Mr.Boom from the menu. Record network retries separately and restart before another automated run.
+- [ ] Close content and quit before reconnecting USB to another port. Browse the new mount and reopen a game.
+- [ ] Restart the console fully and check settings and saves again. If a second user is available, check that each user keeps independent progress.
+
 ## 6. Send back
 
-- The filled-in tables.
+Copy this per test into a [GitHub issue](https://github.com/HunterBowTen/retroarch-ps3/issues).
+Remove user identifiers and addresses from screenshots and logs.
+
+```text
+RetroRSX version and package (full/portable/custom)
+PS3 model, firmware, CFW or HEN version
+Clean install or upgrade, previous version
+Core, game, region, format and settings changed
+Pass and duration, scene reached
+Expected FPS / measured FPS
+Audio and controller behavior
+In-game save / state / restart results
+Pass, fail or skipped (reason)
+Steps to reproduce, expected and actual behavior
+```
+
+Include these when relevant.
+
+
+- The completed test report.
 - A photo or screenshot of anything wrong.
 - `retroarch-log.txt` captured immediately after a failure.

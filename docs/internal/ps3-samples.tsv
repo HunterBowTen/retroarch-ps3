@@ -1,0 +1,56 @@
+run	test	fps	initial geometry and target
+final	wolf3d-ecwolf	35.1 fps	320x200 @ 35.0000
+final	quake2-vitaquake2	59.3 fps	320x240 @ 60.0000
+final	msx-bluemsx	61.4 fps	272x240 @ 59.9227
+final	amiga-puae	41.1 fps	360x287 @ 50.0000
+final	nes-nestopia	59.9 fps	602x224 @ 60.0988
+final	nes-fceumm	60.1 fps	256x224 @ 60.0998
+final	snes-snes9x	61.4 fps	256x224 @ 60.0988
+final	snes-snes9x2010	60.0 fps	256x224 @ 60.0985
+final	md-gpgx	59.9 fps	256x192 @ 59.9227
+final	md-picodrive	59.9 fps	320x240 @ 60.0000
+final	sms-gearsystem	61.5 fps	256x192 @ 59.9227
+final	gg-gpgx	58.7 fps	160x144 @ 59.9227
+final	gb-gambatte	59.9 fps	160x144 @ 59.7275
+final	gb-gearboy	59.8 fps	160x144 @ 59.7275
+final	gba-mgba	59.9 fps	240x160 @ 59.7275
+final	gba-gpsp	60.0 fps	240x160 @ 59.7275
+final	ngp-mednafen	59.7 fps	160x152 @ 60.2500
+final	pce-mednafen	59.9 fps	256x243 @ 59.8200
+final	sgx-supergrafx	59.6 fps	352x240 @ 59.8200
+final	wswan-mednafen	59.9 fps	224x144 @ 60.3774
+final	vb-mednafen	50.3 fps	384x224 @ 50.2700
+final	a2600-stella2014	60.0 fps	320x210 @ 59.9200
+final	vectrex-vecx	50.1 fps	330x410 @ 50.0000
+final	pokemini	59.9 fps	384x256 @ 60.0000
+final	lowresnx	59.9 fps	160x128 @ 60.0000
+final	doom-prboom	59.9 fps	320x200 @ 60.0000
+final	quake-tyrquake	59.9 fps	320x200 @ 60.0000
+final	cavestory-nxengine	59.9 fps	320x240 @ 60.0000
+final	rick-xrick	25.0 fps	256x200 @ 25.0000
+final	dos-dosbox	59.9 fps	320x200 @ 60.0000
+final	arcade-mame2003_plus	59.9 fps	304x256 @ 60.0000
+final	mrboom	59.9 fps	320x200 @ 60.0000
+final	a8-atari800	60.0 fps	336x240 @ 59.9227
+final	cpc-cap32	50.1 fps	768x272 @ 50.0800
+final	zx-fuse	50.1 fps	320x240 @ 50.0000
+final	thomson-theodore	50.0 fps	672x432 @ 50.0000
+final	c64-vice_x64	50.1 fps	384x272 @ 50.1245
+final	vic20-vice_xvic	50.0 fps	448x284 @ 50.0363
+final	plus4-vice_xplus4	49.9 fps	384x288 @ 49.8607
+final	pet-vice_xpet	49.9 fps	704x256 @ 49.9201
+final	cbm2-vice_xcbm2	49.6 fps	704x250 @ 49.9201
+final	intv-freeintv	59.9 fps	352x224 @ 60.0000
+final	psx-pcsx	20.0 fps	256x240 @ 60.0000
+psx-default	psx-pcsx	59.9 fps	256x240 @ 60.0000
+extra	pc88-quasi88	55.7 fps	640x400 @ 55.4000
+extra	gw-egg	59.6 fps	128x128 @ 60.0000
+extra	ti83-numero	59.6 fps	640x480 @ 60.0000
+round2	quake2-vitaquake2	49.1 fps	—
+round2	c64-vice_x64	51.6 fps	—
+round3	quake2-vitaquake2	59.4 fps	320x240 @ 60.0000
+round3	amiga-puae	41.1 fps	360x287 @ 50.0000
+threaded	quake2-vitaquake2	53.1 fps	—
+threaded	c64-vice_x64	48.7 fps	—
+threaded	amiga-puae	45.0 fps	360x287 @ 50.0000
+threaded	amiga-puae	46.3 fps	360x287 @ 50.0000

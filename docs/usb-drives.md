@@ -1,5 +1,8 @@
 # USB drives and folders
 
+[Drive format](#drive-format) · [Folder layout](#folder-layout) · [File selection](#which-file-to-open) ·
+[Consoles](#consoles-and-handhelds) · [Arcade](#arcade) · [Computers](#computers) · [Ports](#game-engines-ports)
+
 ## Drive format
 
 Use a USB drive with **one FAT32 partition** and an **MBR** (Master Boot Record)
@@ -66,29 +69,16 @@ game under `/dev_usb000/ROMS/<folder>/`. A drive in another USB port may be
 
 ### BIOS and game data
 
-A BIOS is firmware that a core may need to start a system. Copy it to
-`/dev_hdd0/game/RRSX00001/USRDIR/system/` on the PS3 with a file manager or FTP.
-Keep the spelling, case and any subfolders shown below. The missing-firmware
-prompt is off by default, so a core may show its own error instead.
+See the [BIOS reference](bios.md) for exact filenames and required or optional
+flags for every core. The default PS3 folder is `/dev_hdd0/game/RRSX00001/USRDIR/system/`.
+Keep ordinary games on USB.
 
-| Core | What to put in `system/` |
-| --- | --- |
-| FreeIntv | Both `exec.bin` and `grom.bin` |
-| bk | `bk/MONIT10.ROM` for the monitor. Other modes may request more files. |
-| Numero | One of `ti83se.rom`, `ti83plus.rom` or `ti83.rom` |
-| Handy | `lynxboot.img` |
-| Beetle PCE Fast | `syscard3.pce` for Super CD-ROM² games |
-| blueMSX | The full package and the blueMSX ZIP already include C-BIOS and the database. |
-
-For other cores, check the matching `.info` file in `USRDIR/info/`. Look for
-`firmware0_path`, `firmware1_path` and the corresponding `_opt` entries.
-Some files are optional or specific to one model.
-
-**OutRun (Cannonball)** uses game data on USB. Extract your OutRun Revision B set
-into `ROMS/ports/cannonball/`. Check the filenames against `roms needed.txt` in
-the [Cannonball support package](https://docs.libretro.com/library/cannonball/).
-Place an empty file named `outrun.game` beside the extracted files and open it
-with Cannonball. The PS3 test reached the missing-ROM message only.
+**OutRun (Cannonball)** needs the original Revision B game files. On a computer,
+extract the support archive described in the [Cannonball guide](https://docs.libretro.com/library/cannonball/)
+and copy its contents to `ROMS/ports/cannonball/`. Place your extracted Revision B
+files beside `CannonBall.game`, checking names against `roms needed.txt`.
+Open `CannonBall.game`. This build lacks an in-app downloader. The PS3 test
+reached the missing-ROM message only.
 
 The tables below list common file types. A listed format doesn’t guarantee that
 a particular game has been tested. See the [PS3 results](cores.md) for coverage.
@@ -124,6 +114,16 @@ a particular game has been tested. See the [PS3 results](cores.md) for coverage.
 | `lowresnx/` | LowRes NX | lowresnx | nx |
 
 ### Arcade
+
+A **romset** is the collection of files a specific emulator version expects.
+MAME and FinalBurn can require different files for the same game. Renaming a
+ZIP won’t convert it. For MAME 2003 start with a 0.78 set. Alien Arena in
+these tests used **MAME 2003-Plus**.
+
+A **clone** is a variant, such as another region. A split set stores shared
+files in the **parent** game. Keep both ZIPs together and launch the clone.
+Some boards also need a BIOS ZIP. For example, a Neo Geo clone may need
+three archives in one folder — the clone, its parent and `neogeo.zip`.
 
 | Folder | System | Cores | Files |
 | --- | --- | --- | --- |
@@ -165,7 +165,7 @@ a particular game has been tested. See the [PS3 results](cores.md) for coverage.
 | `ports/wolf3d/` | Wolfenstein 3D | ECWolf | one folder per game with ecwolf.pk3; load a .wl1 or .wl6 |
 | `ports/cavestory/` | Cave Story | NXEngine | the game folder; load Doukutsu.exe |
 | `ports/xrick/` | Rick Dangerous | XRick | data.zip |
-| `ports/cannonball/` | OutRun | Cannonball | [outrun.game and extracted Revision B files](#bios-and-game-data) |
+| `ports/cannonball/` | OutRun | Cannonball | [CannonBall.game and extracted Revision B files](#bios-and-game-data) |
 
 [Supported systems and cores](cores.md) gives each core’s test result.
 

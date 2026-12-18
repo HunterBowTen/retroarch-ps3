@@ -1,0 +1,16 @@
+name: Documentation
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 scripts/check-docs.py
+      - run: |
+          bash -n scripts/ps3-test/ps3test.sh
+          bash -n scripts/ps3-test/ffspeed.sh
+          bash scripts/tests/ps3-capture.sh
