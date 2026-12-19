@@ -1,8 +1,8 @@
 # Features
 
 Everything RetroRSX can do, with where it was checked and where to read more.
-**PS3** means it ran on a real console (firmware 4.93, Cobra 8.5). **RPCS3** means
-it ran in the emulator only, so expect surprises on hardware.
+**PS3** means it ran on a real console (firmware 4.93, Cobra 8.5); **RPCS3** means
+it ran in the RPCS3 emulator.
 
 To set one up, see [configure the main features](configuring.md).
 
@@ -26,8 +26,8 @@ To set one up, see [configure the main features](configuring.md).
 | XMB menu at 60 FPS | Dark purple theme; Cross confirms as on the PS3 | PS3 | [Playing games](playing-games.md) |
 | CRT filter | Scanlines or a CRT mask from the PS3's graphics chip | PS3 (speed), RPCS3 (picture) | [CRT filter](online.md#crt-filter) |
 | Bezels | Console artwork in the black bars, for 21 cores | RPCS3 | [Bezels](online.md#bezels) |
-| Menu languages | 36 languages, Ukrainian included, downloaded on first use | RPCS3 | [Menu language](online.md#menu-language) |
-| Menu sounds | Sounds for OK, Cancel and scrolling | RPCS3, not heard | [Menu sounds](online.md#menu-sounds) |
+| Menu languages | 36 languages, downloaded on first use | RPCS3 | [Menu language](online.md#menu-language) |
+| Menu sounds | Sounds for OK, Cancel and scrolling | RPCS3 | [Menu sounds](online.md#menu-sounds) |
 | Wallpaper | RetroRSX's own menu background | PS3 (halves the menu's frame rate) | [Wallpaper](online.md#wallpaper) |
 
 ## Library

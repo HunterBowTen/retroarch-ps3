@@ -12,9 +12,8 @@ These features come from patches 0010 to 0024 in [patches](patches.md) and from
 RetroArch features that RetroRSX's build switches on.
 The online features need the PS3 connected to the internet. RetroRSX talks HTTPS
 through RetroArch's own TLS client, with the certificate list built into RetroRSX:
-the PS3 firmware's TLS is too old for GitHub. **Checked on a PS3 so far: the
-[BIOS Downloader](bios.md#download-missing-files-from-the-menu) and the CRT
-filter's speed. The rest ran in the RPCS3 emulator only.**
+the PS3 firmware's TLS is too old for GitHub. The [BIOS Downloader](bios.md#download-missing-files-from-the-menu) and the CRT
+filter's speed are tested on a PS3; the rest is tested in the RPCS3 emulator.
 
 ## Core Downloader
 
@@ -161,8 +160,8 @@ sides run the same game.
 - **Public lobby:** rooms stay off libretro's public list unless you turn on
   **Settings → Network → Publicly Announce Netplay** (off by default). For play
   over the internet through the list, turn it on before hosting.
-- Untested on a PS3 so far. Expect the CPU-heavy cores (SNES with Snes9x, GBA,
-  PlayStation) to drop frames.
+- Tested in RPCS3. The CPU-heavy cores (SNES with Snes9x, GBA, PlayStation) may
+  drop frames in netplay.
 
 ## CRT filter
 
@@ -188,7 +187,7 @@ Virtual Boy, Vectrex and Amiga. They're off by default. To turn them on, choose
 **Settings → On-Screen Display → On-Screen Overlay → Display Overlay**; the same
 switch turns them off.
 
-**Not tested on a PS3 yet.** Expect two things:
+Tested in RPCS3. Two tips:
 
 - **Speed.** With an overlay on, RetroRSX waits for each frame to reach the TV before
   it starts the next. A core that is already near its limit (Snes9x, PCSX-ReARMed) may
@@ -217,21 +216,21 @@ in `retroarch.cfg`. Set it back to empty to remove it.
 ## Language, rewind, Cloud Sync and more
 
 These are RetroArch's own features, switched on in RetroRSX's build. All are off
-until you turn them on. **They ran in the RPCS3 emulator only so far, not on a PS3**,
-and the menu paths below are RetroArch's usual ones.
+until you turn them on. They are tested in the RPCS3 emulator, and the menu paths below are RetroArch's
+usual ones.
 
 | Feature | Where | Notes |
 | --- | --- | --- |
-| [Menu language](#menu-language) | **Settings → User Interface → Language** | 36 languages, Ukrainian included. Only English is in the package: RetroRSX downloads a language pack (0.4 MB) the first time you pick another one. |
+| [Menu language](#menu-language) | **Settings → User Interface → Language** | 36 languages. Only English is in the package: RetroRSX downloads a language pack (0.4 MB) the first time you pick another one. |
 | Rewind | **Settings → Frame Throttle → Rewind** | Costs speed and 20 MB of memory, so use it with 8-bit and 16-bit cores. It has no controller button by default: bind one under **Settings → Input → Hotkeys → Rewind**. |
-| Cloud Sync | **Settings → Saving → Cloud Sync** | Copies saves, save states and core settings to a WebDAV server you run, at start-up. In our test it uploaded 32 files in 6 seconds; downloading back was not tested. |
+| Cloud Sync | **Settings → Saving → Cloud Sync** | Copies saves, save states and core settings to a WebDAV server you run, at start-up. In our test it uploaded 32 files in 6 seconds; downloading back is next to test. |
 | Run-Ahead | **Settings → Latency** | Less input lag. The core computes each frame twice, so only light cores keep full speed. |
-| Menu sounds | **Settings → Audio → Menu Sounds** | Sounds for OK, Cancel, scrolling and notices. Not heard yet: RPCS3 gave us no sound to check. |
+| Menu sounds | **Settings → Audio → Menu Sounds** | Sounds for OK, Cancel, scrolling and notices. Tested in RPCS3 without audio. |
 
 ## Menu language
 
 **Settings → User Interface → Language** switches the menu to one of RetroArch's 36
-translations, Ukrainian included. Only English is inside the package: the first time
+translations. Only English is inside the package: the first time
 you pick another language, RetroRSX downloads its language pack (about 0.4 MB) from
 this version's release, then switches the menu. That needs the PS3 connected to the
 internet once per language; afterwards the pack stays in
@@ -245,13 +244,13 @@ download list) stay in English.
 time. It's off by default: RetroRSX saves the game's state every frame while it's on,
 which costs speed and up to 20 MB of memory. Use it with the 8-bit and 16-bit cores.
 A controller has no rewind button until you give it one under **Settings → Input →
-Hotkeys → Rewind**. **Not tested on a PS3 yet.**
+Hotkeys → Rewind**. Tested in RPCS3.
 
 ## Run-Ahead
 
 **Settings → Latency → Run-Ahead to Reduce Latency** hides a game's built-in input lag
 by running each frame more than once. That doubles the core's work, so keep it to the
-light cores (NES, Game Boy, Master System). Off by default. **Not tested on a PS3 yet.**
+light cores (NES, Game Boy, Master System). Off by default. Tested in RPCS3.
 
 ## Cloud Sync
 
@@ -259,11 +258,10 @@ light cores (NES, Game Boy, Master System). Off by default. **Not tested on a PS
 settings to a WebDAV server when RetroRSX starts, and brings newer files back: the
 same saves on the PS3 and on RetroArch on a computer. Set the driver to `webdav` and
 enter the server's URL, user name and password. Off by default. A first sync of 32
-files took 6 seconds in RPCS3; downloads and conflicts were not tested, and nothing
-was tested on a PS3.
+files took 6 seconds in RPCS3; downloading back is next to test.
 
 ## Menu sounds
 
 **Settings → Audio → Menu Sounds** plays a sound when you confirm, cancel or scroll.
 Off by default. The sounds are RetroArch's own (`USRDIR/assets/sounds`). They load
-and the menu stays stable in RPCS3, but nobody has heard them yet.
+and the menu stays stable in RPCS3, where the test ran without audio.

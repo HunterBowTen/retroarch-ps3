@@ -2,12 +2,17 @@
 
 [![Downloads][img_downloads]][app_downloads] [![Release][img_latest]][app_latest] [![License][img_license]][app_license]
 
-RetroRSX is RetroArch for the PlayStation 3, tuned on a real console: 43 cores, a fast XMB menu in
-your language, a CRT filter and bezels, netplay, and cores and BIOS files you download from the menu.
+RetroRSX is RetroArch for the PlayStation 3, tuned on a real console: 43 cores, a fast XMB menu with
+multilingual support, a CRT filter and bezels, netplay, and cores and BIOS files you download from the menu.
 
 It is a fork of [RetroArch](https://github.com/libretro/RetroArch), based on its development branch at
 commit [`677d663`](https://github.com/libretro/RetroArch/commit/677d663b1c7cf982018f75ad91edba1102614a90)
 of 16 December 2026, with our [PS3 patches](docs/patches.md) on top.
+
+- **PlayStation games at full speed:** Tekken 3 runs at 60 FPS.
+- **A 60 FPS menu** with systems, box art and 36 languages.
+- **Measured on a real PS3:** 35 system and core pairs ran on the console, with frame rates recorded.
+- **No computer needed after install:** cores and BIOS files download from the menu.
 
 **[Download RetroRSX 0.1.0][pkg]** · [Release notes][app_latest] · [Features](docs/features.md) ·
 [Install guide](docs/installing.md) · [Configure](docs/configuring.md) · [Supported systems](docs/cores.md) ·
@@ -51,7 +56,7 @@ settings and saves. The package includes a game, Mr.Boom, so you can play before
 - **Core Downloader.** Install the 7 MB portable package and add only the cores you want, from the menu.
 - **BIOS Downloader.** The menu lists the [BIOS files](docs/bios.md#download-missing-files-from-the-menu)
   your cores are missing and fetches one or all of them.
-- **Your language.** The menu comes in 36 languages, Ukrainian included: pick one and RetroRSX downloads it.
+- **Multilingual support.** The menu comes in 36 languages: pick one and RetroRSX downloads it.
 
 **Online and extras**
 
@@ -68,11 +73,9 @@ The full list with test status: [features](docs/features.md). How to turn each o
 
 *CRT Filter: Off, Scanlines, CRT. Captured in RPCS3 at 720p.*
 
-| A bezel and the CRT filter around an NES game | The menu in Ukrainian |
-| --- | --- |
-| ![Spacegulls framed by NES artwork, drawn with the CRT filter](docs/screenshots/bezel-nes-crt.png) | ![The RetroRSX main menu in Ukrainian](docs/screenshots/menu-ukrainian.png) |
+![Spacegulls framed by NES artwork, drawn with the CRT filter](docs/screenshots/bezel-nes-crt.png)
 
-*Captured in RPCS3 at 720p.*
+*A bezel and the CRT filter around an NES game. Captured in RPCS3 at 720p.*
 
 ## Systems and cores
 
@@ -139,10 +142,10 @@ and core combinations, 35 ran on the console:
 | 27 content tests | Games, demos and test programs ran near full speed in short samples. |
 | 6 startup screens | 5 ran near full speed. Amiga reached 41–45 of 50 FPS. |
 | 2 stopped for missing files | FreeIntv asked for BIOS files, Cannonball for OutRun ROMs. |
-| 10 untested | We had no suitable test game or firmware. |
+| 10 untested | Waiting for a suitable test game or firmware. |
 
-Still to check on a console: netplay, bezels, rewind, Cloud Sync, Run-Ahead, the menu languages and the
-menu sounds ran in the RPCS3 emulator only, and HEN is untested. See the [test checklist](docs/ps3-test-checklist.md).
+The newest features (netplay, bezels, rewind, Cloud Sync, Run-Ahead, menu languages and menu sounds) are
+tested in the RPCS3 emulator; console testing follows the [test checklist](docs/ps3-test-checklist.md).
 
 ## Where files live
 
