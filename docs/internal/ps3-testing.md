@@ -65,6 +65,7 @@ Not available at our pin: `GET_LOG` (needs `HAVE_MCP`), and most keys of `GET_CO
 | `scripts/ps3-test/ps3.py` | the console: `status`, `launch`, `quit`, `cmd`, `menu`, `fps`, `wait-playing`, `load`, `press`, `popup`, `xmb-shot`, `shot`, `get`, `put`, `ls`, `rm`, `log`, `cfg-get`, `cfg-set`. Run it without arguments for help |
 | `scripts/ps3-test/ps3test.sh` | runs rows of `matrix.tsv` (one game per core) through network commands and records FPS, screenshots and log errors |
 | `scripts/ps3-test/ffspeed.sh` | fast-forward speed per core |
+| `scripts/ps3-test/resume-test.sh` | Resume per core (rows of `matrix.tsv`): auto load at start, FPS, auto save on Close Content |
 | `scripts/ps3-test/rpcs3.sh` | RetroRSX in the RPCS3 container: `install`, `boot`, `core`, `shot`, `keys`, `cmd`, `cfg`, `log`, `ralog`, and `multiman` (a core started the way multiMAN starts one, with the stand-in in `scripts/ps3-test/multiman-stub/`) |
 
 Outputs go to `~/.playwright-mcp/output/<topic>-<date>/`, never into the repository.

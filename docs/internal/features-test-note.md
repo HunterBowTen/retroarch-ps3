@@ -137,3 +137,33 @@ Systems in the menu: **Playlists** lists 24 systems. The other 11 shipped lists 
 `ROMS` folders (7800, Lynx, 32X, SuperGrafx, Neo Geo CD, Amiga, C64, ZX Spectrum, ...) are empty: patch
 0013 seeds a list only for a folder with something in it, as designed. `docs/online.md` now says so.
 Not seen: the rewind picture going backwards, the system icons.
+
+## Resume and remaps on the PS3, 19 December (installed build)
+
+`scripts/ps3-test/resume-test.sh` (new): loads each matrix game, checks the log for the auto load, closes
+it and checks for the auto save. Every game already had a `.state.auto` from earlier runs, so each first
+load tested the auto load.
+
+| Core | Auto load | FPS | Auto save on Close Content |
+| --- | --- | --- | --- |
+| FCEUmm (by hand) | yes | | yes |
+| Snes9x 2010 | yes | 60.1 | yes |
+| Gearboy | yes | 59.9 | yes |
+| gpSP | yes | 60.0 | yes |
+| PicoDrive | yes | 60.0 | yes |
+| Beetle PCE Fast | yes | 60.0 | yes |
+| Beetle SuperGrafx | yes | 59.8 | yes |
+| Beetle NeoPop | yes | 59.8 | yes |
+| Beetle WonderSwan | yes | 60.0 | yes |
+| Stella 2014 | yes | 60.5 | yes |
+| VecX | yes | 50.0 (the Vectrex's rate) | yes |
+
+With Nestopia, Snes9x, Genesis Plus GX and Gambatte that is 15 of the 18 resume cores on the PS3. Not
+done: mGBA (state loading hangs, see `verification-2026-12-19.md`), ProSystem and Handy (the console's
+`ROMS/atari7800` and `ROMS/atarilynx` are empty).
+
+Button remap, FCEUmm + Spacegulls, driven with `MENU`: Port 1 Button 0 changed from B to A, **Save Game
+Remap File** wrote `remaps/FCEUmm/Spacegulls (v1.1).rmp` in the user folder; after Close Content and a
+new load the log said "Game-specific remap found" and the menu showed A again. The effect on a button
+press was not checked. The test remap file was deleted afterwards (its empty `remaps/FCEUmm/` folder is
+left); `retroarch.cfg` and `retroarch-salamander.cfg` were unchanged.

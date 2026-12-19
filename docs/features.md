@@ -13,11 +13,11 @@ To set one up, see [configure the main features](configuring.md).
 | 43 cores | Consoles, handhelds, arcade, computers and game engines | PS3: 35 of 45 system and core pairs | [Systems and cores](cores.md) |
 | PlayStation at full speed | PCSX-ReARMed with a working recompiler: Tekken 3 at 60 FPS | PS3 | [Choosing a core](playing-games.md#choosing-a-core) |
 | Save states | Save and load anywhere, with a small screenshot | PS3 (loading hangs in mGBA and Beetle VB: under investigation) | [Save and resume](playing-games.md#save-and-resume) |
-| Resume where you left off | 18 cores save on exit and load on start | PS3 for 4 cores, RPCS3 for the rest | [Resume](online.md#resume-where-you-left-off) |
+| Resume where you left off | 18 cores save on exit and load on start | PS3 for 15 cores; mGBA (see Save states), ProSystem and Handy in RPCS3 only | [Resume](online.md#resume-where-you-left-off) |
 | Rewind | Hold a button to play backwards | PS3: full speed on NES, SNES, Mega Drive and Game Boy | [Rewind](online.md#rewind) |
 | Run-Ahead | Less input lag on light cores | PS3 (NES, 1 frame, full speed) | [Run-Ahead](online.md#run-ahead) |
 | Cheats | libretro's cheat collection | PS3 (the download takes about 16 minutes to unpack) | [Cheats](online.md#cheats) |
-| Button remaps | Per game or per core | Not recorded | [Controller shortcuts](playing-games.md#controller-shortcuts) |
+| Button remaps | Per game or per core | PS3 (a game remap saved and loaded again) | [Controller shortcuts](playing-games.md#controller-shortcuts) |
 
 ## Picture and menu
 
@@ -26,7 +26,7 @@ To set one up, see [configure the main features](configuring.md).
 | Ozone menu | RetroArch's modern menu, in Basic Black or one of its colour themes; Cross confirms as on the PS3 | RPCS3 (picture); PS3 on 18 December: about 30 FPS | [Menu style](../README.md#what-retrorsx-adds) |
 | XMB menu | The PS3-style menu, near 60 FPS: **Settings → Drivers → Menu → xmb**, then restart | PS3 | [Playing games](playing-games.md) |
 | CRT filter | Scanlines or a CRT mask from the PS3's graphics chip | PS3 (speed), RPCS3 (picture) | [CRT filter](online.md#crt-filter) |
-| Bezels | Console artwork in the black bars, for 21 cores | RPCS3 | [Bezels](online.md#bezels) |
+| Bezels | Console artwork in the black bars, for 21 cores | PS3 (NES at full speed), RPCS3 (picture) | [Bezels](online.md#bezels) |
 | Menu languages | 36 languages, downloaded on first use | PS3 (Ukrainian) | [Menu language](online.md#menu-language) |
 | Menu sounds | Sounds for OK, Cancel and scrolling | PS3 (stable; not heard yet) | [Menu sounds](online.md#menu-sounds) |
 | Wallpaper | RetroRSX's own menu background | PS3 (halves the menu's frame rate) | [Wallpaper](online.md#wallpaper) |

@@ -98,6 +98,10 @@ Nestopia, FCEUmm, Snes9x, Snes9x 2010, Gearboy, Gambatte, mGBA, gpSP,
 Genesis Plus GX, PicoDrive, Beetle PCE Fast, Beetle SuperGrafx, Beetle NeoPop,
 Beetle WonderSwan, Stella 2014, ProSystem, Handy and VecX.
 
+On a PS3, 15 of them saved on exit and loaded on start at full speed. ProSystem
+and Handy were checked in RPCS3 only, and mGBA has the state-loading problem in
+[Features](features.md#playing).
+
 - It's off for PlayStation, DOS, computers, arcade and game engines: their states
   are large or unreliable. It's also off for Beetle VB (Virtual Boy): with its
   threaded video, loading a state as the game started hung RetroRSX on a PS3.
@@ -188,7 +192,8 @@ Virtual Boy, Vectrex and Amiga. They're off by default. To turn them on, choose
 **Settings → On-Screen Display → On-Screen Overlay → Display Overlay**; the same
 switch turns them off.
 
-Tested in RPCS3. Two tips:
+On a PS3 a NES game kept full speed with its bezel on; the picture was checked in
+RPCS3. Two tips:
 
 - **Speed.** With an overlay on, RetroRSX waits for each frame to reach the TV before
   it starts the next. A core that is already near its limit (Snes9x, PCSX-ReARMed) may
