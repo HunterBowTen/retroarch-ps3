@@ -43,6 +43,7 @@ downloads and temporary files. Use a path without spaces.
      git clone "$PSL1GHT_REPO" PSL1GHT
      cd PSL1GHT
      git checkout --detach "$PSL1GHT_COMMIT"
+     git cherry-pick -n $PSL1GHT_PICKS
      export PS3DEV="$T/ps3dev" PSL1GHT="$T/ps3dev"
      export PATH="$PS3DEV/bin:$PS3DEV/ppu/bin:$PS3DEV/spu/bin:$(brew --prefix make)/libexec/gnubin:$PATH"
      gmake install-ctrl

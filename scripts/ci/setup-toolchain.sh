@@ -27,6 +27,10 @@ rm "$file"
 
 git clone -q "$PSL1GHT_REPO" PSL1GHT
 git -C PSL1GHT -c advice.detachedHead=false checkout -q --detach "$PSL1GHT_COMMIT"
+for pick in ${PSL1GHT_PICKS:-}; do
+  git -C PSL1GHT cherry-pick -n "$pick" > /dev/null ||
+    { echo "PSL1GHT commit $pick does not apply on $PSL1GHT_COMMIT" >&2; exit 1; }
+done
 export PS3DEV="$T/ps3dev" PSL1GHT="$T/ps3dev"
 export PATH="$PS3DEV/bin:$PS3DEV/ppu/bin:$PS3DEV/spu/bin:$PATH"
 jobs="$(nproc 2>/dev/null || sysctl -n hw.ncpu)"
