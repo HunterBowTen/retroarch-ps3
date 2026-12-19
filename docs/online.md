@@ -3,13 +3,18 @@
 [Core Downloader](#core-downloader) · [Systems in the menu](#systems-in-the-menu) ·
 [Box art](#box-art) · [Resume where you left off](#resume-where-you-left-off) ·
 [RetroAchievements](#retroachievements) · [Cheats](#cheats) · [Play together](#play-together-netplay) ·
-[CRT filter](#crt-filter) · [Wallpaper](#wallpaper)
+[CRT filter](#crt-filter) · [Bezels](#bezels) · [Wallpaper](#wallpaper) ·
+[Menu language](#menu-language) · [Rewind](#rewind) · [Run-Ahead](#run-ahead) ·
+[Cloud Sync](#cloud-sync) · [Menu sounds](#menu-sounds) ·
+[Language, rewind, Cloud Sync and more](#language-rewind-cloud-sync-and-more)
 
-New in the builds after 18 December 2026 (patches 0011 to 0017 in [patches](patches.md)).
+These features come from patches 0010 to 0024 in [patches](patches.md) and from
+RetroArch features that RetroRSX's build switches on.
 The online features need the PS3 connected to the internet. RetroRSX talks HTTPS
 through RetroArch's own TLS client, with the certificate list built into RetroRSX:
-the PS3 firmware's TLS is too old for GitHub. **These features were tested in the
-RPCS3 emulator only so far, not on a PS3.**
+the PS3 firmware's TLS is too old for GitHub. **Checked on a PS3 so far: the
+[BIOS Downloader](bios.md#download-missing-files-from-the-menu) and the CRT
+filter's speed. The rest ran in the RPCS3 emulator only.**
 
 ## Core Downloader
 
@@ -89,17 +94,18 @@ Images go to `/dev_hdd0/game/RRSX00001/USRDIR/thumbnails/`.
 
 For these cores RetroRSX saves a state when you leave a game (Close Content,
 Quit, or the PS button's Quit Game) and loads it when you start the game again:
-Nestopia, FCEUmm, Snes9x, Snes9x 2010, Gearboy, Gambatte, mGBA, gpSP, Beetle VB,
+Nestopia, FCEUmm, Snes9x, Snes9x 2010, Gearboy, Gambatte, mGBA, gpSP,
 Genesis Plus GX, PicoDrive, Beetle PCE Fast, Beetle SuperGrafx, Beetle NeoPop,
 Beetle WonderSwan, Stella 2014, ProSystem, Handy and VecX.
 
 - It's off for PlayStation, DOS, computers, arcade and game engines: their states
-  are large or unreliable.
+  are large or unreliable. It's also off for Beetle VB (Virtual Boy): with its
+  threaded video, loading a state as the game started hung RetroRSX on a PS3.
 - For a cold start, choose **Quick Menu → Restart**.
 - The setting comes from a file per core in your `config/<core>/` folder, copied on
-  first use. A file you already had (Beetle VB's from 0.1.0) keeps your settings:
-  add `savestate_auto_save = "true"` and `savestate_auto_load = "true"` yourself.
-  To turn it off for a core, set both to `"false"` in `config/<core>/<core>.cfg`.
+  first use; a file you already have keeps your settings. To turn it on or off
+  for a core, set `savestate_auto_save` and `savestate_auto_load` to `"true"` or
+  `"false"` in `config/<core>/<core>.cfg`.
 - Save states also get a small screenshot now (`savestate_thumbnail_enable`).
 
 ## RetroAchievements
@@ -173,6 +179,32 @@ To keep a picture of it, turn on **Settings → Video → Output → GPU Screens
 screenshots then show what the TV shows, CRT filter included, instead of only
 the game's own frame.
 
+## Bezels
+
+A bezel is artwork that fills the black bars beside a 4:3 game on a 16:9 TV. RetroRSX
+includes one per system for 21 cores: NES, SNES, Game Boy, Genesis, PlayStation,
+PC Engine, SuperGrafx, Atari 2600, 7800 and Lynx, Neo Geo Pocket, WonderSwan,
+Virtual Boy, Vectrex and Amiga. They're off by default. To turn them on, choose
+**Settings → On-Screen Display → On-Screen Overlay → Display Overlay**; the same
+switch turns them off.
+
+**Not tested on a PS3 yet.** Expect two things:
+
+- **Speed.** With an overlay on, RetroRSX waits for each frame to reach the TV before
+  it starts the next. A core that is already near its limit (Snes9x, PCSX-ReARMed) may
+  drop frames.
+- **A gap or a cut edge.** The bezels fit a game that fills the screen's height.
+  With **Integer Scale** on, most games are smaller than the bezel's window, so a
+  black band shows between them, and Game Boy games are taller, so the bezel
+  covers their top and bottom lines. Turn **Settings → Video → Scaling → Integer
+  Scale** off to fit the game to the bezel.
+
+The artwork is the "NyNy77 1080 Bezel" set from
+[libretro/overlay-borders](https://github.com/libretro/overlay-borders) (MIT licence).
+The Game Boy Advance cores have no bezel: the set has none. To use another bezel, copy
+its `.png` and `.cfg` to `/dev_hdd0/game/RRSX00001/USRDIR/overlays/` and pick it under
+**On-Screen Overlay → Overlay Preset**.
+
 ## Wallpaper
 
 RetroRSX's own menu background is in the package but not on by default, because
@@ -181,3 +213,57 @@ any menu image halves the menu's frame rate on a PS3. To try it, choose
 `assets/wallpapers/retrorsx.png`, or set
 `menu_wallpaper = "/dev_hdd0/game/RRSX00001/USRDIR/assets/wallpapers/retrorsx.png"`
 in `retroarch.cfg`. Set it back to empty to remove it.
+
+## Language, rewind, Cloud Sync and more
+
+These are RetroArch's own features, switched on in RetroRSX's build. All are off
+until you turn them on. **They ran in the RPCS3 emulator only so far, not on a PS3**,
+and the menu paths below are RetroArch's usual ones.
+
+| Feature | Where | Notes |
+| --- | --- | --- |
+| [Menu language](#menu-language) | **Settings → User → Language** | 36 languages, Ukrainian included. Only English is in the package: RetroRSX downloads a language pack (0.4 MB) the first time you pick another one. |
+| Rewind | **Settings → Frame Throttle → Rewind** | Costs speed and 20 MB of memory, so use it with 8-bit and 16-bit cores. It has no controller button by default: bind one under **Settings → Input → Hotkeys → Rewind**. |
+| Cloud Sync | **Settings → Saving → Cloud Sync** | Copies saves, save states and core settings to a WebDAV server you run, at start-up. In our test it uploaded 32 files in 6 seconds; downloading back was not tested. |
+| Run-Ahead | **Settings → Latency** | Less input lag. The core computes each frame twice, so only light cores keep full speed. |
+| Menu sounds | **Settings → Audio → Menu Sounds** | Sounds for OK, Cancel, scrolling and notices. Not heard yet: RPCS3 gave us no sound to check. |
+
+## Menu language
+
+**Settings → User → Language** switches the menu to one of RetroArch's 36
+translations, Ukrainian included. Only English is inside the package: the first time
+you pick another language, RetroRSX downloads its language pack (about 0.4 MB) from
+this version's release, then switches the menu. That needs the PS3 connected to the
+internet once per language; afterwards the pack stays in
+`/dev_hdd0/game/RRSX00001/USRDIR/lang/`. Without a connection the menu stays in
+English until the pack is there. RetroRSX's own entries (CRT Filter, the BIOS
+download list) stay in English.
+
+## Rewind
+
+**Settings → Frame Throttle → Rewind → Rewind Support** lets you step a game back in
+time. It's off by default: RetroRSX saves the game's state every frame while it's on,
+which costs speed and up to 20 MB of memory. Use it with the 8-bit and 16-bit cores.
+A controller has no rewind button until you give it one under **Settings → Input →
+Hotkeys → Rewind**. **Not tested on a PS3 yet.**
+
+## Run-Ahead
+
+**Settings → Latency → Run-Ahead to Reduce Latency** hides a game's built-in input lag
+by running each frame more than once. That doubles the core's work, so keep it to the
+light cores (NES, Game Boy, Master System). Off by default. **Not tested on a PS3 yet.**
+
+## Cloud Sync
+
+**Settings → Saving → Cloud Sync** copies your saves, save states and per-core
+settings to a WebDAV server when RetroRSX starts, and brings newer files back: the
+same saves on the PS3 and on RetroArch on a computer. Set the driver to `webdav` and
+enter the server's URL, user name and password. Off by default. A first sync of 32
+files took 6 seconds in RPCS3; downloads and conflicts were not tested, and nothing
+was tested on a PS3.
+
+## Menu sounds
+
+**Settings → Audio → Menu Sounds** plays a sound when you confirm, cancel or scroll.
+Off by default. The sounds are RetroArch's own (`USRDIR/assets/sounds`). They load
+and the menu stays stable in RPCS3, but nobody has heard them yet.

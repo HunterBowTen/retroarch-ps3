@@ -2,8 +2,12 @@
 
 [![Downloads][img_downloads]][app_downloads] [![Release][img_latest]][app_latest] [![License][img_license]][app_license]
 
-RetroRSX is RetroArch for the PlayStation 3, tuned on a real console: 43 cores, a fast XMB menu,
-a CRT filter, netplay and a Core Downloader, in one package.
+RetroRSX is RetroArch for the PlayStation 3, tuned on a real console: 43 cores, a fast XMB menu in
+your language, a CRT filter and bezels, netplay, and cores and BIOS files you download from the menu.
+
+It is a fork of [RetroArch](https://github.com/libretro/RetroArch), based on its development branch at
+commit [`677d663`](https://github.com/libretro/RetroArch/commit/677d663b1c7cf982018f75ad91edba1102614a90)
+of 16 December 2026, with our [PS3 patches](docs/patches.md) on top.
 
 **[Download RetroRSX 0.1.0][pkg]** · [Release notes][app_latest] · [Supported systems](docs/cores.md) ·
 [Game controls](docs/playing-games.md) · [Troubleshooting](docs/troubleshooting.md)
@@ -18,27 +22,56 @@ settings and saves. The package includes a game, Mr.Boom, so you can play before
 
 ## What RetroRSX adds
 
+**Speed**
+
 - **PlayStation at full speed.** We fixed the dynamic recompiler for the PS3's CPU: the 240p Test Suite
   went from about 20 FPS to 59.9, and Tekken 3 from 30 to 60.
+- **A menu that runs at 60 FPS.** XMB with a dark purple theme, and Cross confirms as on the PS3's own menu.
+
+**Picture**
+
 - **CRT filter.** Scanlines or a CRT mask, drawn by the PS3's graphics chip. Switch it in the Quick Menu,
   per core or per game.
-- **Netplay.** Host or join from the menu, PS3 to PS3. Mr.Boom takes up to 8 players without a game file.
-- **Core Downloader.** Install the 7 MB portable package and add only the cores you want, from the menu.
-- **Your games as a library.** Put games in `ROMS/<system>/` on a USB drive and each system appears in the
-  menu, with box art and title screens downloaded as you browse.
-- **Resume where you left off.** 19 console and handheld cores save when you close a game and load when
+- **Bezels.** Console artwork fills the black bars beside a 4:3 game, one design per system. Off until
+  you turn it on.
+
+**Your games**
+
+- **A library, not a file browser.** Put games in `ROMS/<system>/` on a USB drive and each system appears
+  in the menu, with box art and title screens downloaded as you browse.
+- **Resume where you left off.** 18 console and handheld cores save when you close a game and load when
   you start it again.
-- **A menu that runs at 60 FPS.** XMB with a dark purple theme, and Cross confirms as on the PS3's own menu.
+- **Rewind.** Made a mistake? Hold a button and play it backwards. Turn it on per core and bind a button.
+- **Cloud Sync.** Keep saves and save states on your own WebDAV server, so the same game continues on
+  another device.
+
+**Set-up without a PC**
+
+- **Core Downloader.** Install the 7 MB portable package and add only the cores you want, from the menu.
+- **BIOS Downloader.** The menu lists the [BIOS files](docs/bios.md#download-missing-files-from-the-menu)
+  your cores are missing and fetches one or all of them.
+- **Your language.** The menu comes in dozens of languages, Ukrainian included.
+
+**Online and extras**
+
+- **Netplay.** Host or join from the menu, PS3 to PS3. Mr.Boom takes up to 8 players without a game file.
 - **RetroAchievements and cheats** over HTTPS, which the PS3's own network software can no longer do.
+- **Run-Ahead** for less input lag on light cores, and optional **menu sounds**.
 - **Back to multiMAN** when you quit a game started from its Retro column (experimental).
 
-Each one is described in [online features and extras](docs/online.md).
+How to turn each one on: [online features and extras](docs/online.md).
 
 ![A system's game list with box art and a title screen](docs/screenshots/library-box-art.png)
 
 ![The same picture with the CRT filter off, with scanlines and with the CRT mask](docs/screenshots/crt-filter.png)
 
 *CRT Filter: Off, Scanlines, CRT. Captured in RPCS3 at 720p.*
+
+| A bezel around an SNES game | The menu in Ukrainian |
+| --- | --- |
+| ![An SNES game framed by Super Nintendo artwork](docs/screenshots/bezel-snes.png) | ![The RetroRSX main menu in Ukrainian](docs/screenshots/menu-ukrainian.png) |
+
+*Captured in RPCS3 at 720p.*
 
 ## Systems and cores
 
@@ -81,7 +114,7 @@ You need a PS3 that installs homebrew packages (CFW, or HEN enabled first).
 For your own games, copy them to `ROMS/<system>/` on the drive, for example `ROMS/nes/Example.nes`, and
 choose **Settings → Playlists → Manage Playlists → Refresh All Playlists**. The
 [USB guide](docs/usb-drives.md#folder-layout) lists the folder and file types for each system. Some cores
-need [BIOS files](docs/bios.md).
+need [BIOS files](docs/bios.md): **Online Updater → Core System Files Downloader** fetches the missing ones.
 
 | Package | Use it for |
 | --- | --- |
@@ -94,8 +127,8 @@ Updating? [Back up your saves](docs/updating.md#back-up-first) first.
 
 Based on RetroArch's development branch at commit
 [`677d663`](https://github.com/libretro/RetroArch/commit/677d663b1c7cf982018f75ad91edba1102614a90)
-(16 December 2026, newer than the 1.22.2 release), with [22 patches](docs/patches.md) that we plan to
-send upstream. Built with the open-source PSL1GHT SDK.
+(16 December 2026, newer than the 1.22.2 release), with [24 patches](docs/patches.md). We plan to
+send 14 of them upstream; the rest are RetroRSX's own defaults and workarounds. Built with the open-source PSL1GHT SDK.
 
 We ran each core on a PS3 with firmware 4.93 and Cobra 8.5 and measured its frame rate. Of 45 system
 and core combinations, 35 ran on the console:
@@ -107,8 +140,8 @@ and core combinations, 35 ran on the console:
 | 2 stopped for missing files | FreeIntv asked for BIOS files, Cannonball for OutRun ROMs. |
 | 10 untested | We had no suitable test game or firmware. |
 
-Still to check on a console: the online features, netplay and automatic resume ran in the RPCS3 emulator
-only, and HEN is untested. See the [test checklist](docs/ps3-test-checklist.md).
+Still to check on a console: netplay, bezels, rewind, Cloud Sync, Run-Ahead, the menu languages and the
+menu sounds ran in the RPCS3 emulator only, and HEN is untested. See the [test checklist](docs/ps3-test-checklist.md).
 
 ## Where files live
 
@@ -138,6 +171,8 @@ Replace `<user>` with the PS3 user's folder, for example `00000001`.
 - Menu icons and font from [retroarch-assets](https://github.com/libretro/retroarch-assets) (XMB Monochrome
   theme, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); M+ font). The packages include its
   licence in `USRDIR/assets/COPYING`.
+- Bezels from [overlay-borders](https://github.com/libretro/overlay-borders) (the "NyNy77 1080 Bezel" set,
+  MIT). The packages include its licence in `USRDIR/overlays/bezels/LICENSE`.
 - Box art from [libretro-thumbnails](https://github.com/libretro-thumbnails).
 
 ## License
