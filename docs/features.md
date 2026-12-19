@@ -14,9 +14,9 @@ To set one up, see [configure the main features](configuring.md).
 | PlayStation at full speed | PCSX-ReARMed with a working recompiler: Tekken 3 at 60 FPS | PS3 | [Choosing a core](playing-games.md#choosing-a-core) |
 | Save states | Save and load anywhere, with a small screenshot | PS3 (loading hangs in mGBA and Beetle VB: under investigation) | [Save and resume](playing-games.md#save-and-resume) |
 | Resume where you left off | 18 cores save on exit and load on start | PS3 for 4 cores, RPCS3 for the rest | [Resume](online.md#resume-where-you-left-off) |
-| Rewind | Hold a button to play backwards | RPCS3 | [Rewind](online.md#rewind) |
-| Run-Ahead | Less input lag on light cores | RPCS3 | [Run-Ahead](online.md#run-ahead) |
-| Cheats | libretro's cheat collection | RPCS3 | [Cheats](online.md#cheats) |
+| Rewind | Hold a button to play backwards | PS3: full speed on NES, SNES, Mega Drive and Game Boy | [Rewind](online.md#rewind) |
+| Run-Ahead | Less input lag on light cores | PS3 (NES, 1 frame, full speed) | [Run-Ahead](online.md#run-ahead) |
+| Cheats | libretro's cheat collection | PS3 (the download takes about 16 minutes to unpack) | [Cheats](online.md#cheats) |
 | Button remaps | Per game or per core | Not recorded | [Controller shortcuts](playing-games.md#controller-shortcuts) |
 
 ## Picture and menu
@@ -26,16 +26,16 @@ To set one up, see [configure the main features](configuring.md).
 | XMB menu at 60 FPS | Dark purple theme; Cross confirms as on the PS3 | PS3 | [Playing games](playing-games.md) |
 | CRT filter | Scanlines or a CRT mask from the PS3's graphics chip | PS3 (speed), RPCS3 (picture) | [CRT filter](online.md#crt-filter) |
 | Bezels | Console artwork in the black bars, for 21 cores | RPCS3 | [Bezels](online.md#bezels) |
-| Menu languages | 36 languages, downloaded on first use | RPCS3 | [Menu language](online.md#menu-language) |
-| Menu sounds | Sounds for OK, Cancel and scrolling | RPCS3 | [Menu sounds](online.md#menu-sounds) |
+| Menu languages | 36 languages, downloaded on first use | PS3 (Ukrainian) | [Menu language](online.md#menu-language) |
+| Menu sounds | Sounds for OK, Cancel and scrolling | PS3 (stable; not heard yet) | [Menu sounds](online.md#menu-sounds) |
 | Wallpaper | RetroRSX's own menu background | PS3 (halves the menu's frame rate) | [Wallpaper](online.md#wallpaper) |
 
 ## Library
 
 | Feature | What you get | Checked on | More |
 | --- | --- | --- | --- |
-| Systems in the menu | A list per `ROMS/<system>/` folder, with the system's icon | RPCS3 | [Systems in the menu](online.md#systems-in-the-menu) |
-| Box art | Covers and title screens, downloaded as you browse | RPCS3 | [Box art](online.md#box-art) |
+| Systems in the menu | A list per `ROMS/<system>/` folder that holds games, with the system's icon | PS3 | [Systems in the menu](online.md#systems-in-the-menu) |
+| Box art | Covers and title screens, downloaded as you browse | PS3 (downloads and menu speed; picture seen in RPCS3) | [Box art](online.md#box-art) |
 
 ## Online
 

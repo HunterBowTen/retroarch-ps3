@@ -40,8 +40,9 @@ cores with this release's when they differ.
 
 RetroRSX ships an empty list (playlist) for each system in the
 [USB folder layout](usb-drives.md#folder-layout). When RetroRSX starts and finds
-`ROMS/<folder>` on a USB drive (`/dev_usb000` to `/dev_usb007`) or `/dev_hdd0/ROMS`,
-it adds that system's list to the menu, with the system's icon. To fill it:
+`ROMS/<folder>` on a USB drive (`/dev_usb000` to `/dev_usb007`) or `/dev_hdd0/ROMS`
+with something in it, it adds that system's list to the menu, with the system's icon.
+Empty folders get no list, so the menu shows only systems you have games for. To fill a list:
 
 1. Go to **Settings → Playlists → Manage Playlists**.
 2. Choose **Refresh All Playlists**, or one system and then **Refresh Playlist**.
@@ -225,7 +226,7 @@ usual ones.
 | Rewind | **Settings → Frame Throttle → Rewind** | Costs speed and 20 MB of memory, so use it with 8-bit and 16-bit cores. It has no controller button by default: bind one under **Settings → Input → Hotkeys → Rewind**. |
 | Cloud Sync | **Settings → Saving → Cloud Sync** | Copies saves, save states and core settings to a WebDAV server you run, at start-up. In our test it uploaded 32 files in 6 seconds; downloading back is next to test. |
 | Run-Ahead | **Settings → Latency** | Less input lag. The core computes each frame twice, so only light cores keep full speed. |
-| Menu sounds | **Settings → Audio → Menu Sounds** | Sounds for OK, Cancel, scrolling and notices. Tested in RPCS3 without audio. |
+| Menu sounds | **Settings → Audio → Menu Sounds** | Sounds for OK, Cancel, scrolling and notices. Tested on a PS3 and in RPCS3, but not yet listened to. |
 
 ## Menu language
 
@@ -244,13 +245,15 @@ download list) stay in English.
 time. It's off by default: RetroRSX saves the game's state every frame while it's on,
 which costs speed and up to 20 MB of memory. Use it with the 8-bit and 16-bit cores.
 A controller has no rewind button until you give it one under **Settings → Input →
-Hotkeys → Rewind**. Tested in RPCS3.
+Hotkeys → Rewind**. On a PS3, NES, SNES, Mega Drive and Game Boy games kept full
+speed with it on.
 
 ## Run-Ahead
 
 **Settings → Latency → Run-Ahead to Reduce Latency** hides a game's built-in input lag
 by running each frame more than once. That doubles the core's work, so keep it to the
-light cores (NES, Game Boy, Master System). Off by default. Tested in RPCS3.
+light cores (NES, Game Boy, Master System). Off by default. A NES game kept full speed
+on a PS3 with one frame of Run-Ahead.
 
 ## Cloud Sync
 

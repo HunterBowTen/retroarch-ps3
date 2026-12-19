@@ -93,3 +93,47 @@ stayed on the console (unused by the old build).
 The launcher starts the menu in the core named in `retroarch-salamander.cfg` (mGBA on this console), so
 a test of a new build must first `LOAD_CORE` a core from that build. Not tested on the PS3: heavier cores
 with rewind or run-ahead, Cloud Sync, the GitHub release URL for packs.
+
+## Netplay, 19 December (PS3 hosts FCEUmm + Spacegulls, RPCS3 joins)
+
+| Builds | Result |
+| --- | --- |
+| PS3 on the earlier build, RPCS3 on the language-pack build | joined as player 2, dropped at once, twice, no error line: builds must match |
+| The same FCEUmm SELF on both | joined (ping 56 to 65 ms), "Loaded the host's state", still connected after a minute, host at 59.8 to 60.0 FPS |
+
+Not shown: buttons crossing the link (a Start press from the client, who is player 2, did not leave the
+title screen, and nothing was pressed on the host). Public room list (**Refresh Netplay Host List**) in
+RPCS3: 26 rooms. Not tested: the list on the PS3, joining a public room, a PC, two PS3s. The console's
+previous FCEUmm is back and compared.
+
+## Crossplay PS3 ↔ Mac, 19 December (PS3 hosts FCEUmm + Spacegulls, earlier build on the console)
+
+RetroArch for macOS from libretro's buildbot, with its nightly FCEUmm core; the same ROM file.
+
+| Mac side | Result |
+| --- | --- |
+| Stable 1.22.2 (November 2025) | refused on both sides: "peer is running an old version of RetroArch" (our pin speaks netplay protocol 8) |
+| Nightly of 19 December, first join | joined as player 2 (ping 101 to 116 ms), loaded the host's state, no disconnect logged for about a minute |
+| Same, second join | joined with ping 1014 ms, disconnected after the second state load (webMAN pad presses and FTP screenshots were running on the PS3) |
+| Same, third join, PS3 left alone | connected, disconnected before joining |
+
+So a current PC nightly can connect, but the session did not stay up in two of three tries, and no
+input crossed the link. Not a working feature yet. The PS3 kept 60 FPS; webMAN stopped answering for
+about a minute after each quit and came back.
+
+## Quick feature check on the PS3, 19 December (the console's installed build)
+
+`rewind_enable` on in `retroarch.cfg`, each game loaded over the network, 20 s to settle, FPS over 10 s,
+then `REWIND` sent twice 3 s apart and FPS again. `retroarch.cfg` and `retroarch-salamander.cfg` put back
+and compared afterwards.
+
+| Core, game | FPS, rewind on | After `REWIND` | Resume |
+| --- | --- | --- | --- |
+| Snes9x, 240p Test Suite | 59.9 | 59.9, 20 MB buffer | loaded at start; `.state.auto` rewritten on Close Content |
+| Genesis Plus GX, 240p Test Suite | 59.9 | 59.9 | loaded at start |
+| Gambatte, Tobu Tobu Girl | 59.9 | 59.9 | loaded at start |
+
+Systems in the menu: **Playlists** lists 24 systems. The other 11 shipped lists are missing because their
+`ROMS` folders (7800, Lynx, 32X, SuperGrafx, Neo Geo CD, Amiga, C64, ZX Spectrum, ...) are empty: patch
+0013 seeds a list only for a folder with something in it, as designed. `docs/online.md` now says so.
+Not seen: the rewind picture going backwards, the system icons.
