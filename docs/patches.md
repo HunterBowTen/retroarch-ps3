@@ -17,7 +17,7 @@ defaults can stay local.
 | [0007](../patches/retroarch/0007-rsx-no-software-framebuffer-lend.patch) | Avoid lending RSX memory | Local workaround |
 | [0008](../patches/retroarch/0008-ps3-seed-default-core-overrides.patch) | Seed missing core overrides | Shipped behavior |
 | [0009](../patches/retroarch/0009-ps3-menu-ok-on-enter-button.patch) | Follow PS3 button layout | Upstream candidate |
-| [0010](../patches/retroarch/0010-ps3-xmb-menu-defaults.patch) | XMB menu, Dark Purple, no menu shader | Local default |
+| [0010](../patches/retroarch/0010-ps3-xmb-menu-defaults.patch) | Ozone menu; XMB in Dark Purple, no menu shader | Local default |
 | [0011](../patches/retroarch/0011-ps3-https-retrossl.patch) | HTTPS: RetroArch's TLS client, outside `griffin.o`; PS3 hardware random numbers | Upstream candidate |
 | [0012](../patches/retroarch/0012-ps3-online-updater.patch) | Online Updater and Core Downloader, from this release | Local default |
 | [0013](../patches/retroarch/0013-ps3-seed-system-playlists.patch) | Seed a system playlist for each `ROMS` folder that holds something; remove seeded lists still empty whose folder is empty | Shipped behavior |
@@ -70,11 +70,12 @@ defaults can stay local.
 
 The firmware prompt is off by default because OK didn’t resume loading in RPCS3.
 
-XMB is the default menu (0010) because it was the only fast one on a PS3. Measured on
-18 December 2026 with the menu idle at 720p: XMB with its own background 58 FPS, the
-previous Ozone default without assets 43 FPS, Ozone with its assets 30 FPS, and XMB
-with any wallpaper image, 1080p or 720p, 30 FPS. The packages ship XMB's Monochrome
-icons and font, trimmed to the systems in `cores.txt` by `scripts/xmb-assets.py`.
+Ozone, in its own Basic Black colours, is the default menu (0010), chosen for its look although
+it is slower on a PS3; XMB stays one setting away. Measured on 18 December 2026 with the
+menu idle at 720p: XMB with its own background 58 FPS, Ozone without assets 43 FPS,
+Ozone with its assets 30 FPS, and XMB with any wallpaper image, 1080p or 720p, 30 FPS.
+The packages ship Ozone's fonts and icons and XMB's Monochrome icons and font, trimmed to
+the systems in `cores.txt` by `scripts/xmb-assets.py` (Ozone adds about 6.5 MB).
 Cores may still show their own missing-file messages.
 
 ### Fixes from hardware testing

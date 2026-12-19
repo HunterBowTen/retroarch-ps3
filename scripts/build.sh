@@ -77,14 +77,14 @@ prepare() {
   printf '%s\n' "$stamp" > "$dir/.retroarch-ps3-stamp"
 }
 
-# Fetches only the XMB Monochrome theme and the menu sounds of retroarch-assets (the whole repository is large).
+# Fetches only the Ozone menu, the XMB Monochrome theme and the menu sounds of retroarch-assets (the whole repository is large).
 fetch_assets() {
-  local dir="$ASSETS_SRC" stamp="$ASSETS_COMMIT xmb/monochrome sounds"
+  local dir="$ASSETS_SRC" stamp="$ASSETS_COMMIT ozone xmb/monochrome sounds"
   case "$dir" in "$SRC"/*) ;; *) die "refusing to fetch outside $SRC: $dir" ;; esac
   [ "$(cat "$dir/.retroarch-ps3-stamp" 2>/dev/null)" = "$stamp" ] && return 0
   rm -rf "$dir" && mkdir -p "$dir" &&
     git -C "$dir" init -q &&
-    git -C "$dir" sparse-checkout set xmb/monochrome sounds &&
+    git -C "$dir" sparse-checkout set ozone xmb/monochrome sounds &&
     git -C "$dir" fetch -q --depth 1 --filter=blob:none "$ASSETS_REPO" "$ASSETS_COMMIT" &&
     git -C "$dir" -c advice.detachedHead=false checkout -q FETCH_HEAD || return 1
   printf '%s\n' "$stamp" > "$dir/.retroarch-ps3-stamp"

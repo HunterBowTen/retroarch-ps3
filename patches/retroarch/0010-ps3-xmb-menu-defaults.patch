@@ -26,14 +26,15 @@
  #define DEFAULT_MENU_SHADER_PIPELINE XMB_SHADER_PIPELINE_RIBBON
 --- a/configuration.c
 +++ b/configuration.c
-@@ -865,6 +865,10 @@
+@@ -865,6 +865,11 @@ static const enum menu_driver_enum MENU_DEFAULT_DRIVER = MENU_RGUI;
  #define MENU_DEFAULT_DRIVER (ios_running_on_ipad() ? MENU_OZONE : MENU_MATERIALUI)
  #elif defined(HAVE_MATERIALUI) && defined(RARCH_MOBILE)
  static const enum menu_driver_enum MENU_DEFAULT_DRIVER = MENU_MATERIALUI;
-+#elif defined(__PS3__) && defined(HAVE_XMB)
-+/* The RSX driver draws XMB with its own background near 60 FPS; Ozone
-+ * with its assets, and any menu with a wallpaper, run at 30 FPS. */
-+static const enum menu_driver_enum MENU_DEFAULT_DRIVER = MENU_XMB;
++#elif defined(__PS3__) && defined(HAVE_OZONE)
++/* RetroRSX's menu is Ozone in its own colours. Measured on 18 December,
++ * the RSX driver drew it at 30 FPS and XMB near 60: XMB stays in Settings,
++ * Drivers, Menu. */
++static const enum menu_driver_enum MENU_DEFAULT_DRIVER = MENU_OZONE;
  #elif defined(HAVE_OZONE)
  static const enum menu_driver_enum MENU_DEFAULT_DRIVER = MENU_OZONE;
  #elif defined(HAVE_XMB) && !defined(_XBOX)

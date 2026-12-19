@@ -2,7 +2,7 @@
 
 [![Downloads][img_downloads]][app_downloads] [![Release][img_latest]][app_latest] [![License][img_license]][app_license]
 
-RetroRSX is RetroArch for the PlayStation 3, tuned on a real console: 43 cores, a fast XMB menu with
+RetroRSX is RetroArch for the PlayStation 3, tuned on a real console: 43 cores, the Ozone menu with
 multilingual support, a CRT filter and bezels, netplay, and cores and BIOS files you download from the menu.
 
 It is a fork of [RetroArch](https://github.com/libretro/RetroArch), based on its development branch at
@@ -10,7 +10,7 @@ commit [`677d663`](https://github.com/libretro/RetroArch/commit/677d663b1c7cf982
 of 16 December 2026, with our [PS3 patches](docs/patches.md) on top.
 
 - **PlayStation games at full speed:** Tekken 3 runs at 60 FPS.
-- **A 60 FPS menu** with systems, box art and 36 languages.
+- **A modern menu:** Ozone, with systems, box art and 36 languages.
 - **Measured on a real PS3:** 35 system and core pairs ran on the console, with frame rates recorded.
 - **No computer needed after install:** cores and BIOS files download from the menu.
 
@@ -18,7 +18,7 @@ of 16 December 2026, with our [PS3 patches](docs/patches.md) on top.
 [Install guide](docs/installing.md) · [Configure](docs/configuring.md) · [Supported systems](docs/cores.md) ·
 [Troubleshooting](docs/troubleshooting.md)
 
-![The RetroRSX menu with its optional wallpaper](docs/screenshots/menu.png)
+![The RetroRSX menu: Ozone](docs/screenshots/menu-ozone.png)
 
 It installs beside the official RetroArch under its own title ID (`RRSX00001`), with separate cores,
 settings and saves. The package includes a game, Mr.Boom, so you can play before you copy anything.
@@ -32,7 +32,11 @@ settings and saves. The package includes a game, Mr.Boom, so you can play before
 
 - **PlayStation at full speed.** We fixed the dynamic recompiler for the PS3's CPU: the 240p Test Suite
   went from about 20 FPS to 59.9, and Tekken 3 from 30 to 60.
-- **A menu that runs at 60 FPS.** XMB with a dark purple theme, and Cross confirms as on the PS3's own menu.
+- **Ozone menu.** RetroArch's modern menu, with the systems in a sidebar, and Cross
+  confirms as on the PS3's own menu. Ozone runs at about 30 FPS on a PS3 for now; the PS3-style XMB menu
+  runs near 60. To switch, open **Settings → Drivers → Menu**, pick `xmb` (or `ozone` to come back) and
+  restart RetroRSX. Ozone's colour themes (Basic Black by default, Nord, Dracula, Purple Rain and
+  more) are under **Settings → User Interface → Appearance → Color Theme**.
 
 **Picture**
 
@@ -180,8 +184,8 @@ Replace `<user>` with the PS3 user's folder, for example `00000001`.
 - [RetroArch](https://github.com/libretro/RetroArch) and the libretro cores, by their authors.
 - [PSL1GHT](https://github.com/ps3dev/PSL1GHT) and [ps3toolchain](https://github.com/ps3dev/ps3toolchain):
   the open-source PS3 SDK and toolchain.
-- Menu icons and font from [retroarch-assets](https://github.com/libretro/retroarch-assets) (XMB Monochrome
-  theme, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); M+ font). The packages include its
+- Menu icons and fonts from [retroarch-assets](https://github.com/libretro/retroarch-assets) (Ozone and the
+  XMB Monochrome theme, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); M+ and Inter UI fonts). The packages include its
   licence in `USRDIR/assets/COPYING`.
 - Bezels from [overlay-borders](https://github.com/libretro/overlay-borders) (the "NyNy77 1080 Bezel" set,
   MIT). The packages include its licence in `USRDIR/overlays/bezels/LICENSE`.

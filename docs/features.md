@@ -23,7 +23,8 @@ To set one up, see [configure the main features](configuring.md).
 
 | Feature | What you get | Checked on | More |
 | --- | --- | --- | --- |
-| XMB menu at 60 FPS | Dark purple theme; Cross confirms as on the PS3 | PS3 | [Playing games](playing-games.md) |
+| Ozone menu | RetroArch's modern menu, in Basic Black or one of its colour themes; Cross confirms as on the PS3 | RPCS3 (picture); PS3 on 18 December: about 30 FPS | [Menu style](../README.md#what-retrorsx-adds) |
+| XMB menu | The PS3-style menu, near 60 FPS: **Settings → Drivers → Menu → xmb**, then restart | PS3 | [Playing games](playing-games.md) |
 | CRT filter | Scanlines or a CRT mask from the PS3's graphics chip | PS3 (speed), RPCS3 (picture) | [CRT filter](online.md#crt-filter) |
 | Bezels | Console artwork in the black bars, for 21 cores | RPCS3 | [Bezels](online.md#bezels) |
 | Menu languages | 36 languages, downloaded on first use | PS3 (Ukrainian) | [Menu language](online.md#menu-language) |
