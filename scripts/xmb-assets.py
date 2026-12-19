@@ -40,4 +40,9 @@ for icon in sorted((theme / "png").glob("*.png")):
 for name in ("font.ttf", "README.md"):
     shutil.copy2(theme / name, out / name)
 shutil.copy2(src / "COPYING", dest / "COPYING")
+# The menu's sounds (Settings, Audio, Menu Sounds; off by default), without the 1.2 MB music.
+(dest / "sounds").mkdir()
+for sound in sorted((src / "sounds").iterdir()):
+    if sound.name != "bgm.ogg":
+        shutil.copy2(sound, dest / "sounds" / sound.name)
 print(f"XMB Monochrome: {kept} icons for {len(databases)} system databases")

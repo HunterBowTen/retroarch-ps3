@@ -44,6 +44,12 @@ for kind, stage in (("full", "stage"), ("portable", "stage-portable")):
         check((stage / art).read_bytes() == (ROOT / "assets" / art).read_bytes(), f"{kind}: {art} is not assets/{art}")
     check((stage / "USRDIR/EBOOT.BIN").stat().st_size > 0, f"{kind}: no launcher (USRDIR/EBOOT.BIN)")
     check((stage / "USRDIR/defaults/config").is_dir(), f"{kind}: no default core settings (USRDIR/defaults)")
+    bezels = stage / "USRDIR/overlays/bezels"
+    check(len(list(bezels.glob("*.png"))) >= 10 and (bezels / "LICENSE").is_file(),
+          f"{kind}: bezels and their LICENSE in USRDIR/overlays/bezels")
+    snes = stage / "USRDIR/defaults/config/Snes9x/Snes9x.cfg"
+    check(snes.is_file() and "overlays/bezels/NintendoSNES-nyny77.cfg" in snes.read_text(),
+          f"{kind}: Snes9x's default settings name its bezel")
     theme = stage / "USRDIR/assets/xmb/monochrome"
     icons = len(list((theme / "png").glob("*.png")))
     check((theme / "font.ttf").is_file() and icons > 100 and (stage / "USRDIR/assets/COPYING").is_file(),

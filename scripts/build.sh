@@ -43,6 +43,7 @@ RA="$SRC/RetroArch"
 RA_DUMMY="$SRC/RetroArch-dummy"
 INFO_SRC="$SRC/libretro-core-info"
 ASSETS_SRC="$SRC/retroarch-assets"
+BEZELS_SRC="$SRC/overlay-borders"
 
 say() { printf '%s %s\n' "$(date +%H:%M:%S)" "$*" >&2; }
 die() { say "error: $*"; exit 1; }
@@ -76,15 +77,28 @@ prepare() {
   printf '%s\n' "$stamp" > "$dir/.retroarch-ps3-stamp"
 }
 
-# Fetches only the XMB Monochrome theme of retroarch-assets (the whole repository is large).
+# Fetches only the XMB Monochrome theme and the menu sounds of retroarch-assets (the whole repository is large).
 fetch_assets() {
-  local dir="$ASSETS_SRC" stamp="$ASSETS_COMMIT xmb/monochrome"
+  local dir="$ASSETS_SRC" stamp="$ASSETS_COMMIT xmb/monochrome sounds"
   case "$dir" in "$SRC"/*) ;; *) die "refusing to fetch outside $SRC: $dir" ;; esac
   [ "$(cat "$dir/.retroarch-ps3-stamp" 2>/dev/null)" = "$stamp" ] && return 0
   rm -rf "$dir" && mkdir -p "$dir" &&
     git -C "$dir" init -q &&
-    git -C "$dir" sparse-checkout set xmb/monochrome &&
+    git -C "$dir" sparse-checkout set xmb/monochrome sounds &&
     git -C "$dir" fetch -q --depth 1 --filter=blob:none "$ASSETS_REPO" "$ASSETS_COMMIT" &&
+    git -C "$dir" -c advice.detachedHead=false checkout -q FETCH_HEAD || return 1
+  printf '%s\n' "$stamp" > "$dir/.retroarch-ps3-stamp"
+}
+
+# Fetches one bezel set of overlay-borders (the whole repository is 265 MB).
+fetch_bezels() {
+  local dir="$BEZELS_SRC" stamp="$BEZELS_COMMIT NyNy77 1080 Bezel"
+  case "$dir" in "$SRC"/*) ;; *) die "refusing to fetch outside $SRC: $dir" ;; esac
+  [ "$(cat "$dir/.retroarch-ps3-stamp" 2>/dev/null)" = "$stamp" ] && return 0
+  rm -rf "$dir" && mkdir -p "$dir" &&
+    git -C "$dir" init -q &&
+    git -C "$dir" sparse-checkout set "16x9 Collections/NyNy77 1080 Bezel" &&
+    git -C "$dir" fetch -q --depth 1 --filter=blob:none "$BEZELS_REPO" "$BEZELS_COMMIT" &&
     git -C "$dir" -c advice.detachedHead=false checkout -q FETCH_HEAD || return 1
   printf '%s\n' "$stamp" > "$dir/.retroarch-ps3-stamp"
 }
@@ -150,6 +164,20 @@ link_core() {
     [ -f "$RA/retroarch_psl1ght.self" ] ||
     { echo "link failed" > "$RUN/$core"; show_tail "$log"; return 1; }
   cp "$RA/retroarch_psl1ght.self" "$OUT/${core}_libretro_psl1ght.SELF"
+}
+
+# Writes the menu's language packs (patch 0025) to dist/updater, from the RetroArch tree $1:
+# its makefile compiles one object per language with the build's own flags.
+langs_done=0
+lang_packs() {
+  local dir="$1" targets
+  [ $langs_done -eq 0 ] || return 0
+  targets="$(python3 -I "$ROOT/scripts/lang-packs.py" targets "$dir")" || return 1
+  # shellcheck disable=SC2086
+  ( cd "$dir" && CFLAGS="$RA_CFLAGS" $MAKE -f Makefile.psl1ght -j"$JOBS" $targets "$MACHDEP" "${RA_IDS[@]}" ${RA_CC[@]+"${RA_CC[@]}"} ) > "$LOGS/lang-packs.log" 2>&1 < /dev/null ||
+    { show_tail "$LOGS/lang-packs.log"; return 1; }
+  mkdir -p "$DIST/updater" && python3 -I "$ROOT/scripts/lang-packs.py" pack "$dir" "$DIST/updater" >&2 || return 1
+  langs_done=1
 }
 
 # Builds and links a core, at most once per run. Its result is kept in $RUN/<core>.
@@ -247,6 +275,14 @@ MACHDEP="MACHDEP=-D__PSL1GHT__ -D__PS3__ -mcpu=cell -mno-sum-in-toc -fno-data-se
 # CFLAGS, which RetroArch's makefiles only add to, and the launcher's IDs through make.
 # Network commands (UDP 55355) for testing on a PS3; off until network_cmd_enable is set.
 RA_FEATURES="-DHAVE_COMMAND -DHAVE_NETWORK_CMD"
+# Features RetroArch has but its PS3 makefile leaves out. Menu languages would add 2.2 MB to
+# every core's SELF, so they are packs (below); run-ahead, cloud sync of saves (WebDAV) and menu sounds (the mixer with the Vorbis
+# and WAV decoders) add 0.4 MB together. Not -DHAVE_LIBRETRODB: a database scan rewrites the
+# seeded system playlists (patch 0013) and drops games the database lacks.
+RA_FEATURES="$RA_FEATURES -DHAVE_LANGEXTRA -DHAVE_RUNAHEAD -DHAVE_CLOUDSYNC"
+RA_FEATURES="$RA_FEATURES -DHAVE_AUDIOMIXER -DHAVE_RVORBIS -DHAVE_RWAV"
+# Only English is in the binary; the other languages are packs a user downloads (patch 0025).
+RA_FEATURES="$RA_FEATURES -DPS3_LANG_PACKS"
 # The Core Downloader's list: this version's release (patch 0012). GitHub renames an
 # asset whose name starts with a dot, so the list is "index-extended", not ".index-extended".
 UPDATER_URL="$RELEASE_DOWNLOADS/v$VERSION/"
@@ -281,6 +317,8 @@ prepare "$CORE_INFO_REPO" "$CORE_INFO_COMMIT" "$INFO_SRC" "$ROOT/patches/core-in
 
 fetch_assets > "$LOGS/assets-fetch.log" 2>&1 < /dev/null ||
   { show_tail "$LOGS/assets-fetch.log"; die "could not fetch retroarch-assets"; }
+fetch_bezels > "$LOGS/bezels-fetch.log" 2>&1 < /dev/null ||
+  { show_tail "$LOGS/bezels-fetch.log"; die "could not fetch overlay-borders"; }
 
 say "salamander (EBOOT.BIN): building"
 ( cd "$RA" && CFLAGS="$RA_CFLAGS" $MAKE -f Makefile.psl1ght.salamander -j"$JOBS" "${RA_IDS[@]}" ${RA_CC[@]+"${RA_CC[@]}"} ) > "$LOGS/salamander.log" 2>&1 < /dev/null &&
@@ -299,6 +337,9 @@ new_stage() {
   cp "$RA/pkg/psl1ght/pkg/USRDIR/EBOOT.BIN" "$stage/USRDIR/EBOOT.BIN"
   # Per-core overrides RetroArch copies to a user's config folder on first use.
   cp -R "$ROOT/defaults" "$stage/USRDIR/defaults"
+  # Bezels for the black bars beside a game, off until the user turns Display Overlay on.
+  python3 -I "$ROOT/scripts/bezels.py" "$BEZELS_SRC" "$ROOT/bezels.txt" "$TITLE_ID" "$stage/USRDIR" >&2 ||
+    die "could not copy the bezels"
   # Where the BIOS Downloader finds each missing file (patch 0024).
   cp "$ROOT/bios-sources.txt" "$stage/USRDIR/bios-sources.txt"
   # Empty system playlists, seeded for each ROMS folder found on a drive (patch 0013).
@@ -402,6 +443,7 @@ if [ -n "$systems" ]; then
   rm -rf "$DIST/updater" && mkdir -p "$DIST/updater"
   python3 -I "$ROOT/scripts/updater-files.py" "$stage/USRDIR/cores" "$DIST/updater" $ship ||
     die "could not write the Core Downloader files"
+  lang_packs "$RA" || die "could not write the language packs"
   say "results: $results"
 fi
 
@@ -418,5 +460,6 @@ if [ $portable -eq 1 ]; then
   stage="$BUILD/stage-portable"
   new_stage "$stage"
   cp "$RA_DUMMY/retroarch_psl1ght.self" "$stage/USRDIR/cores/retroarch_libretro_psl1ght.SELF"
+  lang_packs "$RA_DUMMY" || die "could not write the language packs"
   pack "$stage" "$PKG_BASE-portable.pkg"
 fi
