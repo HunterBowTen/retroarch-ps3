@@ -254,6 +254,10 @@ UPDATER_INDEX=index-extended
 RA_IDENTITY="$NAME $TITLE_ID $CONTENT_ID $USER_DIR $RA_FEATURES $UPDATER_URL $UPDATER_INDEX"
 RA_CFLAGS="-DEMULATOR_CONTENT_DIR=\\\"$TITLE_ID\\\" -DPS3_USER_DIR_NAME=\\\"$USER_DIR\\\" $RA_FEATURES"
 RA_CFLAGS="$RA_CFLAGS -DPS3_BUILDBOT_URL=\\\"$UPDATER_URL\\\" -DPS3_BUILDBOT_INDEX=\\\"$UPDATER_INDEX\\\""
+# The BIOS Downloader's source (patch 0024): bios-sources.txt holds each file's path below it.
+BIOS_URL=https://raw.githubusercontent.com/Abdess/retrobios/main
+RA_IDENTITY="$RA_IDENTITY $BIOS_URL"
+RA_CFLAGS="$RA_CFLAGS -DPS3_BIOS_URL=\\\"$BIOS_URL\\\""
 RA_IDS=("APPID=$TITLE_ID" "CONTENTID=$CONTENT_ID" "TITLE=$NAME")
 # PARAM.SFO's APP_VER (XX.YY) from VERSION: 0.1.0 is 00.10, 1.2.3 is 01.23.
 IFS=. read -r v_major v_minor v_patch v_rest <<< "$VERSION"
@@ -295,6 +299,8 @@ new_stage() {
   cp "$RA/pkg/psl1ght/pkg/USRDIR/EBOOT.BIN" "$stage/USRDIR/EBOOT.BIN"
   # Per-core overrides RetroArch copies to a user's config folder on first use.
   cp -R "$ROOT/defaults" "$stage/USRDIR/defaults"
+  # Where the BIOS Downloader finds each missing file (patch 0024).
+  cp "$ROOT/bios-sources.txt" "$stage/USRDIR/bios-sources.txt"
   # Empty system playlists, seeded for each ROMS folder found on a drive (patch 0013).
   python3 -I "$ROOT/scripts/playlists.py" "$INFO_SRC" "$ROOT/cores.txt" "$TITLE_ID" \
     "$stage/USRDIR/defaults/playlists" "$@" >&2 || die "could not write the system playlists"

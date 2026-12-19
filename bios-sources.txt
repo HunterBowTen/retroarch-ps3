@@ -1,0 +1,91 @@
+# BIOS files the BIOS Downloader offers when missing (patch 0024), from
+# https://github.com/Abdess/retrobios. Written by scripts/bios-sources.py: do not edit.
+# Tab-separated: path below USRDIR/system, path in the repository, size in bytes, MD5.
+disksys.rom	bios/Arcade/FBNeo/fdsbios.nes	8192	ca30b50f880eb660a320674ed365ef7a
+gamegenie.nes	bios/Nintendo/NES/gamegenie.nes	24592	7f98d77d7a094ad7d069b74bd553ec98
+BS-X.bin	bios/Nintendo/SNES/Satellaview_BS-X.sfc	1048576	fed4d8242cfbed61343d53d48432aced
+STBIOS.bin	bios/Nintendo/SuFami Turbo/STBIOS.bin	262144	d3a44ba7d42a74d3ac58cb9c14c6a5ca
+dmg_boot.bin	bios/Nintendo/Game Boy/GB_dmg.bin	256	32fbbd84168d3482956eb3c5051637f5
+cgb_boot.bin	bios/Nintendo/Game Boy Color/GBC_cgb.bin	2304	dbfce9db9deaa2567f6a84fde55f9680
+SGB1.sfc	bios/Nintendo/Super Game Boy/SGB1.sfc/program.rom	262144	b15ddb15721c657d82c5bab6db982ee9
+SGB2.sfc	bios/Nintendo/Super Game Boy/SGB2.sfc/program.rom	524288	8ecd73eb4edf7ed7e81aef1be80031d5
+gb_bios.bin	bios/Nintendo/Game Boy/GB_dmg.bin	256	32fbbd84168d3482956eb3c5051637f5
+gbc_bios.bin	bios/Nintendo/Game Boy Color/GBC_cgb.bin	2304	dbfce9db9deaa2567f6a84fde55f9680
+gba_bios.bin	bios/Nintendo/Game Boy Advance/GBA_bios.rom	16384	a860e8c0b6d573d191e4ec7db1b1e4f6
+sgb_bios.bin	bios/Nintendo/Game Boy/GB_sgb.bin	256	d574d4f9c12f305074798f54c091a8b4
+firmware.bin	bios/Nintendo/Nintendo DS/firmware.bin	262144	e45033d9b0fa6b0de071292bba7c9d13
+bios7.bin	bios/Nintendo/Nintendo DS/NDS_Bios7.bin	16384	df692a80a5b1bc90728bc3dfc76cd948
+bios9.bin	bios/Nintendo/Nintendo DS/NDS_Bios9.bin	4096	a392174eb3e572fed6447e956bde4b25
+bios_MD.bin	bios/Sega/Mega Drive/GEN_boot.md	2048	d3293ebaaa7f4eb2a6766b68a0fb4609
+bios_CD_E.bin	bios/Sega/Mega CD/MCD_eu_100.bin	131072	e66fa1dc5820d254611fdcdba0662372
+bios_CD_U.bin	bios/Sega/Mega CD/bios_CD_U.bin	131072	2efd74e3232ff260e371b99f84024f7f
+bios_CD_J.bin	bios/Sega/Mega CD/MCD_jp_100p.bin	131072	278a9397d192149e84e820ac621a8edd
+bios_E.sms	bios/Sega/Master System/SMS_us_1.3.sms	8192	840481177270d5642a14ca71ee72844c
+bios_U.sms	bios/Sega/Master System/SMS_us_1.3.sms	8192	840481177270d5642a14ca71ee72844c
+bios_J.sms	bios/Sega/Master System/MasterSystem/japanese-bios.sms	8192	24a519c53f67b00640d0048ef7089105
+bios.gg	bios/Sega/Game Gear/GG_majesco.gg	1024	672e104c3be3a238301aceffc3b23fd6
+sk.bin	bios/Sega/Mega Drive/sk.bin	2097152	4ea493ea4e9f6c9ebfccbdb15110367e
+sk2chip.bin	bios/Sega/Mega Drive/sk2chip.bin	262144	b4e76e416b887f4e7413ba76fa735f16
+areplay.bin	bios/Sega/Mega Drive/areplay.bin	32768	a0028b3043f9d59ceeb03da5b073b30d
+ggenie.bin	bios/Sega/Mega Drive/ggenie.bin	32768	e8af7fe115a75c849f6aab3701e7799b
+fbneo/neogeo.zip	bios/Arcade/Arcade/neogeo.zip	1859335	00dad01abdbf8ea9e79ad2fe11bdb182
+fbneo/neocdz.zip	bios/Arcade/Arcade/.variants/neocdz.zip.62d56b12	214681	62d56b126e78f3d82faa4ee8a92c3e82
+fbneo/hiscore.dat	bios/Arcade/FBNeo/.variants/hiscore.dat.37fc4e05	324575	37fc4e050b53a1ef2c2e7f3042553025
+neocd/neocd_f.rom	bios/SNK/Neo Geo CD/neocd_f.rom	524288	8834880c33164ccbe6476b559f3e37de
+neocd/neocd_sf.rom	bios/SNK/Neo Geo CD/neocd_sf.rom	524288	043d76d5f0ef836500700c34faef774d
+neocd/front-sp1.bin	bios/SNK/Neo Geo CD/front-sp1.bin	524288	5c2366f25ff92d71788468ca492ebeca
+neocd/neocd_t.rom	bios/SNK/Neo Geo CD/neocd_t.rom	524288	de3cf45d227ad44645b22aa83b49f450
+neocd/neocd_st.rom	bios/SNK/Neo Geo CD/neocd_st.rom	524288	f6325a33c6d63ea4b9162a3fa8c32727
+neocd/top-sp1.bin	bios/SNK/Neo Geo CD/top-sp1.bin	524288	122aee210324c72e8a11116e6ef9c0d0
+neocd/neocd_z.rom	bios/SNK/Neo Geo CD/neocd_z.rom	524288	11526d58d4c524daef7d5d677dc6b004
+neocd/neocd_sz.rom	bios/SNK/Neo Geo CD/neocd_sz.rom	524288	971ee8a36fb72da57aed01758f0a37f5
+neocd/neocd.bin	bios/SNK/Neo Geo CD/neocd.bin	524288	f39572af7584cb5b3f70ae8cc848aba2
+neocd/ng-lo.rom	bios/SNK/Neo Geo CD/ng-lo.rom	65536	e255264d85d5765013b1b2fa8109dd53
+neocd/000-lo.lo	bios/SNK/Neo Geo CD/000-lo.lo	131072	fc7599f3f871578fe9a0453662d1c966
+neocd/uni-bioscd.rom	bios/SNK/Neo Geo/uni-bioscd33.rom	524288	08ca8b2dba6662e8024f9e789711c6fc
+syscard3.pce	bios/NEC/PC Engine/syscard3.pce	262144	38179df8f4ac870017db21ebcbf53114
+syscard2.pce	bios/NEC/PC Engine/syscard2.pce	262144	3cdd6614a918616bfc41c862e889dd79
+syscard1.pce	bios/NEC/PC Engine/syscard1.pce	262144	2b7ccb3d86baa18f6402c176f3065082
+gexpress.pce	bios/NEC/PC Engine/gecard.pce	32768	6d2cb14fc3e1f65ceb135633d1694122
+5200.rom	bios/Atari/5200/5200.rom	2048	281f20ea4320404ec820fb7ec0693b38
+ATARIBAS.ROM	bios/Atari/400-800/ATARIBAS.ROM	8192	0bac0c6a50104045d902df4503a4c30b
+ATARIOSA.ROM	bios/Atari/400-800/ATARIOSA.ROM	10240	eb1f32f5d9f382db1bbfb8d7f9cb343a
+ATARIOSB.ROM	bios/Atari/400-800/ATARIOSB.ROM	10240	a3e8d617c95d08031fe1b20d541434b2
+ATARIXL.ROM	bios/Atari/400-800/ATARIXL.ROM	16384	06daac977823773a3eea3422fd26a703
+BB01R4_OS.ROM	bios/Atari/400-800/BB01R4_OS.ROM	16384	b7a2a04677d34f069eeb643d5238bf86
+XEGAME.ROM	bios/Atari/400-800/XEGAME.ROM	8192	d7eb37aec6960cba36bc500e0e5d00bc
+7800 BIOS (U).rom	bios/Atari/7800/7800 BIOS (U).rom	4096	0763f1ffb006ddbe32e52d497ee848ae
+lynxboot.img	bios/Atari/Lynx/Atari_LYNX_boot.img	512	fcd403db69f54290b51035d82f835e7b
+scph5500.bin	bios/Sony/PlayStation/scph5500.bin	524288	8dd7d5296a650fac7319bce665a6a53c
+scph5501.bin	bios/Sony/PlayStation/scph5501.bin	524288	490f666e1afb15b7362b406ed1cea246
+scph5502.bin	bios/Sony/PlayStation/scph5502.bin	524288	32736f17079d0b2b7024407c39bd3050
+psxonpsp660.bin	bios/Sony/PlayStation/psxonpsp660.bin	524288	c53ca5908936d412331790f4426c6c33
+Databases/msxromdb.xml	bios/Other/bluemsx/msxromdb.xml	930986	c0a94965701431e0df29949189e424dd
+Machines/Shared Roms/MSX.rom	bios/Microsoft/MSX/MSX_8020-20bios.rom	32768	364a1a579fe5cb8dba54519bcfcdac0d
+exec.bin	bios/Mattel/Intellivision/INTV_EROM.bin	8192	62e761035cb657903761800f4437b8af
+grom.bin	bios/Mattel/Intellivision/INTV_GROM.bin	2048	0cd5946c6473e42e8e4c2137785e427f
+kick33180.A500	bios/Commodore/Amiga/amiga-os-120.rom	262144	85ad74194e87c08904327de1a9443b7a
+kick34005.A500	bios/Commodore/Amiga/Kickstart-v1.3-rev34.5-1987-Commodore-A500-A1000-A2000-CDTV.rom	262144	82a21c1890cae844b3df741f2762d48d
+kick37175.A500	bios/Commodore/Amiga/amiga-os-204.rom	524288	dc10d7bdd1b6f450773dfb558477c230
+kick37350.A600	bios/Commodore/Amiga/amiga-os-205-a600.rom	524288	465646c9b6729f77eea5314d1f057951
+kick40063.A600	bios/Commodore/Amiga/kick31.rom	524288	e40a5dfb3d017ba8779faba30cbd1c8e
+kick39106.A1200	bios/Commodore/Amiga/kick39106.A1200	524288	b7cc148386aa631136f510cd29e42fc3
+kick40068.A1200	bios/Commodore/Amiga/amiga-os-310-a1200.rom	524288	646773759326fbac3b2311fd8c8793ee
+kick39106.A4000	bios/Commodore/Amiga/kick39106.A4000	524288	9b8bdd5a3fd32c2a5a6f5b1aefc799a5
+kick40068.A4000	bios/Commodore/Amiga/amiga-os-310-a4000.rom	524288	9bdedde6a4f33555b4a270c8ca53297d
+kick34005.CDTV	bios/Commodore/Amiga/amiga-ext-130-cdtv.rom	262144	89da1838a24460e4b93f4f0c5d92d48d
+kick40060.CD32	bios/Commodore/Amiga/amiga-os-310-cd32.rom	524288	5f8924d013dd57a89cf349f4cdedc6b1
+kick40060.CD32.ext	bios/Commodore/Amiga/amiga-ext-310-cd32.rom	524288	bb72565701b1b6faece07d68ea5da639
+vice/JiffyDOS_C64.bin	bios/Commodore/C128/JiffyDOS_C64.bin	8192	be09394f0576cf81fa8bacf634daf9a2
+vice/JiffyDOS_1541-II.bin	bios/Commodore/C128/JiffyDOS_1541-II.bin	16384	1b1e985ea5325a1f46eb7fd9681707bf
+vice/JiffyDOS_1571_repl310654.bin	bios/Commodore/C128/JiffyDOS_1571_repl310654.bin	32768	41c6cc528e9515ffd0ed9b180f8467c0
+vice/JiffyDOS_1581.bin	bios/Commodore/C128/JiffyDOS_1581.bin	32768	20b6885c6dc2d42c38754a365b043d71
+fuse/128p-0.rom	bios/Sinclair/ZX Spectrum/128p-0.rom	16384	a249565f03b98d004ee7f019570069cd
+fuse/128p-1.rom	bios/Arcade/FBNeo/zx128_1.rom	16384	6e09e5d3c4aef166601669feaaadc01c
+fuse/trdos.rom	bios/Sinclair/ZX Spectrum/beta128.trdos.v5-03.rom	16384	0da70a5d2a0e733398e005b96b7e4ba6
+fuse/gluck.rom	bios/Sinclair/ZX Spectrum/gluck.rom	16384	d5869034604dbfd2c1d54170e874fd0a
+fuse/256s-0.rom	bios/Sinclair/ZX Spectrum/256s-0.rom	16384	b9fda5b6a747ff037365b0e2d8c4379a
+fuse/256s-1.rom	bios/Sinclair/ZX Spectrum/256s-1.rom	16384	643861ad34831b255bf2eb64e8b6ecb8
+fuse/256s-2.rom	bios/Sinclair/ZX Spectrum/256s-2.rom	16384	d8ad507b1c915a9acfe0d73957082926
+fuse/256s-3.rom	bios/Sinclair/ZX Spectrum/256s-3.rom	16384	ce0723f9bc02f4948c15d3b3230ae831
+ecwolf.pk3	bios/Id Software/Wolfenstein 3D/ecwolf.pk3	178755	c011b428819eea4a80b455c245a5a04d
