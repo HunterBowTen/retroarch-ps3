@@ -23,7 +23,13 @@ env:
   # The toolchain's path is part of build.sh's cache keys: keep it the same in every job.
   TOOLCHAIN_DIR: /home/runner/ps3toolchain
   PS3DEV: /home/runner/ps3toolchain/ps3dev
-  APT_PACKAGES: build-essential git curl ca-certificates python3 zip unzip libelf-dev libgmp-dev libssl-dev zlib1g-dev pkg-config
+  APT_PACKAGES: build-essential git curl ca-certificates python3 zip unzip libelf-dev libgmp-dev libssl-dev zlib1g-dev pkg-config ccache
+  # Compiled RetroArch and cores are kept between runs with ccache: one cache per job, saved
+  # after each run under a new key and restored from the newest. See docs/releasing.md.
+  USE_CCACHE: 1
+  CCACHE_DIR: /home/runner/.ccache
+  CCACHE_MAXSIZE: 800M  # 9 caches and the toolchain stay under GitHub's 10 GB
+  CCACHE_COMPILERCHECK: content
 
 jobs:
   prepare:
@@ -111,11 +117,22 @@ jobs:
           path: ${{ env.TOOLCHAIN_DIR }}
           key: ${{ needs.prepare.outputs.toolchain_key }}
           fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ccache-cores-${{ matrix.shard.id }}-${{ github.run_id }}
+          restore-keys: ccache-cores-${{ matrix.shard.id }}-
       - name: Build ${{ matrix.shard.systems }}
-        run: scripts/build.sh ${{ matrix.shard.systems }}
+        run: ccache -z && scripts/build.sh ${{ matrix.shard.systems }}
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ccache-cores-${{ matrix.shard.id }}-${{ github.run_id }}
       - name: Results
         if: always()
         run: |
+          { echo "### Compile cache"; echo; echo '```'; ccache -s; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           [ -f dist/results.tsv ] || exit 0
           { echo "### Cores ${{ matrix.shard.id }}"; echo; echo '```'; column -t -s $'\t' dist/results.tsv; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           cp dist/results.tsv "dist/results-${{ matrix.shard.id }}.tsv"
@@ -158,8 +175,21 @@ jobs:
           pattern: cores-*
           path: prebuilt
           merge-multiple: true
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ccache-package-${{ github.run_id }}
+          restore-keys: ccache-package-
       - name: Build the full and portable packages from the cores
-        run: PREBUILT=prebuilt scripts/build.sh --all --portable
+        run: |
+          ccache -z
+          PREBUILT=prebuilt scripts/build.sh --all --portable
+          { echo "### Compile cache"; echo; echo '```'; ccache -s; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ccache-package-${{ github.run_id }}
       - name: Test the build
         run: |
           column -t -s $'\t' dist/results.tsv
@@ -169,6 +199,8 @@ jobs:
         run: |
           mkdir release
           cp "dist/retrorsx-$VERSION-full.pkg" "dist/retrorsx-$VERSION-portable.pkg" dist/cores/*.zip release/
+          # The Core Downloader's list and cores-only zips (index-extended, *.SELF.zip)
+          cp dist/updater/index-extended dist/updater/*.SELF.zip release/
           cp dist/results.tsv "release/retrorsx-$VERSION-cores.tsv"
           (cd release && sha256sum -- * > SHA256SUMS && cat SHA256SUMS | head -n 3)
           {

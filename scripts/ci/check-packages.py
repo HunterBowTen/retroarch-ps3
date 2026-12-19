@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Checks the staged full and portable packages after `scripts/build.sh --all --portable`.
 
-What a PS3 reads from each package: PARAM.SFO's title, ID and version, the XMB art and the
-launcher. Run from anywhere; needs the toolchain's `sfo` on PATH.
+What a PS3 reads from each package: PARAM.SFO's title, ID and version, the XMB art, the
+launcher and the menu's icons and font. Run from anywhere; needs the toolchain's `sfo` on PATH.
 """
 import ast
+import json
 import re
 import subprocess
 import sys
+import zipfile
+import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -41,13 +44,50 @@ for kind, stage in (("full", "stage"), ("portable", "stage-portable")):
         check((stage / art).read_bytes() == (ROOT / "assets" / art).read_bytes(), f"{kind}: {art} is not assets/{art}")
     check((stage / "USRDIR/EBOOT.BIN").stat().st_size > 0, f"{kind}: no launcher (USRDIR/EBOOT.BIN)")
     check((stage / "USRDIR/defaults/config").is_dir(), f"{kind}: no default core settings (USRDIR/defaults)")
+    theme = stage / "USRDIR/assets/xmb/monochrome"
+    icons = len(list((theme / "png").glob("*.png")))
+    check((theme / "font.ttf").is_file() and icons > 100 and (stage / "USRDIR/assets/COPYING").is_file(),
+          f"{kind}: the XMB menu's font, icons ({icons}) or licence is missing")
+    check((stage / "USRDIR/assets/wallpapers/retrorsx.png").read_bytes() == (ROOT / "assets/menu-wallpaper.png").read_bytes(),
+          f"{kind}: no RetroRSX wallpaper (USRDIR/assets/wallpapers/retrorsx.png)")
+    playlists = sorted((stage / "USRDIR/defaults/playlists").glob("*.lpl"))
+    check(len(playlists) >= 30, f"{kind}: {len(playlists)} system playlists in USRDIR/defaults/playlists")
+    for path in playlists:
+        data = json.loads(path.read_text())
+        check(data["scan_content_dir"].startswith("@ROMS@/") and data["items"] == [],
+              f"{kind}: {path.name} is not an empty playlist of a ROMS folder")
+        core = data["default_core_path"]
+        if kind == "portable":
+            check(core == "DETECT", f"portable: {path.name} names a core it lacks: {core}")
+        else:
+            check(core == "DETECT" or (stage / "USRDIR/cores" / Path(core).name).is_file(),
+                  f"full: {path.name} names a missing core: {core}")
+    infos = len(list((stage / "USRDIR/info").glob("*.info")))
     selfs = sorted(p.name for p in (stage / "USRDIR/cores").glob("*.SELF"))
     if kind == "portable":
         check(selfs == ["retroarch_libretro_psl1ght.SELF"], f"portable: expected only the menu executable, found {selfs}")
+        check(infos >= 40, f"portable: only {infos} core info files (the Core Downloader names cores by them)")
     else:
         check("retroarch_libretro_psl1ght.SELF" not in selfs, "full: the portable menu executable is in the full package")
         print(f"full: {len(selfs)} core executables")
+        # The Core Downloader's files: one zip per core with only its SELF, listed with
+        # the SELF's CRC32 (scripts/updater-files.py).
+        updater = ROOT / "dist/updater"
+        listed = {}
+        for line in (updater / "index-extended").read_text().splitlines():
+            date, crc, name = line.split(" ")
+            check(re.fullmatch(r"\d{4}-\d\d-\d\d", date) and len(crc) == 8, f"updater: bad line {line!r}")
+            listed[name] = int(crc, 16)
+        check(set(listed) == {n + ".zip" for n in selfs}, "updater: index-extended does not list the full package's cores")
+        check({p.name for p in updater.glob("*.zip")} == set(listed), "updater: zips differ from index-extended")
+        for name, crc in listed.items():
+            with zipfile.ZipFile(updater / name) as archive:
+                check(archive.namelist() == [name[:-4]], f"updater: {name} holds {archive.namelist()}")
+                data = archive.read(name[:-4])
+                check(zlib.crc32(data) == crc and data == (stage / "USRDIR/cores" / name[:-4]).read_bytes(),
+                      f"updater: {name} differs from the full package's SELF")
+        print(f"updater: {len(listed)} cores-only zips and index-extended")
 
 if failures:
     sys.exit("\n".join(failures))
-print("full and portable packages: PARAM.SFO, XMB art, launcher and cores OK")
+print("full and portable packages: PARAM.SFO, XMB art, launcher, cores, playlists and Core Downloader files OK")

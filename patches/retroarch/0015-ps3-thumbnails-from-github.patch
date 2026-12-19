@@ -1,0 +1,28 @@
+--- a/tasks/task_pl_thumbnail_download.c
++++ b/tasks/task_pl_thumbnail_download.c
+@@ -253,10 +253,25 @@
+    /* Generate remote path, in tmp_buf, which the local one is done
+     * with; one longer than that is not encoded, as the encoding of it
+     * would not fit in @s either */
++#if defined(__PS3__)
++   /* thumbnails.libretro.com served no files on 18 December 2026; the
++    * libretro-thumbnails repositories hold the same ones, one per
++    * system, named with '_' for ' ' */
++   {
++      char repo[NAME_MAX_LENGTH];
++      strlcpy(repo, system_name, sizeof(repo));
++      string_replace_all_chars(repo, ' ', '_');
++      if ((size_t)snprintf(tmp_buf, sizeof(tmp_buf),
++               "https://raw.githubusercontent.com/libretro-thumbnails/%s/master/%s/%s",
++               repo, sub_dir, img_name) >= sizeof(tmp_buf))
++         return false;
++   }
++#else
+    if ((size_t)snprintf(tmp_buf, sizeof(tmp_buf), "%s/%s/%s/%s",
+             FILE_PATH_CORE_THUMBNAILS_URL,
+             system_name, sub_dir, img_name) >= sizeof(tmp_buf))
+       return false;
++#endif
+ 
+    net_http_urlencode_full(s, tmp_buf, len);
+ 

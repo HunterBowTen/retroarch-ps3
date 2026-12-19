@@ -1,0 +1,43 @@
+--- a/griffin/griffin.c
++++ b/griffin/griffin.c
+@@ -1181,7 +1181,12 @@
+ ============================================================ */
+ #include "../libretro-common/audio/resampler/audio_resampler.c"
+ #include "../libretro-common/audio/resampler/audio_resampler_int16.c"
++/* The PS3 build compiles sinc_resampler.c on its own (Makefile.psl1ght): its
++ * "#pragma GCC optimize" would otherwise turn -fmerge-constants back on for the
++ * rest of griffin and give every string its own TOC entry. */
++#ifndef RARCH_SINC_OBJECT
+ #include "../libretro-common/audio/resampler/drivers/sinc_resampler.c"
++#endif
+ #include "../libretro-common/audio/resampler/drivers/sinc_resampler_int16.c"
+ #ifdef HAVE_NEAREST_RESAMPLER
+ #include "../libretro-common/audio/resampler/drivers/nearest_resampler.c"
+--- a/Makefile.psl1ght
++++ b/Makefile.psl1ght
+@@ -51,11 +51,14 @@
+ endif
+ 
+ MACHDEP := -D__PSL1GHT__ -D__PS3__ -mcpu=cell
++DEFINES += -DRARCH_SINC_OBJECT
+ CFLAGS += -Wall $(DEFINES) $(MACHDEP) $(INCLUDE)
+ ifneq ($(RSX_HOST_SIZE),)
+ CFLAGS += -DRSX_HOST_SIZE=$(RSX_HOST_SIZE)
+ endif
+-LDFLAGS := $(MACHDEP)
++# --no-toc-sort: the linker's TOC sorting can leave a group a few bytes over
++# 64 KiB for large cores (full FBNeo); unsorted, the groups split cleanly.
++LDFLAGS := $(MACHDEP) -Wl,--no-toc-sort
+ LIBS += -lrt -laudio -lrsx -lgcm_sys -lnet -lio -lsysutil -lsysmodule -lm -llv2 -lnet -lnetctl -lsysfs -lcamera -lgem -lspurs
+ 
+ # system platform
+@@ -91,7 +94,8 @@
+ # building it separately as well would define every symbol twice.
+ OBJ = $(SHADER_OBJS) $(LIBCO_OBJ) \
+       frontend/drivers/platform_ps3_userinfo.o \
+-      frontend/drivers/platform_ps3_locks.o $(TLS_OBJ) griffin/griffin.o
++      frontend/drivers/platform_ps3_locks.o $(TLS_OBJ) \
++      libretro-common/audio/resampler/drivers/sinc_resampler.o griffin/griffin.o
+ 
+ ifeq ($(HAVE_LOGGER), 1)
+ CFLAGS		+= -DHAVE_LOGGER

@@ -11,7 +11,8 @@ then packs them into a PKG in dist/, and each core into its own zip in
 dist/cores/. --all builds every system but smoke-test.
 
 --portable also packs a PKG with no cores: RetroArch on its own, which starts
-in the menu; cores are added later from the per-core zips.
+in the menu; cores are added later from the per-core zips, or from the menu
+(Online Updater > Core Downloader) out of the release's dist/updater files.
 
 A system's cores are tried in order of preference: the first core that builds
 becomes its default, the next one its alternate. A core that fails is logged
@@ -24,6 +25,9 @@ Environment:
   PREBUILT  a folder of per-core zips from earlier builds (the release workflow's
           parallel jobs): cores are taken from it instead of being built, and a
           core with no zip there counts as failed
+  USE_CCACHE  1 to compile RetroArch through ccache (the release workflow keeps
+          its cache between runs). Builds made from the cache show the build
+          date of the first compile in the menu.
 EOF
 }
 
@@ -38,6 +42,7 @@ RA="$SRC/RetroArch"
 # RetroArch built with no core, for the portable PKG.
 RA_DUMMY="$SRC/RetroArch-dummy"
 INFO_SRC="$SRC/libretro-core-info"
+ASSETS_SRC="$SRC/retroarch-assets"
 
 say() { printf '%s %s\n' "$(date +%H:%M:%S)" "$*" >&2; }
 die() { say "error: $*"; exit 1; }
@@ -68,6 +73,19 @@ prepare() {
     echo "applying $(basename "$p")"
     git -C "$dir" apply --whitespace=nowarn "$p" || { echo "$(basename "$p") does not apply"; return 1; }
   done
+  printf '%s\n' "$stamp" > "$dir/.retroarch-ps3-stamp"
+}
+
+# Fetches only the XMB Monochrome theme of retroarch-assets (the whole repository is large).
+fetch_assets() {
+  local dir="$ASSETS_SRC" stamp="$ASSETS_COMMIT xmb/monochrome"
+  case "$dir" in "$SRC"/*) ;; *) die "refusing to fetch outside $SRC: $dir" ;; esac
+  [ "$(cat "$dir/.retroarch-ps3-stamp" 2>/dev/null)" = "$stamp" ] && return 0
+  rm -rf "$dir" && mkdir -p "$dir" &&
+    git -C "$dir" init -q &&
+    git -C "$dir" sparse-checkout set xmb/monochrome &&
+    git -C "$dir" fetch -q --depth 1 --filter=blob:none "$ASSETS_REPO" "$ASSETS_COMMIT" &&
+    git -C "$dir" -c advice.detachedHead=false checkout -q FETCH_HEAD || return 1
   printf '%s\n' "$stamp" > "$dir/.retroarch-ps3-stamp"
 }
 
@@ -128,7 +146,7 @@ link_core() {
   cp "$OUT/$core.a" "$RA/libretro_psl1ght.a"
   # The ELF depends only on RetroArch's objects, so a new core would not relink it.
   rm -f "$RA/retroarch_psl1ght.elf" "$RA/retroarch_psl1ght.self"
-  ( cd "$RA" && CFLAGS="$RA_CFLAGS" $MAKE -f Makefile.psl1ght -j"$JOBS" "$MACHDEP" "${RA_IDS[@]}" ) > "$log" 2>&1 < /dev/null &&
+  ( cd "$RA" && CFLAGS="$RA_CFLAGS" $MAKE -f Makefile.psl1ght -j"$JOBS" "$MACHDEP" "${RA_IDS[@]}" ${RA_CC[@]+"${RA_CC[@]}"} ) > "$log" 2>&1 < /dev/null &&
     [ -f "$RA/retroarch_psl1ght.self" ] ||
     { echo "link failed" > "$RUN/$core"; show_tail "$log"; return 1; }
   cp "$RA/retroarch_psl1ght.self" "$OUT/${core}_libretro_psl1ght.SELF"
@@ -194,21 +212,48 @@ export PATH="$PS3DEV/bin:$PS3DEV/ppu/bin:$PS3DEV/spu/bin:$PATH"
 psl1ght_id="$(find "$PS3DEV/ppu/lib" "$PS3DEV/ppu/include" -type f \( -name '*.a' -o -name '*.h' \) |
   LC_ALL=C sort | xargs shasum | shasum | cut -c1-16)"
 TOOLCHAIN_ID="$(ppu-gcc --version | head -n 1) $PS3DEV $psl1ght_id"
+# RetroArch's make arguments for its compilers: ccache wrappers with USE_CCACHE=1, else none.
+RA_CC=()
+if [ "${USE_CCACHE:-0}" = 1 ]; then
+  # Given to make as CC and CXX: PSL1GHT's rules put the toolchain first on PATH, so a
+  # wrapper on PATH would never run. Only RetroArch, one long single-file compile, uses it.
+  command -v ccache > /dev/null || die "USE_CCACHE=1 needs ccache"
+  wrap="$BUILD/ccache-bin"
+  mkdir -p "$wrap"
+  for tool in ppu-gcc ppu-g++; do
+    printf '#!/bin/sh\nexec ccache "%s" "$@"\n' "$PS3DEV/ppu/bin/$tool" > "$wrap/$tool"
+    chmod +x "$wrap/$tool"
+  done
+  RA_CC=("CC=$wrap/ppu-gcc" "CXX=$wrap/ppu-g++")
+  # RetroArch puts __DATE__ in its menu: without this, ccache never caches those files.
+  export CCACHE_SLOPPINESS="${CCACHE_SLOPPINESS:-time_macros}"
+  export CCACHE_BASEDIR="${CCACHE_BASEDIR:-$ROOT}"
+  say "compiling through ccache ($(ccache --version | head -n 1))"
+fi
 if command -v gmake > /dev/null; then MAKE="gmake"; else MAKE="make"; fi
 case "$($MAKE --version 2>/dev/null)" in
   "GNU Make "[4-9]*) ;;
   *) die "GNU Make 4 or newer is needed (gmake or make)" ;;
 esac
 JOBS="${JOBS:-$(sysctl -n hw.ncpu 2>/dev/null || nproc)}"
-# With GCC 13, griffin.o's TOC is 328 bytes over the 64 KiB one object may have;
-# -mno-sum-in-toc brings it to 91%.
-MACHDEP="MACHDEP=-D__PSL1GHT__ -D__PS3__ -mcpu=cell -mno-sum-in-toc"
+# griffin.o holds all of RetroArch, and one object's TOC may not pass 64 KiB.
+# ps3toolchain's GCC adds -fdata-sections to every compile, so each variable and
+# string takes its own TOC entry; -fno-data-sections -fno-merge-constants let them
+# share (patch 0018 keeps sinc_resampler.c's pragma from undoing the second).
+# Together with -mno-sum-in-toc that takes griffin.o from 96% of the TOC to about
+# a quarter. See docs/internal/toc-limit.md.
+MACHDEP="MACHDEP=-D__PSL1GHT__ -D__PS3__ -mcpu=cell -mno-sum-in-toc -fno-data-sections -fno-merge-constants"
 # The release's identity (versions.env): the frontend's install and user folders through
 # CFLAGS, which RetroArch's makefiles only add to, and the launcher's IDs through make.
 # Network commands (UDP 55355) for testing on a PS3; off until network_cmd_enable is set.
 RA_FEATURES="-DHAVE_COMMAND -DHAVE_NETWORK_CMD"
-RA_IDENTITY="$NAME $TITLE_ID $CONTENT_ID $USER_DIR $RA_FEATURES"
+# The Core Downloader's list: this version's release (patch 0012). GitHub renames an
+# asset whose name starts with a dot, so the list is "index-extended", not ".index-extended".
+UPDATER_URL="$RELEASE_DOWNLOADS/v$VERSION/"
+UPDATER_INDEX=index-extended
+RA_IDENTITY="$NAME $TITLE_ID $CONTENT_ID $USER_DIR $RA_FEATURES $UPDATER_URL $UPDATER_INDEX"
 RA_CFLAGS="-DEMULATOR_CONTENT_DIR=\\\"$TITLE_ID\\\" -DPS3_USER_DIR_NAME=\\\"$USER_DIR\\\" $RA_FEATURES"
+RA_CFLAGS="$RA_CFLAGS -DPS3_BUILDBOT_URL=\\\"$UPDATER_URL\\\" -DPS3_BUILDBOT_INDEX=\\\"$UPDATER_INDEX\\\""
 RA_IDS=("APPID=$TITLE_ID" "CONTENTID=$CONTENT_ID" "TITLE=$NAME")
 # PARAM.SFO's APP_VER (XX.YY) from VERSION: 0.1.0 is 00.10, 1.2.3 is 01.23.
 IFS=. read -r v_major v_minor v_patch v_rest <<< "$VERSION"
@@ -230,14 +275,19 @@ prepare "$RETROARCH_REPO" "$RETROARCH_COMMIT" "$RA" "$ROOT/patches/retroarch" "$
 prepare "$CORE_INFO_REPO" "$CORE_INFO_COMMIT" "$INFO_SRC" "$ROOT/patches/core-info" > "$LOGS/core-info-fetch.log" 2>&1 < /dev/null ||
   { show_tail "$LOGS/core-info-fetch.log"; die "could not fetch libretro-core-info"; }
 
+fetch_assets > "$LOGS/assets-fetch.log" 2>&1 < /dev/null ||
+  { show_tail "$LOGS/assets-fetch.log"; die "could not fetch retroarch-assets"; }
+
 say "salamander (EBOOT.BIN): building"
-( cd "$RA" && CFLAGS="$RA_CFLAGS" $MAKE -f Makefile.psl1ght.salamander -j"$JOBS" "${RA_IDS[@]}" ) > "$LOGS/salamander.log" 2>&1 < /dev/null &&
+( cd "$RA" && CFLAGS="$RA_CFLAGS" $MAKE -f Makefile.psl1ght.salamander -j"$JOBS" "${RA_IDS[@]}" ${RA_CC[@]+"${RA_CC[@]}"} ) > "$LOGS/salamander.log" 2>&1 < /dev/null &&
   [ -f "$RA/pkg/psl1ght/pkg/USRDIR/EBOOT.BIN" ] ||
   { show_tail "$LOGS/salamander.log"; die "the salamander build failed"; }
 
 # A fresh stage: RetroArch's committed PKG template and the launcher (salamander).
+# The other arguments are the cores the package will hold (none for the portable one).
 new_stage() {
-  local stage="$1"
+  local stage="$1" core info
+  shift
   rm -rf "$stage" "$BUILD/template" && mkdir -p "$BUILD/template"
   git -C "$RA" archive HEAD pkg/psl1ght/pkg | tar -x -C "$BUILD/template" || die "could not copy the PKG template"
   mv "$BUILD/template/pkg/psl1ght/pkg" "$stage"
@@ -245,8 +295,27 @@ new_stage() {
   cp "$RA/pkg/psl1ght/pkg/USRDIR/EBOOT.BIN" "$stage/USRDIR/EBOOT.BIN"
   # Per-core overrides RetroArch copies to a user's config folder on first use.
   cp -R "$ROOT/defaults" "$stage/USRDIR/defaults"
+  # Empty system playlists, seeded for each ROMS folder found on a drive (patch 0013).
+  python3 -I "$ROOT/scripts/playlists.py" "$INFO_SRC" "$ROOT/cores.txt" "$TITLE_ID" \
+    "$stage/USRDIR/defaults/playlists" "$@" >&2 || die "could not write the system playlists"
+  # The portable package: every core's info file, so cores the Core Downloader
+  # installs have names. The full package gets its cores' own below.
+  if [ $# -eq 0 ]; then
+    for core in $(grep -v '^#' "$ROOT/cores.txt" | awk '{print $3}' | sort -u); do
+      info="$INFO_SRC/${core}_libretro.info"
+      if [ -f "$info" ]; then cp "$info" "$stage/USRDIR/info/"; fi
+    done
+  fi
   # RetroRSX's own XMB icon and background (scripts/art/make-art.py draws them).
   cp "$ROOT/assets/ICON0.PNG" "$ROOT/assets/PIC1.PNG" "$stage/"
+  # The menu's icons and font (XMB, the PS3's default menu since patch 0010).
+  python3 -I "$ROOT/scripts/xmb-assets.py" "$ASSETS_SRC" "$INFO_SRC" "$ROOT/cores.txt" "$stage/USRDIR/assets" >&2 ||
+    die "could not copy the XMB assets"
+  # RetroRSX's own wallpaper, to pick in the menu; not the default, as any menu image
+  # halves the menu's frame rate on a PS3.
+  mkdir -p "$stage/USRDIR/assets/wallpapers" &&
+    cp "$ROOT/assets/menu-wallpaper.png" "$stage/USRDIR/assets/wallpapers/retrorsx.png" ||
+    die "could not copy the wallpaper"
   # The XMB's title and ID: RetroArch's PARAM.SFO with only those two changed.
   sfo --toxml "$stage/PARAM.SFO" "$BUILD/template/param.xml" > /dev/null &&
     sed -i.bak "s|\(name=\"APP_VER\" type=\"string\">\)[^<]*<|\1$APP_VER<|" "$BUILD/template/param.xml" &&
@@ -292,7 +361,7 @@ if [ -n "$systems" ]; then
 
   # The PKG with the cores, and each core as a zip laid out like USRDIR.
   stage="$BUILD/stage"
-  new_stage "$stage"
+  new_stage "$stage" $ship
   rm -rf "$DIST/cores" && mkdir -p "$DIST/cores"
   for core in $ship; do
     if [ -n "${PREBUILT:-}" ]; then
@@ -318,6 +387,11 @@ if [ -n "$systems" ]; then
       die "zipping $core failed"
   done
   pack "$stage" "$PKG_BASE-$label.pkg"
+  # The Core Downloader's files: each core's SELF alone in a zip, and the list of them
+  # with each SELF's CRC (what the updater compares with an installed core).
+  rm -rf "$DIST/updater" && mkdir -p "$DIST/updater"
+  python3 -I "$ROOT/scripts/updater-files.py" "$stage/USRDIR/cores" "$DIST/updater" $ship ||
+    die "could not write the Core Downloader files"
   say "results: $results"
 fi
 
@@ -327,7 +401,7 @@ if [ $portable -eq 1 ]; then
   prepare "$RETROARCH_REPO" "$RETROARCH_COMMIT" "$RA_DUMMY" "$ROOT/patches/retroarch" "$RA_IDENTITY" > "$LOGS/retroarch-dummy-fetch.log" 2>&1 < /dev/null ||
     { show_tail "$LOGS/retroarch-dummy-fetch.log"; die "could not fetch or patch RetroArch"; }
   say "RetroArch with no core: building"
-  ( cd "$RA_DUMMY" && CFLAGS="$RA_CFLAGS" $MAKE -f Makefile.psl1ght -j"$JOBS" HAVE_STATIC_DUMMY=1 "$MACHDEP" "${RA_IDS[@]}" ) > "$LOGS/retroarch-dummy.log" 2>&1 < /dev/null &&
+  ( cd "$RA_DUMMY" && CFLAGS="$RA_CFLAGS" $MAKE -f Makefile.psl1ght -j"$JOBS" HAVE_STATIC_DUMMY=1 "$MACHDEP" "${RA_IDS[@]}" ${RA_CC[@]+"${RA_CC[@]}"} ) > "$LOGS/retroarch-dummy.log" 2>&1 < /dev/null &&
     [ -f "$RA_DUMMY/retroarch_psl1ght.self" ] ||
     { show_tail "$LOGS/retroarch-dummy.log"; die "the build of RetroArch with no core failed"; }
   # Salamander starts the first executable in USRDIR/cores; this one opens the menu.

@@ -1,0 +1,89 @@
+--- a/Makefile.psl1ght
++++ b/Makefile.psl1ght
+@@ -30,6 +30,19 @@
+ INCLUDE += -I. -Ideps -Ideps/rcheevos/include -Ilibretro-common/include $(LIBPSL1GHT_INC) -Iinclude -Idefines -I$(PORTLIBS)/include
+ LIBDIRS += -L. -L$(PORTLIBS)/lib
+ 
++# HTTPS through RetroArch's own TLS client. Its sources are objects of
++# their own: griffin.o's TOC has no room for them.
++HAVE_RETROSSL ?= 1
++ifeq ($(HAVE_RETROSSL),1)
++   DEFINES += -DHAVE_SSL -DHAVE_RETROSSL -DHAVE_CRYPTO -DRARCH_TLS_OBJECTS
++   TLS_OBJ := libretro-common/crypto/crypto.o \
++              libretro-common/crypto/kdf.o \
++              libretro-common/crypto/pk.o \
++              libretro-common/crypto/x509.o \
++              libretro-common/net/net_socket_ssl_retro.o \
++              network/tls_log.o
++endif
++
+ ifeq ($(HAVE_STATIC_DUMMY),1)
+    DEFINES += -DHAVE_STATIC_DUMMY
+    LIBS :=
+@@ -76,7 +89,7 @@
+ # building it separately as well would define every symbol twice.
+ OBJ = $(SHADER_OBJS) $(LIBCO_OBJ) \
+       frontend/drivers/platform_ps3_userinfo.o \
+-      frontend/drivers/platform_ps3_locks.o griffin/griffin.o
++      frontend/drivers/platform_ps3_locks.o $(TLS_OBJ) griffin/griffin.o
+ 
+ ifeq ($(HAVE_LOGGER), 1)
+ CFLAGS		+= -DHAVE_LOGGER
+--- a/griffin/griffin.c
++++ b/griffin/griffin.c
+@@ -300,7 +300,9 @@
+ /*============================================================
+ CRYPTO
+ ============================================================ */
+-#ifdef HAVE_CRYPTO
++/* RARCH_TLS_OBJECTS: built as objects of their own (Makefile.psl1ght),
++ * whose TOC griffin.o could not hold */
++#if defined(HAVE_CRYPTO) && !defined(RARCH_TLS_OBJECTS)
+ #include "../libretro-common/crypto/crypto.c"
+ #include "../libretro-common/crypto/kdf.c"
+ #include "../libretro-common/crypto/pk.c"
+@@ -2184,7 +2186,7 @@
+ /*============================================================
+ SSL
+ ============================================================ */
+-#if defined(HAVE_SSL)
++#if defined(HAVE_SSL) && !defined(RARCH_TLS_OBJECTS)
+ #if defined(HAVE_RETROSSL)
+ #include "../libretro-common/net/net_socket_ssl_retro.c"
+ #include "../network/tls_log.c"
+--- a/libretro-common/crypto/kdf.c
++++ b/libretro-common/crypto/kdf.c
+@@ -442,6 +442,9 @@
+ #include <switch.h>
+ #elif defined(PSP) || defined(WIIU) || defined(PS2) || defined(GEKKO) || defined(__PS3__) || defined(__PSL1GHT__)
+ #include <features/features_cpu.h>
++#if defined(__PSL1GHT__)
++#include <lv2/system.h>
++#endif
+ #else
+ #include <fcntl.h>
+ #include <unistd.h>
+@@ -542,6 +545,23 @@
+    randomGet(buf, len);
+    return 0;
+ #elif defined(PSP) || defined(WIIU) || defined(PS2) || defined(GEKKO) || defined(__PS3__) || defined(__PSL1GHT__) || defined(_XBOX)
++#if defined(__PSL1GHT__)
++   {
++      /* The lv2 kernel's generator; the fallback below if it fails */
++      uint8_t *p = buf;
++      size_t left = len;
++      while (left)
++      {
++         size_t chunk = (left > 4096) ? 4096 : left;
++         if (sysGetRandomNumber(p, chunk) != 0)
++            break;
++         p    += chunk;
++         left -= chunk;
++      }
++      if (!left)
++         return 0;
++   }
++#endif
+    /* No kernel RNG on these; stir the clock, a call counter and two
+     * stack/heap addresses through HKDF. Weak, and the only thing
+     * available. The keychain does not rest on it: its nonces only

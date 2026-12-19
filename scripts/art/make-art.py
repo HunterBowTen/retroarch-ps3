@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Draws RetroRSX's XMB art: assets/ICON0.PNG (320x176) and assets/PIC1.PNG (1920x1080).
+"""Draws RetroRSX's art: the XMB icon and background (assets/ICON0.PNG, assets/PIC1.PNG) and the
+menu wallpaper (assets/menu-wallpaper.png).
 
 Pixel art drawn in code, with no libraries: run it again after changing the design.
     python3 scripts/art/make-art.py [output-dir]
@@ -196,14 +197,15 @@ def icon0(path):
 
 # --- PIC1: a synthwave grid, a striped sun and the logo -------------------------------------------------
 
-def pic1(path):
+def pic1(path, logo=True, vx=1380, sun_r=230, horizon=700, grid_alpha=1.0, dim=0):
+    """The XMB background. The menu wallpaper is the same scene with no logo, a smaller sun,
+    a fainter grid and a darker overall tone (dim, 0-255), so menu text stays readable."""
     w, h = 1920, 1080
-    horizon = 700
     img = bytearray(w * h * 4)
     sky_top, sky_mid, sky_low = hexc("07051a"), hexc("1d0f4a"), hexc("5a1e6e")
     floor_far, floor_near = hexc("1a0b3d"), hexc("06040f")
     grid = hexc("b04dff")
-    vx = 1380  # The vanishing point, under the logo.
+    # vx: the vanishing point, under the logo.
 
     for y in range(h):
         if y < horizon:
@@ -229,7 +231,6 @@ def pic1(path):
                     blend(img, w, x + dx, y + dy, (255, 255, 255, b))
 
     # The sun, in 6 px blocks, with stripes widening towards the horizon.
-    sun_r = 230
     sun_cy = horizon - 20
     sun_top, sun_bottom = hexc("ffd25c"), hexc("ff3d7f")
     block = 6
@@ -264,7 +265,7 @@ def pic1(path):
             break
         if int(6 * (1.32 ** i)) - int(6 * (1.32 ** (i - 1))) < 8:
             continue
-        a = min(255, 60 + i * 12)
+        a = int(min(255, 60 + i * 12) * grid_alpha)
         for t in (0, 1, 2):
             if y + t < h:
                 for x in range(w):
@@ -274,19 +275,25 @@ def pic1(path):
         for y in range(horizon, h):
             t = (y - horizon) / (h - horizon)
             x = int(vx + (x_bottom - vx) * t)
-            a = int(10 + 210 * t)
+            a = int((10 + 210 * t) * grid_alpha)
             for dx in (0, 1, 2):
                 if 0 <= x + dx < w:
                     blend(img, w, x + dx, y, grid[:3] + (a,))
 
     # The logo, centred on the sun.
-    cells, cw, ch = logo_cells()
-    art = outlined(cells)
-    size = 12
-    aw = (cw + 3) * size
-    ox = vx - aw // 2 + size
-    oy = 95
-    blit_cells(img, w, h, art, ox, oy, size)
+    if logo:
+        cells, cw, ch = logo_cells()
+        art = outlined(cells)
+        size = 12
+        aw = (cw + 3) * size
+        ox = vx - aw // 2 + size
+        oy = 95
+        blit_cells(img, w, h, art, ox, oy, size)
+
+    if dim:
+        for y in range(h):
+            for x in range(w):
+                blend(img, w, x, y, (4, 2, 12, dim))
 
     # Scanlines over everything.
     for y in range(0, h, 4):
@@ -304,4 +311,7 @@ if __name__ == "__main__":
     os.makedirs(out, exist_ok=True)
     icon0(os.path.join(out, "ICON0.PNG"))
     pic1(os.path.join(out, "PIC1.PNG"))
-    print("wrote", os.path.join(out, "ICON0.PNG"), "and", os.path.join(out, "PIC1.PNG"))
+    # The menu's wallpaper (RetroArch's XMB menu): the XMB scene without the logo, quieter.
+    pic1(os.path.join(out, "menu-wallpaper.png"), logo=False, vx=1560, sun_r=150, horizon=760,
+         grid_alpha=0.45, dim=70)
+    print("wrote ICON0.PNG, PIC1.PNG and menu-wallpaper.png in", os.path.abspath(out))

@@ -1,0 +1,39 @@
+--- a/Makefile.psl1ght
++++ b/Makefile.psl1ght
+@@ -119,6 +119,8 @@
+ 		-DHAVE_GRIFFIN=1 \
+ 		-DHAVE_NETWORKING=1 \
+ 		-DHAVE_CHEEVOS \
++		-DHAVE_ONLINE_UPDATER \
++		-DHAVE_UPDATE_CORES \
+ 		-DHAVE_SOCKET_LEGACY=1 \
+ 		-DPC_DEVELOPMENT_IP_ADDRESS=\"$(PC_DEVELOPMENT_IP_ADDRESS)\" \
+ 		-DPC_DEVELOPMENT_UDP_PORT=$(PC_DEVELOPMENT_UDP_PORT) \
+--- a/config.def.h
++++ b/config.def.h
+@@ -2389,6 +2389,10 @@
+ #define DEFAULT_BUILDBOT_SERVER_URL "http://buildbot.libretro.com/nightly/nintendo/switch2/libounce/latest/"
+ #elif defined(HAVE_LIBNX)
+ #define DEFAULT_BUILDBOT_SERVER_URL "http://buildbot.libretro.com/nightly/nintendo/switch/libnx/latest/"
++#elif defined(__PS3__) && defined(PS3_BUILDBOT_URL)
++/* A build's own cores: each is a whole RetroArch, so only cores from
++ * the same release fit */
++#define DEFAULT_BUILDBOT_SERVER_URL PS3_BUILDBOT_URL
+ #elif defined(_3DS)
+ #define DEFAULT_BUILDBOT_SERVER_URL envIsHomebrew() ? "http://buildbot.libretro.com/nightly/nintendo/3ds/latest/3dsx/" : "http://buildbot.libretro.com/nightly/nintendo/3ds/latest/cia/"
+ #else
+--- a/tasks/task_core_updater.c
++++ b/tasks/task_core_updater.c
+@@ -708,7 +708,12 @@
+             fill_pathname_join_special(
+                   buildbot_url,
+                   net_buildbot_url,
++#if defined(__PS3__) && defined(PS3_BUILDBOT_INDEX)
++                  /* GitHub release assets cannot start with a dot */
++                  PS3_BUILDBOT_INDEX,
++#else
+                   ".index-extended",
++#endif
+                   sizeof(buildbot_url));
+ 
+             /* URL-encode in place using a stack buffer
