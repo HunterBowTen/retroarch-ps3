@@ -1,0 +1,12 @@
+# RetroRSX: notes for agents
+
+RetroRSX is a PS3 release of RetroArch: this repository holds the patches, the build scripts, the default
+settings and the docs; RetroArch itself is pinned in `versions.env`.
+
+- Build: `scripts/build.sh` (see `docs/building.md`). Check docs and packages with `scripts/check-docs.py`
+  and `scripts/ci/check-packages.py`.
+- **Testing on the PS3 or in RPCS3: read [docs/internal/ps3-testing.md](docs/internal/ps3-testing.md) first.**
+  The test PS3 runs a DEX (debug) kernel with webMAN MOD; an agent can start and quit RetroRSX, press buttons,
+  move files, read logs, measure FPS and drive the menu over the network with `scripts/ps3-test/ps3.py`.
+- The current state and open work: the newest `docs/internal/handover-*.md`.
+- The owner commits, pushes and publishes releases. Leave changes uncommitted and list the files you touched.

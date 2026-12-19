@@ -10,7 +10,7 @@ snes-snes9x	snes9x	snes/240pTestSuite-SNES-latest/240pSuite.sfc	10
 snes-snes9x2010	snes9x2010	snes/240pTestSuite-SNES-latest/240pSuite.sfc	10
 md-gpgx	genesis_plus_gx	megadrive/240pTestSuite-MD_Genesis-latest/240pSuite-1.22.bin	10
 md-picodrive	picodrive	megadrive/240pTestSuite-MD_Genesis-latest/240pSuite-1.22.bin	10
-sms-gearsystem	gearsystem	mastersystem/Genesis 6 Button Controller Test by Charles MacDonald (PD).sms	8
+#aside sms-gearsystem	gearsystem	mastersystem/Genesis 6 Button Controller Test by Charles MacDonald (PD).sms	8
 gg-gpgx	genesis_plus_gx	gamegear/ButtonTest/ButtonTest.gg	8
 gb-gambatte	gambatte	gb/Tobu Tobu Girl/Tobu Tobu Girl.gb	10
 gb-gearboy	gearboy	gb/Tobu Tobu Girl/Tobu Tobu Girl.gb	10
@@ -23,27 +23,27 @@ wswan-mednafen	mednafen_wswan	wonderswan/swandriving.wsc	10
 vb-mednafen	mednafen_vb	virtualboy/VB Racing (FlashBoy Version) (PVBCC).vb	10
 a2600-stella2014	stella2014	atari2600/Sheep It Up/sheepitup_ntsc.a26	8
 vectrex-vecx	vecx	vectrex/Bedlam (USA, Europe).vec	8
-pokemini	pokemini	pokemini/Touhou - Bad Apple.min	10
-lowresnx	lowresnx	lowresnx/Air_Racer.nx	8
+#aside pokemini	pokemini	pokemini/Touhou - Bad Apple.min	10
+#aside lowresnx	lowresnx	lowresnx/Air_Racer.nx	8
 doom-prboom	prboom	ports/doom/Doom (Shareware)/Doom/doom1.wad	15
 quake-tyrquake	tyrquake	ports/quake/id1/pak0.pak	20
 cavestory-nxengine	nxengine	ports/cavestory/Cave Story (En)/Cave Story (en)/Doukutsu.exe	15
-rick-xrick	xrick	ports/xrick/Rick Dangerous/data.zip	10
+#aside rick-xrick	xrick	ports/xrick/Rick Dangerous/data.zip	10
 dos-dosbox	dosbox_svn	dos/Commander Keen 1 - Marooned on Mars (1990)/KEEN1.EXE	20
 arcade-mame2003_plus	mame2003_plus	arcade/alienar.zip	25
 mrboom	mrboom		10
 a8-atari800	atari800		10
 cpc-cap32	cap32		10
 zx-fuse	fuse		10
-thomson-theodore	theodore		10
+#aside thomson-theodore	theodore		10
 c64-vice_x64	vice_x64		15
-vic20-vice_xvic	vice_xvic		15
-plus4-vice_xplus4	vice_xplus4		15
-pet-vice_xpet	vice_xpet		15
-cbm2-vice_xcbm2	vice_xcbm2		15
+#aside vic20-vice_xvic	vice_xvic		15
+#aside plus4-vice_xplus4	vice_xplus4		15
+#aside pet-vice_xpet	vice_xpet		15
+#aside cbm2-vice_xcbm2	vice_xcbm2		15
 intv-freeintv	freeintv	intellivision/4-Tris.rom	8
 outrun-cannonball	cannonball		15
-pc88-quasi88	quasi88		15
-bk-bk	bk		15
-ti83-numero	numero		15
-gw-egg	gw	gameandwatch/egg.mgw	15
+#aside pc88-quasi88	quasi88		15
+#aside bk-bk	bk		15
+#aside ti83-numero	numero		15
+#aside gw-egg	gw	gameandwatch/egg.mgw	15

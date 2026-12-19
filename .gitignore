@@ -6,3 +6,6 @@
 *.elf
 *.a
 *.o
+
+# Local agent notes (machine paths)
+/CLAUDE.md
