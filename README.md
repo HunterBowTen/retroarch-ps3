@@ -89,17 +89,6 @@ The full list with test status: [features](docs/features.md). How to turn each o
 | Computers | Amiga, Commodore 64, ZX Spectrum, Amstrad CPC, MSX, Atari 8-bit, DOS |
 | Game engines | Doom, Quake, Quake II, Wolfenstein 3D, Cave Story, OutRun, Mr.Boom |
 
-What we changed in the cores:
-
-- **PCSX-ReARMed** (PlayStation): two recompiler fixes for the PS3's 64-bit PowerPC, and settings that
-  hold 60 FPS in heavy 3D scenes.
-- **DOSBox-SVN:** a start-up fix, and a CPU speed the PS3 can keep (31 to 59.9 FPS in Commander Keen).
-- **vitaQuake 2:** no longer runs out of memory, and renders at 320×240 (17 to 59 FPS).
-- **Beetle VB and PUAE** (Amiga): threaded video (Virtual Boy from 30 to 50 FPS, its full speed).
-- **PrBoom:** no longer freezes the console when a level starts.
-- **blueMSX:** starts without a BIOS, using the free C-BIOS in the package.
-- Cores too slow for a PS3 are left out: Atari Jaguar, Uzebox, Commodore 128, cycle-exact C64.
-
 | Mr.Boom | NES · Spacegulls, CRT filter | PlayStation · 240p Test Suite | Quake II demo |
 | --- | --- | --- | --- |
 | ![Mr.Boom player selection](docs/screenshots/mrboom.png) | ![Spacegulls on the NES core with the CRT filter](docs/screenshots/nes-fceumm-crt.png) | ![PlayStation test patterns](docs/screenshots/psx-pcsx.png) | ![Quake II demo on PS3](docs/screenshots/quake2-vitaquake2.png) |
