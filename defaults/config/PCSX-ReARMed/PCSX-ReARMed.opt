@@ -1,0 +1,3 @@
+# RetroRSX default: skip drawing a frame when the game falls behind, so it keeps full
+# speed and its sound does not stutter (Tekken 3: 47 -> 60 FPS with three buffers)
+pcsx_rearmed_frameskip_type = "auto"

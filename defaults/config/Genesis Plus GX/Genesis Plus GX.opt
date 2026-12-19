@@ -1,0 +1,2 @@
+# RetroRSX default: hide the blank column at the left of Master System games
+genesis_plus_gx_left_border = "left border"
