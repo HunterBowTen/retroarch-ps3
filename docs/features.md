@@ -1,0 +1,66 @@
+# Features
+
+Everything RetroRSX can do, with where it was checked and where to read more.
+**PS3** means it ran on a real console (firmware 4.93, Cobra 8.5). **RPCS3** means
+it ran in the emulator only, so expect surprises on hardware.
+
+To set one up, see [configure the main features](configuring.md).
+
+## Playing
+
+| Feature | What you get | Checked on | More |
+| --- | --- | --- | --- |
+| 43 cores | Consoles, handhelds, arcade, computers and game engines | PS3: 35 of 45 system and core pairs | [Systems and cores](cores.md) |
+| PlayStation at full speed | PCSX-ReARMed with a working recompiler: Tekken 3 at 60 FPS | PS3 | [Choosing a core](playing-games.md#choosing-a-core) |
+| Save states | Save and load anywhere, with a small screenshot | PS3 (loading hangs in mGBA and Beetle VB: under investigation) | [Save and resume](playing-games.md#save-and-resume) |
+| Resume where you left off | 18 cores save on exit and load on start | PS3 for 4 cores, RPCS3 for the rest | [Resume](online.md#resume-where-you-left-off) |
+| Rewind | Hold a button to play backwards | RPCS3 | [Rewind](online.md#rewind) |
+| Run-Ahead | Less input lag on light cores | RPCS3 | [Run-Ahead](online.md#run-ahead) |
+| Cheats | libretro's cheat collection | RPCS3 | [Cheats](online.md#cheats) |
+| Button remaps | Per game or per core | Not recorded | [Controller shortcuts](playing-games.md#controller-shortcuts) |
+
+## Picture and menu
+
+| Feature | What you get | Checked on | More |
+| --- | --- | --- | --- |
+| XMB menu at 60 FPS | Dark purple theme; Cross confirms as on the PS3 | PS3 | [Playing games](playing-games.md) |
+| CRT filter | Scanlines or a CRT mask from the PS3's graphics chip | PS3 (speed), RPCS3 (picture) | [CRT filter](online.md#crt-filter) |
+| Bezels | Console artwork in the black bars, for 21 cores | RPCS3 | [Bezels](online.md#bezels) |
+| Menu languages | 36 languages, Ukrainian included, downloaded on first use | RPCS3 | [Menu language](online.md#menu-language) |
+| Menu sounds | Sounds for OK, Cancel and scrolling | RPCS3, not heard | [Menu sounds](online.md#menu-sounds) |
+| Wallpaper | RetroRSX's own menu background | PS3 (halves the menu's frame rate) | [Wallpaper](online.md#wallpaper) |
+
+## Library
+
+| Feature | What you get | Checked on | More |
+| --- | --- | --- | --- |
+| Systems in the menu | A list per `ROMS/<system>/` folder, with the system's icon | RPCS3 | [Systems in the menu](online.md#systems-in-the-menu) |
+| Box art | Covers and title screens, downloaded as you browse | RPCS3 | [Box art](online.md#box-art) |
+
+## Online
+
+All of these need the PS3 connected to the internet.
+
+| Feature | What you get | Checked on | More |
+| --- | --- | --- | --- |
+| Core Downloader | Add cores to the portable package from the menu | RPCS3 | [Core Downloader](online.md#core-downloader) |
+| BIOS Downloader | Lists and fetches the BIOS files your cores lack | PS3 | [BIOS files](bios.md#download-missing-files-from-the-menu) |
+| Netplay | Two or more players over the network, PS3 to PS3 | RPCS3 | [Netplay](online.md#play-together-netplay) |
+| RetroAchievements | Achievements for 8-bit and 16-bit games, over HTTPS | RPCS3 | [RetroAchievements](online.md#retroachievements) |
+| Cloud Sync | Saves and states on your own WebDAV server | RPCS3 (upload only) | [Cloud Sync](online.md#cloud-sync) |
+
+## Other
+
+| Feature | What you get | Checked on | More |
+| --- | --- | --- | --- |
+| Installs beside RetroArch | Its own title ID (`RRSX00001`), settings and saves | PS3 | [Updating](updating.md) |
+| Back to multiMAN | Quit a game started from multiMAN's Retro column and return there | RPCS3 (experimental) | [multiMAN](usb-drives.md#launching-from-multiman) |
+
+## Not supported
+
+- **RetroArch shaders and video or audio filters.** The PS3 driver has no shader
+  interface, and filters are loadable modules the PS3 build can't use. The
+  [CRT filter](online.md#crt-filter) is RetroRSX's own replacement.
+- **NTFS and exFAT drives.** Use [FAT32](usb-drives.md#drive-format).
+- **Cores too slow for a PS3**: see [not included](cores.md#not-included).
+- **HEN** is untested.

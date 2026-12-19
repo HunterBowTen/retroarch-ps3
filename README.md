@@ -9,8 +9,9 @@ It is a fork of [RetroArch](https://github.com/libretro/RetroArch), based on its
 commit [`677d663`](https://github.com/libretro/RetroArch/commit/677d663b1c7cf982018f75ad91edba1102614a90)
 of 16 December 2026, with our [PS3 patches](docs/patches.md) on top.
 
-**[Download RetroRSX 0.1.0][pkg]** · [Release notes][app_latest] · [Supported systems](docs/cores.md) ·
-[Game controls](docs/playing-games.md) · [Troubleshooting](docs/troubleshooting.md)
+**[Download RetroRSX 0.1.0][pkg]** · [Release notes][app_latest] · [Features](docs/features.md) ·
+[Install guide](docs/installing.md) · [Configure](docs/configuring.md) · [Supported systems](docs/cores.md) ·
+[Troubleshooting](docs/troubleshooting.md)
 
 ![The RetroRSX menu with its optional wallpaper](docs/screenshots/menu.png)
 
@@ -50,7 +51,7 @@ settings and saves. The package includes a game, Mr.Boom, so you can play before
 - **Core Downloader.** Install the 7 MB portable package and add only the cores you want, from the menu.
 - **BIOS Downloader.** The menu lists the [BIOS files](docs/bios.md#download-missing-files-from-the-menu)
   your cores are missing and fetches one or all of them.
-- **Your language.** The menu comes in dozens of languages, Ukrainian included.
+- **Your language.** The menu comes in 36 languages, Ukrainian included: pick one and RetroRSX downloads it.
 
 **Online and extras**
 
@@ -59,7 +60,7 @@ settings and saves. The package includes a game, Mr.Boom, so you can play before
 - **Run-Ahead** for less input lag on light cores, and optional **menu sounds**.
 - **Back to multiMAN** when you quit a game started from its Retro column (experimental).
 
-How to turn each one on: [online features and extras](docs/online.md).
+The full list with test status: [features](docs/features.md). How to turn each one on: [configure the main features](docs/configuring.md).
 
 ![A system's game list with box art and a title screen](docs/screenshots/library-box-art.png)
 
@@ -67,9 +68,9 @@ How to turn each one on: [online features and extras](docs/online.md).
 
 *CRT Filter: Off, Scanlines, CRT. Captured in RPCS3 at 720p.*
 
-| A bezel around an SNES game | The menu in Ukrainian |
+| A bezel and the CRT filter around an NES game | The menu in Ukrainian |
 | --- | --- |
-| ![An SNES game framed by Super Nintendo artwork](docs/screenshots/bezel-snes.png) | ![The RetroRSX main menu in Ukrainian](docs/screenshots/menu-ukrainian.png) |
+| ![Spacegulls framed by NES artwork, drawn with the CRT filter](docs/screenshots/bezel-nes-crt.png) | ![The RetroRSX main menu in Ukrainian](docs/screenshots/menu-ukrainian.png) |
 
 *Captured in RPCS3 at 720p.*
 
@@ -96,9 +97,9 @@ What we changed in the cores:
 - **blueMSX:** starts without a BIOS, using the free C-BIOS in the package.
 - Cores too slow for a PS3 are left out: Atari Jaguar, Uzebox, Commodore 128, cycle-exact C64.
 
-| Mr.Boom | SNES · 240p Test Suite | PlayStation · 240p Test Suite | Quake II demo |
+| Mr.Boom | NES · Spacegulls, CRT filter | PlayStation · 240p Test Suite | Quake II demo |
 | --- | --- | --- | --- |
-| ![Mr.Boom player selection](docs/screenshots/mrboom.png) | ![SNES test menu](docs/screenshots/snes-snes9x.png) | ![PlayStation test patterns](docs/screenshots/psx-pcsx.png) | ![Quake II demo on PS3](docs/screenshots/quake2-vitaquake2.png) |
+| ![Mr.Boom player selection](docs/screenshots/mrboom.png) | ![Spacegulls on the NES core with the CRT filter](docs/screenshots/nes-fceumm-crt.png) | ![PlayStation test patterns](docs/screenshots/psx-pcsx.png) | ![Quake II demo on PS3](docs/screenshots/quake2-vitaquake2.png) |
 
 *Captured on a PS3 with Cobra CFW.*
 
@@ -157,11 +158,29 @@ Replace `<user>` with the PS3 user's folder, for example `00000001`.
 
 ## Documentation
 
-- Playing: [games and controls](docs/playing-games.md) · [online features and extras](docs/online.md) ·
-  [USB drives and folders](docs/usb-drives.md) · [BIOS files](docs/bios.md) ·
-  [updates and backups](docs/updating.md) · [troubleshooting](docs/troubleshooting.md)
-- Building: [build RetroRSX](docs/building.md) · [patches and upstream work](docs/patches.md) ·
-  [PS3 test checklist](docs/ps3-test-checklist.md) · [releasing](docs/releasing.md)
+**User guides**
+
+| Guide | What's inside |
+| --- | --- |
+| [Features](docs/features.md) | Everything RetroRSX can do, and whether it was checked on a real PS3 |
+| [Install RetroRSX, cores, BIOS files and games](docs/installing.md) | The four steps to a working set-up, with the folder structure |
+| [Configure the main features](docs/configuring.md) | Short recipes: CRT filter, bezels, rewind, language, netplay and more |
+| [Playing games](docs/playing-games.md) | Starting a game, controller shortcuts, choosing a core, saving |
+| [Systems and cores](docs/cores.md) | Every core with its measured speed on a PS3 |
+| [USB drives and folders](docs/usb-drives.md) | Drive format, every folder name and file type, arcade romsets |
+| [BIOS and system files](docs/bios.md) | Downloading or copying BIOS files; the file list per core |
+| [Online features and extras](docs/online.md) | Each feature in detail: downloads, library, netplay, picture, saving |
+| [Updating, backing up and removing](docs/updating.md) | Keeping saves safe, adding a core by hand, uninstalling |
+| [Troubleshooting](docs/troubleshooting.md) | Install problems, games that won't start, slow games, missing saves |
+
+**For builders**
+
+| Guide | What's inside |
+| --- | --- |
+| [Build RetroRSX](docs/building.md) | Toolchain, build script, packages |
+| [Patches and upstream work](docs/patches.md) | Each patch on top of RetroArch and its upstream status |
+| [PS3 test checklist](docs/ps3-test-checklist.md) | What to check on a console before a release |
+| [Releasing](docs/releasing.md) | Version numbers and the release workflow |
 
 ## Credits
 
