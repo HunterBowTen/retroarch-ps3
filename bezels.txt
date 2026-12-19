@@ -1,0 +1,25 @@
+# The bezel each core shows once Display Overlay is on (scripts/bezels.py reads this).
+# Columns, tab-separated: the core's folder below defaults/config, then the bezel's name in
+# "16x9 Collections/NyNy77 1080 Bezel" of libretro/overlay-borders (<name>-nyny77.png, MIT).
+# The set has no Game Boy Advance bezel, so gpSP, mGBA and VBA Next have none.
+Beetle NeoPop	SNKNeoGeoPocketColor
+Beetle PCE Fast	NECPCEngine
+Beetle SuperGrafx	NECSuperGrafX
+Beetle VB	NintendoVirtualBoy
+Beetle WonderSwan	BandaiWonderSwanColor
+FCEUmm	NintendoEntertainmentSystem
+Gambatte	NintendoGameBoy
+Gearboy	NintendoGameBoy
+Genesis Plus GX	SegaGenesis
+Handy	AtariLynxBezel
+Nestopia	NintendoEntertainmentSystem
+PCSX-ReARMed	SonyPlaystation
+PicoDrive	SegaGenesis
+ProSystem	Atari7800
+PUAE	Amiga
+QuickNES	NintendoEntertainmentSystem
+Snes9x	NintendoSNES
+Snes9x 2010	NintendoSNES
+Stella 2014	Atari2600
+TGB Dual	NintendoGameBoy
+VecX	Vectrex
