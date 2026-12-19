@@ -60,12 +60,12 @@ owner (sound, controller, screens that can't be captured, logins), **open** not 
 | Check | Status |
 |---|---|
 | 0022: a screenshot is the right way up, right colours (R/B not swapped), right size, CRT visible | RPCS3 (with Write Color Buffers on): right way up, colours match the window, cropped to the viewport (960×720 at 4:3, 897×672 with integer scale), CRT and Scanlines visible. PS3 open |
-| 0022: screenshot with the menu open shows the menu | open |
-| Tekken 3: Off / Scanlines / CRT screenshots for the owner | open |
+| 0022: screenshot with the menu open shows the menu | PS3: yes, but cropped to the game's viewport (1440×1080 of the 1920×1080 menu): the menu's edges are cut. The FPS counter sits outside the viewport and is not in screenshots |
+| Tekken 3: Off / Scanlines / CRT screenshots for the owner | PS3 (1080p): `t3-final-{Off,Scanlines,CRT}.png` and `-zoom` crops in `~/.playwright-mcp/output/rrsx-verify-2026-12-19/`, one paused frame. FPS 59.9 / 59.7 / 59.7. Tekken 3 is 480i scaled 2.25×: Scanlines come out uneven on it, CRT looks even |
 | Genesis Plus GX and Snes9x, 240p Test Suite: Off / Scanlines / CRT at 720p | open (RPCS3 done 18 Dec) |
 | Same at 1080p; FPS within 0.5 of Off | open (720p FPS done on PS3) |
 | Integer scale with CRT: the beat every ~5 lines goes away | RPCS3: rows repeat every 3 px exactly, no beat; brightness 90% (Scanlines), 87% (CRT) of Off |
-| 0021: CRT Filter in the Quick Menu on every core (needs the full rebuild) | open (PS1 only seen) |
+| 0021: CRT Filter in the Quick Menu on every core (needs the full rebuild) | PS3: entry 4 of the PS1 Quick Menu, switches live; all cores rebuilt with it |
 | Decide: ship `video_gpu_screenshot = true` on the PS3 | open |
 | Per-core picture defaults (aspect, smoothing, palettes, colour correction): section 4 | open |
 
@@ -115,7 +115,7 @@ Scrolling right in the XMB shows many tabs and icons the owner finds confusing.
 | Check | Status |
 |---|---|
 | List every horizontal tab and its icon on a fresh install (screenshots) | RPCS3: Main, Settings, History, Favorites, Images, Netplay, Import Content, then one tab per list. The owner's PS3 has 35 lists, 19 empty |
-| Hide tabs a PS3 player doesn't need | done in 0023 and 0013: no Images tab, Import Content in the Main Menu, no list for an empty folder, empty seeded lists of empty folders removed. RPCS3 fresh install: `aspect_ratio_index = 22`, `content_show_images = false`, `content_show_add_entry = 1`; seeding cases (empty folder, folder with a file, empty list + empty folder, empty list + folder with a file) all as intended |
+| Hide tabs a PS3 player doesn't need (PS3: 35 lists → 22 at first start; the 6 empty left share a folder with games) | done in 0023 and 0013: no Images tab, Import Content in the Main Menu, no list for an empty folder, empty seeded lists of empty folders removed. RPCS3 fresh install: `aspect_ratio_index = 22`, `content_show_images = false`, `content_show_add_entry = 1`; seeding cases (empty folder, folder with a file, empty list + empty folder, empty list + folder with a file) all as intended |
 | Every system list has a proper icon (no blank or generic icons) | open |
 
 ### 3.4c BIOS Downloader (patch 0024)
@@ -125,12 +125,12 @@ empty `system/`, one file and Download All, all MD5s matching `bios-sources.txt`
 
 | Check | Status |
 |---|---|
-| PS3: Online Updater → Core System Files Downloader lists the missing files (fewer than 88: the package ships some) | open |
-| PS3: one file, then Download All; sizes and MD5s match `bios-sources.txt` | open |
-| The owner's own BIOS files (`psxonpsp660.bin` and others) stay untouched | open |
-| Nothing missing: what the list shows then | open |
+| PS3: Online Updater → Core System Files Downloader lists the missing files (fewer than 88: the package ships some) | PS3: Download All + 86 files |
+| PS3: one file, then Download All; sizes and MD5s match `bios-sources.txt` | PS3: `disksys.rom` alone, then all; 88 of 88 match |
+| The owner's own BIOS files (`psxonpsp660.bin` and others) stay untouched | PS3: 31 of 31 unchanged (MD5) |
+| Nothing missing: what the list shows then | PS3: "No Entries to Display" (a clearer message would help) |
 | A failed download (file gone, or network off): menu usable, existing file untouched, Download All goes on | open |
-| Leaving the list while Download All runs | open |
+| Leaving the list while Download All runs | PS3: menu stays usable, downloads finish in the background (about a minute) |
 
 ### 3.5 multiMAN (patch 0020)
 
@@ -197,6 +197,16 @@ owner sees the screenshots.
 - RetroArch screenshots of the viewport (0022) are black in RPCS3 unless **Write Color Buffers** is on
   (`config.yml`); it is on in the container now. `Max LLVM Compile Threads` was lowered to 1 there
   (`config.yml.before-threads` has the old file).
+
+## 4b. PS3 round (19 December, afternoon)
+
+- Installed with `scripts/ps3-test/deploy.py` (new): EBOOT, 43 cores, defaults, `bios-sources.txt`; backups in
+  `~/.playwright-mcp/output/rrsx-verify-2026-12-19/backup/`. The console is now at 192.168.8.153.
+- `PARAM.SFO` category `CB` instead of `HG` (`scripts/build.sh`), so RetroRSX sits beside PKG Manager instead of
+  among the games; the XMB shows the move after the console restarts.
+- Owner's settings changed (RetroRSX closed): `aspect_ratio_index = 22`, `video_gpu_screenshot = true`,
+  `content_show_images = false`, `content_show_add_entry = 1`; per-core files got the lines of section 4
+  (originals in `console-backup/config/`). Display Framerate turned on in the menu, as the owner asked.
 
 ## 5. Console state to restore at the end
 
