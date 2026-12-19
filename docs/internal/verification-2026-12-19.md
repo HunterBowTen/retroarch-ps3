@@ -60,6 +60,15 @@ that only real hardware shows. Rebuild everything with that `PS3DEV` (the cache 
 repeat the mGBA save → load once. Until it is fixed: turn resume off for every core whose load hangs; test save and load per resume core on
 the PS3 (each hang costs one webMAN exit). Beetle VB's shipped resume is already off.
 
+**Heap toolchain tried, 19 December, PS1 session: no change.** `EBOOT.BIN`, mGBA and Beetle VB built with
+`nightly-2026-10-11-heap` and no other change, uploaded over FTP and compared byte for byte. mGBA ran
+Celeste Classic at 59.7 to 60.0 FPS, `SAVE_STATE` completed (528472 bytes), `LOAD_STATE` hung with the
+same last log lines (`Saving state "RAM"`, mGBA's `Loading savedata`, `Loading RTC`). webMAN's exit
+recovered it (fifth time today). The console's previous three files are back and verified; the new
+state and the old slot-0 state are removed (copies in `console-backup/before-heap/`); audio is on again.
+Log: `retroarch-log-heap-hang.txt` in the output folder. So the heap fixes are ruled out, and the
+instrumented build is the next step.
+
 ### Core matrix (`ps3test.sh`, full package, 720p, CRT off, Display Framerate on)
 
 ECWolf 35.2, vitaQuake 2 59.6, blueMSX 60.0, PUAE 50.1 (was 41–45), PCSX-ReARMed 60.1, Nestopia 60.0,

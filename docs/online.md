@@ -222,7 +222,7 @@ and the menu paths below are RetroArch's usual ones.
 
 | Feature | Where | Notes |
 | --- | --- | --- |
-| [Menu language](#menu-language) | **Settings → User → Language** | 36 languages, Ukrainian included. Only English is in the package: RetroRSX downloads a language pack (0.4 MB) the first time you pick another one. |
+| [Menu language](#menu-language) | **Settings → User Interface → Language** | 36 languages, Ukrainian included. Only English is in the package: RetroRSX downloads a language pack (0.4 MB) the first time you pick another one. |
 | Rewind | **Settings → Frame Throttle → Rewind** | Costs speed and 20 MB of memory, so use it with 8-bit and 16-bit cores. It has no controller button by default: bind one under **Settings → Input → Hotkeys → Rewind**. |
 | Cloud Sync | **Settings → Saving → Cloud Sync** | Copies saves, save states and core settings to a WebDAV server you run, at start-up. In our test it uploaded 32 files in 6 seconds; downloading back was not tested. |
 | Run-Ahead | **Settings → Latency** | Less input lag. The core computes each frame twice, so only light cores keep full speed. |
@@ -230,7 +230,7 @@ and the menu paths below are RetroArch's usual ones.
 
 ## Menu language
 
-**Settings → User → Language** switches the menu to one of RetroArch's 36
+**Settings → User Interface → Language** switches the menu to one of RetroArch's 36
 translations, Ukrainian included. Only English is inside the package: the first time
 you pick another language, RetroRSX downloads its language pack (about 0.4 MB) from
 this version's release, then switches the menu. That needs the PS3 connected to the

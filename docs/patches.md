@@ -32,7 +32,7 @@ defaults can stay local.
 | [0022](../patches/retroarch/0022-rsx-read-viewport-screenshots.patch) | RSX driver: `read_viewport`, so screenshots can show the menu and the CRT filter (with **GPU Screenshot** on) | Upstream candidate |
 | [0023](../patches/retroarch/0023-ps3-picture-and-menu-defaults.patch) | Games in the core's own aspect ratio instead of 16:9; no Images tab; Import Content in the Main Menu | Local default |
 | [0024](../patches/retroarch/0024-ps3-bios-downloader.patch) | Core System Files Downloader lists the BIOS files of `bios-sources.txt` that `system/` lacks and fetches them from the RetroBIOS repository ([how](bios.md#download-missing-files-from-the-menu)); `scripts/bios-sources.py` writes the list | Local only |
-| [0025](../patches/retroarch/0025-ps3-language-packs.patch) | Menu languages as downloadable packs: only English is compiled in, and **Settings → User → Language** fetches `lang-<number>.pack` from the release ([how](online.md#menu-language)); `scripts/lang-packs.py` builds the packs | Local only |
+| [0025](../patches/retroarch/0025-ps3-language-packs.patch) | Menu languages as downloadable packs: only English is compiled in, and **Settings → User Interface → Language** fetches `lang-<number>.pack` from the release ([how](online.md#menu-language)); `scripts/lang-packs.py` builds the packs | Local only |
 
 ### Network and extras (18 December 2026)
 

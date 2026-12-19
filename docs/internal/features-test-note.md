@@ -19,8 +19,33 @@ All of it is off by default. Nothing here has run on a PS3.
 | Run-ahead, cloud sync, mixer, database | 4.49 MB | +0.41 MB |
 | The same plus menu languages | 6.67 MB | +2.59 MB |
 
-Every core SELF carries RetroArch, so languages add about 95 MB to the full package (43 cores) and
-2.2 MB to each running core's memory. If that is too much: a patch that keeps a few languages.
+Every core SELF carries RetroArch, so compiled-in languages would add about 95 MB to the full package
+(43 cores) and 2.2 MB to each running core's memory. The owner chose downloadable packs instead (below);
+the portable SELF with packs is 4.40 MB.
+
+## Language packs (patch 0025, 19 December)
+
+Only English is compiled in (`-DPS3_LANG_PACKS`). The build writes 36 packs, 6.9 MB together, to
+`dist/updater/lang-<RETRO_LANGUAGE number>.pack` (`scripts/lang-packs.py`; Ukrainian is `lang-26.pack`,
+0.36 MB); the release workflow uploads them next to the cores. **Settings → User Interface → Language**
+fetches the pack from `network_buildbot_url` into `USRDIR/lang/` and switches the menu when it arrives.
+
+RPCS3, FCEUmm build, packs served from the Mac (`core_updater_buildbot_cores_url` pointed at it):
+
+| Case | Result |
+| --- | --- |
+| Pick Ukrainian, no pack | downloaded, menu in Ukrainian after a few seconds |
+| Pick German, then Ukrainian again | German downloaded; Ukrainian switched with no download |
+| Server off, pick French | no file, menu stays English, no crash |
+| Pack with another `MSG_LAST` in place | ignored; picking the language downloads a fresh one over it |
+| Back to English | English |
+| Restart with `user_language = 26` and the pack | starts in Ukrainian |
+
+Not tested: a PS3; the real GitHub release URL (redirects, HTTPS); a pack cut off mid-download (the
+size check should reject it, and picking the language again replaces it). One test artefact: with
+`USRDIR/lang` owned by root in the container (not writable) RPCS3 reported an access violation when the
+download started; a writable folder is what a PS3 has. A package update leaves old packs in place: they
+load only if `MSG_LAST` still matches.
 
 ## RPCS3 results (720p, build of 19 December with all flags)
 
@@ -49,3 +74,22 @@ only the game the database knows, dropped `240p Test Suite.nes`, and cleared `sc
 4. Menu sounds: do they play, and does the menu keep 60 FPS.
 5. Cloud Sync against a real WebDAV server, both directions.
 6. Menu FPS in Ukrainian (longer strings, more glyphs).
+
+## On the PS3, 19 December (FCEUmm + Spacegulls, the language-pack build)
+
+Uploaded over FTP: the launcher, FCEUmm, the NES bezel, the menu sounds. Three runs, each closed with
+webMAN's exit without a freeze. Afterwards the previous launcher, FCEUmm, `retroarch.cfg` and
+`retroarch-salamander.cfg` were put back and compared; the bezel, sound and `lang/lang-26.pack` files
+stayed on the console (unused by the old build).
+
+| Feature | Result |
+| --- | --- |
+| Language pack | picked Ukrainian in the menu: `lang-26.pack` (355837 bytes) fetched from the Mac, log lines in Ukrainian afterwards, language kept after a restart |
+| Bezel on (`input_overlay_enable`) | 60.0 and 59.9 FPS. **Not seen**: RetroArch's screenshot holds the game picture only, so someone has to look at the TV |
+| Rewind on | 59.8 FPS playing; 4 s of `REWIND` over the network, no hang, 59.9 FPS after; 20 MB buffer |
+| Run-Ahead, 1 frame | 60.0 and 59.9 FPS |
+| Menu sounds on | menu driven, stable; not heard |
+
+The launcher starts the menu in the core named in `retroarch-salamander.cfg` (mGBA on this console), so
+a test of a new build must first `LOAD_CORE` a core from that build. Not tested on the PS3: heavier cores
+with rewind or run-ahead, Cloud Sync, the GitHub release URL for packs.
