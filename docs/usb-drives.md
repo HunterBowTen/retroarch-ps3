@@ -1,7 +1,8 @@
 # USB drives and folders
 
 [Drive format](#drive-format) · [Folder layout](#folder-layout) · [File selection](#which-file-to-open) ·
-[Consoles](#consoles-and-handhelds) · [Arcade](#arcade) · [Computers](#computers) · [Ports](#game-engines-ports)
+[Consoles](#consoles-and-handhelds) · [Arcade](#arcade) · [Computers](#computers) · [Ports](#game-engines-ports) ·
+[multiMAN](#launching-from-multiman)
 
 ## Drive format
 
@@ -53,6 +54,9 @@ To play, choose *Load Core* and the system’s core, then *Load Content* and the
 game under `/dev_usb000/ROMS/<folder>/`. A drive in another USB port may be
 `/dev_usb001` or higher.
 
+With these folder names, each system with a folder also gets its own list in the
+menu, with box art: see [systems in the menu](online.md#systems-in-the-menu).
+
 ### Which file to open
 
 - **Cartridges** — Open the game file itself, such as `.nes` or `.gba`. If a ZIP
@@ -92,11 +96,9 @@ a particular game has been tested. See the [PS3 results](cores.md) for coverage.
 | `gb/` | Game Boy / Game Boy Color | Gearboy, Gambatte | gb, gbc |
 | `gba/` | Game Boy Advance | mGBA, gpSP | gba |
 | `virtualboy/` | Virtual Boy | Beetle VB | vb |
-| `pokemini/` | Pokémon Mini | PokeMini | min |
-| `gameandwatch/` | Game & Watch | GW | mgw |
 | `megadrive/` | Mega Drive / Genesis | Genesis Plus GX, PicoDrive | md, bin, gen, smd |
-| `mastersystem/` | Master System | Genesis Plus GX, Gearsystem | sms |
-| `gamegear/` | Game Gear | Genesis Plus GX, Gearsystem | gg |
+| `mastersystem/` | Master System | Genesis Plus GX | sms |
+| `gamegear/` | Game Gear | Genesis Plus GX | gg |
 | `sega32x/` | 32X | PicoDrive | 32x |
 | `psx/` | PlayStation | PCSX-ReARMed | cue + bin, chd, pbp |
 | `pcengine/` | PC Engine / TurboGrafx-16 | Beetle PCE Fast | pce, cue + bin (CD) |
@@ -106,18 +108,15 @@ a particular game has been tested. See the [PS3 results](cores.md) for coverage.
 | `wonderswan/` | WonderSwan / Color | Beetle WonderSwan | ws, wsc |
 | `atari2600/` | Atari 2600 | Stella 2014 | a26, bin |
 | `atari7800/` | Atari 7800 | ProSystem | a78 |
-| `atarilynx/` | Atari Lynx | Handy, Beetle Lynx | lnx |
+| `atarilynx/` | Atari Lynx | Handy | lnx |
 | `intellivision/` | Intellivision | FreeIntv | int, rom, bin |
-| `odyssey2/` | Odyssey² / Videopac | O2EM | bin |
 | `vectrex/` | Vectrex | vecx | vec, bin |
-| `channelf/` | Fairchild Channel F | FreeChaF | chf, bin |
-| `lowresnx/` | LowRes NX | lowresnx | nx |
 
 ### Arcade
 
 A **romset** is the collection of files a specific emulator version expects.
 MAME and FinalBurn can require different files for the same game. Renaming a
-ZIP won’t convert it. For MAME 2003 start with a 0.78 set. Alien Arena in
+ZIP won’t convert it. For MAME 2003-Plus start with a 0.78 set. Alien Arena in
 these tests used **MAME 2003-Plus**.
 
 A **clone** is a variant, such as another region. A split set stores shared
@@ -137,23 +136,11 @@ three archives in one folder — the clone, its parent and `neogeo.zip`.
 | --- | --- | --- | --- |
 | `amiga/` | Amiga | PUAE | adf, hdf, lha |
 | `c64/` | Commodore 64 | VICE x64 | d64, t64, prg, crt |
-| `vic20/` | Commodore VIC-20 | VICE xvic | prg, d64, crt |
-| `plus4/` | Commodore Plus/4 | VICE xplus4 | prg, d64, tap |
-| `pet/` | Commodore PET | VICE xpet | prg, d64 |
-| `cbm2/` | Commodore CBM-II | VICE xcbm2 | prg, d64 |
 | `zxspectrum/` | ZX Spectrum | Fuse | tzx, tap, z80 |
-| `zx81/` | ZX81 | 81 | p, tzx |
-| `amstradcpc/` | Amstrad CPC | Caprice32, CrocoDS | dsk, cdt (Caprice32 only) |
-| `msx/` | MSX / MSX2 | blueMSX, fMSX | rom, dsk |
+| `amstradcpc/` | Amstrad CPC | Caprice32 | dsk, cdt |
+| `msx/` | MSX / MSX2 | blueMSX | rom, dsk |
 | `atari800/` | Atari 8-bit | Atari800 | atr, xex, car |
 | `dos/` | DOS | DOSBox-SVN | one folder per game; load its .exe |
-| `thomson/` | Thomson TO8 / MO5 | theodore | fd, k7, m7 |
-| `pc88/` | NEC PC-88 | QUASI88 | d88 |
-| `pc98/` | NEC PC-98 | Neko Project II Kai | hdi, fdi, d98 |
-| `x1/` | Sharp X1 | x1 | dx1, 2d, d88 |
-| `bk/` | Elektronika BK | bk | bin |
-| `palm/` | Palm OS | Mu | prc, pdb |
-| `ti83/` | TI-83 | Numero | 8xp |
 
 ### Game engines (ports)
 
@@ -164,10 +151,54 @@ three archives in one folder — the clone, its parent and `neogeo.zip`.
 | `ports/quake2/` | Quake II | vitaQuake 2 | baseq2/pak0.pak; load the pak |
 | `ports/wolf3d/` | Wolfenstein 3D | ECWolf | one folder per game with ecwolf.pk3; load a .wl1 or .wl6 |
 | `ports/cavestory/` | Cave Story | NXEngine | the game folder; load Doukutsu.exe |
-| `ports/xrick/` | Rick Dangerous | XRick | data.zip |
 | `ports/cannonball/` | OutRun | Cannonball | [CannonBall.game and extracted Revision B files](#bios-and-game-data) |
 
 [Supported systems and cores](cores.md) gives each core’s test result.
+
+## Launching from multiMAN
+
+multiMAN’s Retro column can start RetroRSX cores directly. multiMAN’s defaults
+point at another RetroArch build, so change the core lines in
+`/dev_hdd0/game/BLES80608/USRDIR/options.ini` (back the file up first):
+
+```ini
+snes_self=/dev_hdd0/game/RRSX00001/USRDIR/cores/snes9x_libretro_psl1ght.SELF
+genp_self=/dev_hdd0/game/RRSX00001/USRDIR/cores/genesis_plus_gx_libretro_psl1ght.SELF
+fceu_self=/dev_hdd0/game/RRSX00001/USRDIR/cores/fceumm_libretro_psl1ght.SELF
+vba_self=/dev_hdd0/game/RRSX00001/USRDIR/cores/mgba_libretro_psl1ght.SELF
+fba_self=/dev_hdd0/game/RRSX00001/USRDIR/cores/fbalpha2012_libretro_psl1ght.SELF
+pce_self=/dev_hdd0/game/RRSX00001/USRDIR/cores/mednafen_pce_fast_libretro_psl1ght.SELF
+wsw_self=/dev_hdd0/game/RRSX00001/USRDIR/cores/mednafen_wswan_libretro_psl1ght.SELF
+prb_self=/dev_hdd0/game/RRSX00001/USRDIR/cores/prboom_libretro_psl1ght.SELF
+```
+
+The full package has all eight cores. The portable package has none of them
+until you add them with the Core Downloader. Each line needs its core installed.
+`vba_self` uses mGBA because RetroRSX has no VBA Next. gpSP
+(`gpsp_libretro_psl1ght.SELF`) is the alternative.
+
+multiMAN looks for games in its own folders: `/dev_usb00*/ROMS/<name>`,
+`/dev_hdd0/ROMS/<name>` with the names `snes`, `gen`, `fceu`, `vba`, `fba`,
+`pce`, `wsw` and `prb`, and the folder in each `*_roms=` line. To share one
+drive with RetroRSX’s [folder layout](#folder-layout), point the `*_roms=`
+lines at RetroRSX’s folders, for example:
+
+```ini
+snes_roms=/dev_usb000/ROMS/snes
+genp_roms=/dev_usb000/ROMS/megadrive
+fceu_roms=/dev_usb000/ROMS/nes
+vba_roms=/dev_usb000/ROMS/gba
+```
+
+multiMAN shows a cover for a game when an image with the game’s file name
+(`.jpg` or `.png`) is beside it or in
+`/dev_hdd0/game/BLES80608/USRDIR/covers_retro/<name>/`. RetroRSX’s own box art
+is separate and stays in its thumbnails folder.
+
+When a core was started by multiMAN, quitting RetroRSX (*Quit RetroArch*)
+starts multiMAN again. Quitting with the PS button goes to the XMB. If you
+load another game with content from RetroRSX’s menu, the return to multiMAN
+carries over to that core.
 
 ## Copying from a Mac
 

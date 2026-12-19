@@ -30,12 +30,28 @@ Move the relevant `.opt` (core options) or `.cfg` (override) out of that folder,
 one at a time. Relaunch and compare. Restore the original if it made no
 difference. The installer only seeds missing override files.
 
+## The menu after updating
+
+New installations start in the XMB menu with a dark purple theme. An update keeps
+your saved settings, so an older installation stays on its previous menu. To switch,
+quit RetroRSX and set these lines in `/dev_hdd0/home/<user>/retrorsx/retroarch.cfg`:
+
+```text
+menu_driver = "xmb"
+menu_shader_pipeline = "0"
+xmb_menu_color_theme = "1"
+menu_wallpaper = ""
+```
+
+The last line removes any wallpaper image: on a PS3 one halves the menu's frame rate.
+
 ## Add a core to portable
 
 ![Portable package installation completed on the PS3](screenshots/portable-install.png)
 
 On a fresh installation, portable opens the menu without emulation cores.
-There is no built-in downloader yet. Use ZIPs from the same build.
+With the PS3 online, use **Online Updater → Core Downloader** ([how](online.md#core-downloader)).
+Otherwise use ZIPs from the same build, as below.
 
 1. Quit RetroRSX. Extract `dist/cores/mrboom_libretro_psl1ght.zip` on your
    computer. Copy its contents into `/dev_hdd0/game/RRSX00001/USRDIR/`.

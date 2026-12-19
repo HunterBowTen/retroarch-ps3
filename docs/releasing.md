@@ -30,12 +30,28 @@ Nothing from a local build goes into a release.
 | toolchain | Downloads the pinned ps3toolchain release for Linux, checks its SHA-256, builds PSL1GHT at its pin and caches the result |
 | cores 1–8 | Each builds the cores of one group in parallel and uploads one zip per core |
 | package | Packs the full and portable packages from those zips with `PREBUILT=prebuilt scripts/build.sh --all --portable`, then tests them |
-| release | Makes the draft release with both packages, every core zip, the build results and `SHA256SUMS` |
+| release | Makes the draft release with both packages, every core zip, the Core Downloader's `index-extended` and `*.SELF.zip` files, the build results and `SHA256SUMS` |
 
 The package job's tests fail the run when:
 
 - a core that should build is missing, or the zips and packages disagree (`scripts/check-docs.py --build`);
 - a package has the wrong title, title ID or version in `PARAM.SFO`, lacks the XMB art or the launcher, or has the wrong executables (`scripts/ci/check-packages.py`).
+
+### Compile cache
+
+RetroArch for the PS3 compiles as one large file on a single CPU core, which takes
+about 9 minutes in every job. Each job keeps compiled RetroArch with
+[ccache](https://ccache.dev/) between runs (`USE_CCACHE=1` in
+[build.sh](../scripts/build.sh)), so RetroArch is only recompiled after a new
+pin, patch or flag. The first run, and the first after such a change, take the
+full time. Cores are compiled in full every run: their makefiles choose their
+compilers in different ways, and they compile in parallel anyway. Each job's
+summary shows the cache's hits and misses.
+
+The cache makes the menu's build date the date of the first compile, not of the
+package. GitHub deletes caches unused for 7 days.
+
+### Logs and results
 
 Each core group's results table is on the run's summary page. Logs are kept for
 14 days as artifacts named `logs-cores-<n>` and `logs-package`. The packages are

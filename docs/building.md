@@ -94,6 +94,9 @@ scripts/build.sh --all --portable
 ```
 
 Use `scripts/build.sh --portable` to build only the package without emulation cores.
+Set `USE_CCACHE=1` to compile RetroArch through [ccache](https://ccache.dev/), as the
+[release workflow](releasing.md#compile-cache) does. A local build already reuses
+its compiled RetroArch and cores while their pins and patches stay the same.
 Run `scripts/build.sh --help` for options. Set `JOBS` to limit parallel compilation,
 for example `JOBS=4 scripts/build.sh nes`.
 
@@ -110,6 +113,7 @@ build leaves them alone. Existing PKGs with the same name get replaced.
 | `build/logs/` | Fetch, compile, link, and packaging logs |
 | `dist/` | Generated PKG files |
 | `dist/cores/` | Individual core ZIP files |
+| `dist/updater/` | The Core Downloader's files for the release: `index-extended` and one `<core>_libretro_psl1ght.SELF.zip` per core (written by `scripts/updater-files.py` with full) |
 | `dist/results.tsv` | Each core’s build result and selected role for the latest build with systems |
 
 Sources and objects are reused while their pinned inputs, patches, build identity,
@@ -126,8 +130,8 @@ The build script tries them in that order:
 3. Remaining candidates are skipped. A system with no successful core is omitted.
 
 A core can serve more than one system. For 0.1.0, the full build
-selected 56 defaults and 12 alternates. Genesis Plus GX and PicoDrive each
-appear twice, leaving 66 distinct executables. To check a new full build,
+selected 38 defaults and 7 alternates. Genesis Plus GX and PicoDrive each
+appear twice, leaving 43 distinct executables. To check a new full build,
 run these commands before building a smaller selection:
 
 ```sh

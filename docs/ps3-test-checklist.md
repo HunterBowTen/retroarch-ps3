@@ -30,7 +30,7 @@ used shorter measurement windows. A startup-only pass doesn’t establish gamepl
 ## 1. Install
 
 - [ ] On a clean install, try `retrorsx-0.1.0-portable.pkg` first. Check that RetroRSX appears on the XMB and opens without emulation cores. Exit to the XMB. Skip this check if cores are already installed. Installing portable won’t remove them.
-- [ ] Install `retrorsx-0.1.0-full.pkg`. Check **Load Core** for Mr.Boom, Nestopia and PCSX ReARMed. The package contains 66 distinct core executables. Updates can leave older cores in the list.
+- [ ] Install `retrorsx-0.1.0-full.pkg`. Check **Load Core** for Mr.Boom, Nestopia and PCSX ReARMed. The package contains 43 distinct core executables. Updates can leave older cores in the list.
 - [ ] Check that the PS3’s confirm button selects a menu item and the other face button (Cross or Circle) goes back. Record any saved button swap setting.
 - [ ] Check that `/dev_hdd0/home/<user>/retrorsx/` exists. If official RetroArch (`SSNE10001`) is installed, confirm it still starts with its own settings.
 - [ ] Under **Settings → Logging**, enable **Logging Verbosity** and **Log to File**. After a failure, copy `/dev_hdd0/home/<user>/retrorsx/retroarch-log.txt` before starting another core. Each start overwrites the log.
@@ -63,7 +63,6 @@ To show FPS: *Settings → On-Screen Display → On-Screen Notifications → Not
 | Snes9x 2010 | same file |
 | Genesis Plus GX | `megadrive/240pTestSuite-MD_Genesis-latest/240pSuite-1.22.bin` |
 | PicoDrive | same file |
-| Gearsystem | `mastersystem/Genesis 6 Button Controller Test by Charles MacDonald (PD).sms` |
 | Genesis Plus GX (Game Gear) | `gamegear/ButtonTest/ButtonTest.gg` |
 | Gambatte | `gb/Tobu Tobu Girl/Tobu Tobu Girl.gb`: play 1 minute |
 | Gearboy | same file |
@@ -76,9 +75,6 @@ To show FPS: *Settings → On-Screen Display → On-Screen Notifications → Not
 | Beetle VB | `virtualboy/VB Racing (FlashBoy Version) (PVBCC).vb` |
 | Stella 2014 | `atari2600/Sheep It Up/sheepitup_ntsc.a26` |
 | vecx | `vectrex/Bedlam (USA, Europe).vec` |
-| PokeMini | `pokemini/Touhou - Bad Apple.min`: watch for sound sync |
-| GW | `gameandwatch/egg.mgw` |
-| LowRes NX | `lowresnx/Air_Racer.nx` |
 
 ### Games and engines
 
@@ -87,7 +83,6 @@ To show FPS: *Settings → On-Screen Display → On-Screen Notifications → Not
 | PrBoom | `ports/doom/Doom (Shareware)/Doom/doom1.wad`: play 1 minute |
 | TyrQuake | `ports/quake/id1/pak0.pak`: play 1 minute |
 | NXEngine | `ports/cavestory/Cave Story (En)/Cave Story (en)/Doukutsu.exe` |
-| xrick | `ports/xrick/Rick Dangerous/data.zip` |
 | DOSBox-SVN | `dos/Commander Keen 1 - Marooned on Mars (1990)/KEEN1.EXE`: play 1 minute |
 | MAME 2003-Plus | `arcade/alienar.zip` |
 | Mr.Boom | no content: *Start Core* |
@@ -96,20 +91,16 @@ To show FPS: *Settings → On-Screen Display → On-Screen Notifications → Not
 
 | Core | Expected |
 |---|---|
-| QUASI88 | BASIC screen |
 | Atari800 | AltirraOS / BASIC |
 | Caprice32 | Amstrad BASIC |
 | Fuse | Sinclair copyright screen |
-| Theodore | Thomson TO8 menu |
-| VICE x64, xvic, xplus4, xpet, xcbm2 | BASIC prompt for each. Type a line to check the keyboard. |
+| VICE x64 | BASIC prompt. Type a line to check the keyboard. |
 
 ### Expected stops (just check they don't crash)
 
 | Core | Expected |
 |---|---|
 | FreeIntv + `intellivision/4-Tris.rom` | "put GROM/EXEC" message |
-| bk | Requests `bk/MONIT10.ROM` |
-| Numero | Requests a TI-83 ROM |
 | Cannonball without OutRun data | Requests the original ROM files |
 
 ## 3. PS1 fast mode (dynarec)

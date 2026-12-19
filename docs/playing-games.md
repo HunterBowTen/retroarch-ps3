@@ -42,11 +42,23 @@ controller, check Port 2 and try a two-player game such as Mr.Boom.
 | Game Boy / Color | Gearboy | Gambatte |
 | Game Boy Advance | mGBA | gpSP |
 | Mega Drive | Genesis Plus GX | PicoDrive |
-| Master System | Gearsystem, tested with the controller demo | Genesis Plus GX |
+| Master System / Game Gear | Genesis Plus GX | — |
 | Arcade | Match the archive to the emulator | Alien Arena ran with MAME 2003-Plus |
 
 These are starting points from the [build list](../cores.txt) and [hardware tests](cores.md).
 For 32X use PicoDrive. Its Mega Drive result doesn’t establish 32X performance.
+
+### PlayStation: this core or the PS3's own emulator
+
+The PS3 already plays PS1 discs with Sony's emulator, and it is faster and more
+compatible than PCSX-ReARMed. PCSX-ReARMed draws in software, so heavy 3D scenes
+skip frames to keep full speed. Pick by what you want:
+
+- **PCSX-ReARMed** for save states, fast-forward, the
+  [CRT filter](online.md#crt-filter), per-game button remaps, `.chd` and `.pbp` files, and
+  one menu for all your systems.
+- **The PS3's own emulator** to play a demanding 3D game at the best speed and
+  sound, or when a game misbehaves in PCSX-ReARMed.
 
 ## Save and resume
 

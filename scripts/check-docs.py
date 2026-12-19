@@ -42,9 +42,14 @@ def check_links():
 
 def check_tables():
     results = Counter()
+    # The active test matrix. Rows of set-aside systems are commented out; their PS3
+    # measurements stay in ps3-samples.tsv as history.
+    matrix = (ROOT / "scripts/ps3-test/matrix.tsv").read_text().splitlines()
+    inputs = [line.split("\t") for line in matrix if line and not line.startswith("#")]
+    labels = {row[0] for row in inputs}
     with (DOCS / "internal/ps3-samples.tsv").open() as data:
         samples = {row["test"]: row for row in csv.DictReader(data, delimiter="\t")
-                   if row["run"] in ("final", "extra", "psx-default")}
+                   if row["run"] in ("final", "extra", "psx-default") and row["test"] in labels}
     measured = Counter()
     for row in samples.values():
         size, target = row["initial geometry and target"].split(" @ ")
@@ -68,26 +73,23 @@ def check_tables():
             near = abs(float(rate.split("–")[0]) / float(target) - 1) <= 0.03
             check(near == (speed == "Near target"), f"Check rate for {core}")
     check(not any(measured.values()), f"Unmatched measurements: {+measured}")
-    check(results == {("Content", "Near target"): 32, ("Startup", "Near target"): 11,
-                      ("Startup", "Below target"): 1, ("Missing files", "Unknown"): 4,
-                      ("Untested", "Unknown"): 20}, f"Review README totals: {results}")
-    for label in ("32 content tests", "12 startup screens", "4 stopped", "20 untested"):
+    check(results == {("Content", "Near target"): 27, ("Startup", "Near target"): 5,
+                      ("Startup", "Below target"): 1, ("Missing files", "Unknown"): 2,
+                      ("Untested", "Unknown"): 10}, f"Review README totals: {results}")
+    for label in ("27 content tests", "6 startup screens", "2 stopped", "10 untested"):
         check("| " + label in README, f"Review README summary: {label}")
-    check(len(re.findall(r"^\| `", (DOCS / "bios.md").read_text().split(MARK)[-1], re.M)) == 66,
-          "Expected 66 BIOS reference rows")
+    check(len(re.findall(r"^\| `", (DOCS / "bios.md").read_text().split(MARK)[-1], re.M)) == 43,
+          "Expected 43 BIOS reference rows")
     for kind in ("full", "portable"):
         check(f"retrorsx-{VERSION}-{kind}.pkg" in README, f"Check {kind} version")
     candidates = {line.split()[2] for line in (ROOT / "cores.txt").read_text().splitlines()
                   if line.strip() and not line.startswith("#")}
-    matrix = (ROOT / "scripts/ps3-test/matrix.tsv").read_text().splitlines()
-    inputs = [line.split("\t") for line in matrix if line and not line.startswith("#")]
     check(all(len(row) == 4 and row[3].isdigit() for row in inputs), "Bad matrix row")
-    labels = {row[0] for row in inputs}
-    check(len(labels) == len(inputs) == 48 and labels == set(samples) | {"bk-bk", "outrun-cannonball"},
+    check(len(labels) == len(inputs) == 35 and labels == set(samples) | {"outrun-cannonball"},
           "Compare active matrix with hardware evidence")
     tested = {row[1] for row in inputs}
     check(tested <= candidates, f"Removed matrix cores: {tested - candidates}")
-    print("68 combinations, README totals, package names and active matrix OK")
+    print("45 combinations, README totals, package names and active matrix OK")
     return tested
 
 
@@ -114,8 +116,8 @@ def check_build(write):
     with (dist / "results.tsv").open() as data:
         rows = [r for r in csv.DictReader(data, delimiter="\t") if r["result"] == "ok"]
     cores = {r["core"] for r in rows}
-    check(Counter(r["role"] for r in rows) == {"default": 56, "alternate": 12}
-          and len(cores) == 66, "Expected the complete 0.1.0 build. Check dist/results.tsv.")
+    check(Counter(r["role"] for r in rows) == {"default": 38, "alternate": 7}
+          and len(cores) == 43, "Expected the complete 0.1.0 build. Check dist/results.tsv.")
     for kind in ("full", "portable"):
         check((dist / f"retrorsx-{VERSION}-{kind}.pkg").stat().st_size > 0, f"Empty {kind} PKG")
     for folder, suffix in ((stage / "cores", "_libretro_psl1ght.SELF"),

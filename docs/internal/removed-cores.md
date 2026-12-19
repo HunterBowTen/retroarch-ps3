@@ -41,3 +41,55 @@ Other defaults come from [core patches](../patches.md).
 
 Threaded video isn't on for every core: it made mGBA (60 → 57.2), VICE x64 (51.6 → 48.7) and
 NXEngine (60 → 58.5) slower.
+
+## Set aside: rarely used systems (17 December 2026)
+
+Not removed for speed: these were cut to keep the full package and the **Load Core**
+list small, and can come back in any release. Their rows stay in `cores.txt` behind an
+`#aside` marker, their test rows in `scripts/ps3-test/matrix.tsv` behind the same marker,
+and their PS3 measurements in `docs/internal/ps3-samples.tsv`. Their patches stay in
+`patches/cores/`. To add one back: delete the marker in both files, put its rows back in
+`docs/cores.md` and `docs/usb-drives.md`, update the counts that `scripts/check-docs.py`
+checks, and rebuild.
+
+| System | Core | Result on the PS3 |
+| --- | --- | --- |
+| Pokémon Mini | pokemini | Bad Apple demo, 59.9 of 60 FPS |
+| Game & Watch | gw | Egg, 59.6 of 60 FPS |
+| LowRes NX | lowresnx | Air Racer, 59.9 of 60 FPS |
+| Rick Dangerous | xrick | Game, 25.0 of 25 FPS |
+| Commodore VIC-20 | vice_xvic | BASIC screen, 50.0 of 50 FPS |
+| Commodore Plus/4 | vice_xplus4 | BASIC screen, 49.9 of 49.9 FPS |
+| Commodore PET | vice_xpet | BASIC screen, 49.9 of 49.9 FPS |
+| Commodore CBM-II | vice_xcbm2 | BASIC screen, 49.6 of 49.9 FPS |
+| Thomson TO8 / MO5 | theodore | BASIC screen, 50.0 of 50 FPS |
+| NEC PC-88 | quasi88 | BASIC screen, 55.7 of 55.4 FPS |
+| Elektronika BK | bk | Asked for `bk/MONIT10.ROM` |
+| TI-83 | numero | Asked for a TI-83 ROM |
+| Odyssey² | o2em | Untested (needs BIOS) |
+| Fairchild Channel F | freechaf | Untested (needs BIOS) |
+| ZX81 | 81 | Untested on a PS3 |
+| NEC PC-98 | np2kai (nekop2 didn't build) | Untested (needs BIOS) |
+| Sharp X1 | x1 | Untested (needs BIOS) |
+| Palm OS | mu | Untested (needs BIOS) |
+
+The full package went from 66 cores and 331 MB to 48 cores and 252 MB.
+
+### Alternates set aside the same day
+
+Second cores for systems whose default already works well. Also behind `#aside`:
+PicoDrive for Master System and MAME 2000, the next candidates, which the build would
+otherwise have picked as replacement alternates.
+
+| System | Default kept | Alternate set aside | Result on the PS3 |
+| --- | --- | --- | --- |
+| Arcade (MAME 0.78) | MAME 2003-Plus | mame2003 | Untested (Alien Arena needs 2003-Plus) |
+| Master System | Genesis Plus GX | gearsystem | Controller test, 61.5 of 59.9 FPS |
+| Atari Lynx | Handy | mednafen_lynx | Untested (needs BIOS) |
+| MSX | blueMSX | fmsx | Untested |
+| Amstrad CPC | Caprice32 | crocods | Untested |
+
+With them out: 43 cores, 224 MB. The 7 alternates kept are FCEUmm, Snes9x 2010,
+Gambatte, gpSP, PicoDrive (Mega Drive; it is also the 32X core), FB Alpha 2012 Neo Geo
+and FB Alpha 2012 CPS-2: faster fallbacks and older arcade romsets.
+

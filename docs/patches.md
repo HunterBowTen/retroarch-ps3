@@ -17,8 +17,63 @@ defaults can stay local.
 | [0007](../patches/retroarch/0007-rsx-no-software-framebuffer-lend.patch) | Avoid lending RSX memory | Local workaround |
 | [0008](../patches/retroarch/0008-ps3-seed-default-core-overrides.patch) | Seed missing core overrides | Shipped behavior |
 | [0009](../patches/retroarch/0009-ps3-menu-ok-on-enter-button.patch) | Follow PS3 button layout | Upstream candidate |
+| [0010](../patches/retroarch/0010-ps3-xmb-menu-defaults.patch) | XMB menu, Dark Purple, no menu shader | Local default |
+| [0011](../patches/retroarch/0011-ps3-https-retrossl.patch) | HTTPS: RetroArch's TLS client, outside `griffin.o`; PS3 hardware random numbers | Upstream candidate |
+| [0012](../patches/retroarch/0012-ps3-online-updater.patch) | Online Updater and Core Downloader, from this release | Local default |
+| [0013](../patches/retroarch/0013-ps3-seed-system-playlists.patch) | Seed a system playlist for each `ROMS` folder that holds something; remove seeded lists still empty whose folder is empty | Shipped behavior |
+| [0014](../patches/retroarch/0014-ps3-thumbnails-and-extras-defaults.patch) | Thumbnails downloaded on demand, title screens, save state screenshots, core names in lists | Local default |
+| [0015](../patches/retroarch/0015-ps3-thumbnails-from-github.patch) | Download thumbnails from the libretro-thumbnails repositories | Local workaround |
+| [0016](../patches/retroarch/0016-rsx-crt-filter.patch) | RSX driver: CRT Filter setting (Off, Scanlines, CRT) with built-in fragment programs | Upstream candidate |
+| [0017](../patches/retroarch/0017-psl1ght-netplay-tcp-nodelay.patch) | Netplay sockets get `TCP_NODELAY` on PSL1GHT | Upstream candidate |
+| [0018](../patches/retroarch/0018-psl1ght-toc-room.patch) | Compiles `sinc_resampler.c` outside griffin, so its `fast-math` pragma no longer turns `-fmerge-constants` back on for all of RetroArch; links with `--no-toc-sort`. With build.sh's `-fno-data-sections -fno-merge-constants`, griffin.o uses about a quarter of the 64 KiB TOC instead of 96% ([details](internal/toc-limit.md)) | Upstream candidate |
+| [0019](../patches/retroarch/0019-ps3-netplay-fork-own-core.patch) | A core SELF keeps its own path as the active core after loading content (RetroArch swapped argv before `process_args`, so the salamander config's core stayed active), so netplay's restart starts the same core; *Publicly Announce Netplay* is off by default on the PS3 | Upstream candidate |
+| [0020](../patches/retroarch/0020-psl1ght-return-to-multiman.patch) | A core started by multiMAN (the ROM as its only argument, with multiMAN's `RELOAD.SELF` installed) starts `RELOAD.SELF` again when you quit, as Cell SDK builds once did; the PS button still quits to the XMB, and RetroRSX's own core restarts carry the return over ([setup](usb-drives.md#launching-from-multiman)) | Upstream candidate |
+| [0021](../patches/retroarch/0021-ps3-quick-menu-crt-filter.patch) | The Quick Menu of a running game lists CRT Filter | Upstream candidate |
+| [0022](../patches/retroarch/0022-rsx-read-viewport-screenshots.patch) | RSX driver: `read_viewport`, so screenshots can show the menu and the CRT filter (with **GPU Screenshot** on) | Upstream candidate |
+| [0023](../patches/retroarch/0023-ps3-picture-and-menu-defaults.patch) | Games in the core's own aspect ratio instead of 16:9; no Images tab; Import Content in the Main Menu | Local default |
+| [0024](../patches/retroarch/0024-ps3-bios-downloader.patch) | Core System Files Downloader lists the BIOS files of `bios-sources.txt` that `system/` lacks and fetches them from the RetroBIOS repository ([how](bios.md#download-missing-files-from-the-menu)); `scripts/bios-sources.py` writes the list | Local only |
+
+### Network and extras (18 December 2026)
+
+- **HTTPS (0011):** RetroArch's own TLS client (`HAVE_SSL`, `HAVE_RETROSSL`,
+  `HAVE_CRYPTO`) with its built-in CA list. The PS3 firmware's HTTPS client was
+  not used: PKG Manager found it can't reach GitHub (old TLS), and its plain HTTP
+  downloads never returned on hardware. The crypto and TLS sources are built as
+  objects of their own, so `griffin.o`'s TOC (64 KiB per object) grows by about
+  40 bytes instead of 860. Random numbers come from the lv2 kernel
+  (`sysGetRandomNumber`) instead of the clock.
+- **Online Updater (0012):** `HAVE_ONLINE_UPDATER` and `HAVE_UPDATE_CORES`. The core
+  list URL is this version's GitHub release, passed by `scripts/build.sh` from
+  `versions.env` (`RELEASE_DOWNLOADS`, `VERSION`). GitHub renames assets whose names
+  start with a dot, so the list is `index-extended`, not `.index-extended`.
+- **Playlists (0013):** `USRDIR/defaults/playlists` (from `scripts/playlists.py`) are
+  copied to the user's playlists for each system whose `ROMS` folder on
+  `/dev_usb000`–`007` or `/dev_hdd0` holds a file or folder, with that path put in.
+  A seeded list that is still empty is removed at start when its folder is empty or
+  gone, and comes back once the folder holds something, so the menu shows only
+  systems with games.
+- **Defaults (0014):** see [online features](online.md). Each costs menu or save
+  time on a PS3, still to measure.
+- **Thumbnails (0015):** `thumbnails.libretro.com` listed no files and answered 404
+  for known names on 18 December 2026, over HTTP and HTTPS. The same files are in
+  the [libretro-thumbnails](https://github.com/libretro-thumbnails) repositories
+  (`raw.githubusercontent.com/libretro-thumbnails/<system with _>/master/...`).
+
+- **CRT filter (0016):** see `docs/internal/crt-shaders-research.md`. The game quad
+  is drawn with a CRT fragment program instead of the plain one; no extra pass.
+- **Netplay (0017):** PSL1GHT has no `netinet/tcp.h`, so RetroArch's
+  `SET_TCP_NODELAY` compiled to nothing and netplay's small packets waited for
+  Nagle's algorithm. lv2 takes `TCP_NODELAY` (1) at `IPPROTO_TCP` like BSD.
+  Shipped overrides put PCSX-ReARMed and Genesis Plus GX in lockstep netplay
+  (`netplay_lockstep`), as rollback keeps 124 states (540 MB and 128 MB).
 
 The firmware prompt is off by default because OK didn’t resume loading in RPCS3.
+
+XMB is the default menu (0010) because it was the only fast one on a PS3. Measured on
+18 December 2026 with the menu idle at 720p: XMB with its own background 58 FPS, the
+previous Ozone default without assets 43 FPS, Ozone with its assets 30 FPS, and XMB
+with any wallpaper image, 1080p or 720p, 30 FPS. The packages ship XMB's Monochrome
+icons and font, trimmed to the systems in `cores.txt` by `scripts/xmb-assets.py`.
 Cores may still show their own missing-file messages.
 
 ### Fixes from hardware testing
@@ -66,14 +121,9 @@ needs testing because of the loop errors below.
 
 1. **Keyboard input:** fix the two inner loops in `input/drivers/ps3_input.c`,
    which increment `i` instead of `k` and count ports instead of key codes.
-2. **Random numbers:** use the PS3 hardware generator (`sysGetRandomNumber`) in
-   `libretro-common/crypto/kdf.c`.
-3. **HTTPS:** enable RetroArch’s built-in TLS client for the PS3 build.
-4. **Core downloader:** enable it for the PS3 build.
-5. **GCC 13 build flag:** add `-mno-sum-in-toc` to `Makefile.psl1ght` to avoid
+2. **GCC 13 build flag:** add `-mno-sum-in-toc` to `Makefile.psl1ght` to avoid
    `griffin.o` TOC overflow. The build script currently passes it to Make.
-6. **Download URL:** set the PS3 build’s default core download address.
-7. **Network commands** — Recover after failed loads without restarting.
+3. **Network commands** — Recover after failed loads without restarting.
 
 ## Core patch index
 
