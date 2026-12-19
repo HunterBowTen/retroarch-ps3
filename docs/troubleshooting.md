@@ -25,8 +25,10 @@ try one uncompressed NES game to check the USB drive separately.
   and compare every referenced filename with the actual tracks. Keep all
   tracks together and launch the cue sheet.
 - **Arcade ZIP fails** — Leave it zipped. Check the [romset, parent and BIOS](usb-drives.md#arcade).
-- **Black screen or missing firmware** — Check [BIOS paths](bios.md) and
-  spelling. The general prompt is off by default. A core can still need files.
+- **Black screen or missing firmware** — Open **Online Updater → Core System Files
+  Downloader** to see which [BIOS files](bios.md#download-missing-files-from-the-menu)
+  are missing and download them. For a file you copied yourself, check its
+  [path](bios.md) and spelling. The general prompt is off by default. A core can still need files.
   A BASIC or C-BIOS screen after **Start Core** may simply mean no game is loaded.
 
 ## Slow games

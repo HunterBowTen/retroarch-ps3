@@ -4,6 +4,9 @@ A BIOS is firmware for the machine you’re emulating. Start with your own
 game and the files needed for its specific system. You can test the installation
 with **Mr.Boom → Start Core** without adding firmware.
 
+There are two ways to add a BIOS: [download it from the menu](#download-missing-files-from-the-menu)
+with the PS3 online, or [copy your own file](#copy-your-own-file) to the console.
+
 ## Download missing files from the menu
 
 **Main Menu → Online Updater → Core System Files Downloader** lists the BIOS
@@ -17,7 +20,12 @@ them: download a BIOS only for a machine you own. A download that fails means
 the file is gone from that collection, so copy your own file as described below.
 `nes.pal` isn't in the collection.
 
-## Install a file
+Download the files before you play a system. A save state remembers the BIOS it
+was made with: on a PS3, a Game Boy Advance state made without `gba_bios.bin`
+loaded with a "different version of the BIOS" warning once the file was there,
+and the game then ran wrong. Start such a game again without the old state.
+
+## Copy your own file
 
 1. Close RetroRSX. Use a PS3 file manager or FTP to open
    `/dev_hdd0/game/RRSX00001/USRDIR/system/`. Create `system` if missing.
@@ -34,6 +42,7 @@ the file is gone from that collection, so copy your own file as described below.
 | --- | --- |
 | PlayStation | PCSX ReARMed lists optional `scph5500.bin` (Japan), `scph5501.bin` (US) and `scph5502.bin` (Europe). Match the disc region. |
 | Intellivision | FreeIntv needs **both** `exec.bin` and `grom.bin`. Without them, 4-Tris stopped at an error screen. |
+| Game Boy Advance | gpSP needs `gba_bios.bin`; mGBA runs without it. Add it before you make save states. |
 | MSX | Try blueMSX first. The full build and its core ZIP supply C-BIOS and the database. A “No cartridge found” screen means you can now load a game. |
 | Atari Lynx | Handy lists `lynxboot.img` as optional. |
 | PC Engine | For Super CD-ROM², check `syscard3.pce`. A cartridge test doesn’t verify CD games. |

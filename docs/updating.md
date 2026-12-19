@@ -70,7 +70,8 @@ Otherwise use ZIPs from the same build, as below.
 ## Restore or remove
 
 For a restore, quit first. Copy backed-up saves into the matching user's
-folder, then restore any required firmware to `USRDIR/system/`. Open one
+folder, then restore any required firmware to `USRDIR/system/`, or
+[download it again from the menu](bios.md#download-missing-files-from-the-menu). Open one
 game with its original core before bringing back older settings. If a state
 fails after an upgrade, try the original core version and keep the backup.
 

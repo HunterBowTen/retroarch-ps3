@@ -73,6 +73,7 @@ menu, with box art: see [systems in the menu](online.md#systems-in-the-menu).
 
 ### BIOS and game data
 
+RetroRSX can [download missing BIOS files from its menu](bios.md#download-missing-files-from-the-menu).
 See the [BIOS reference](bios.md) for exact filenames and required or optional
 flags for every core. The default PS3 folder is `/dev_hdd0/game/RRSX00001/USRDIR/system/`.
 Keep ordinary games on USB.
