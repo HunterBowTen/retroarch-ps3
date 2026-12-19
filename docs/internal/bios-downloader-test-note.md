@@ -22,7 +22,8 @@ Nothing is unpacked: arcade BIOS zips stay zips.
 
 1. **Real PS3**: the list, one file, then all files. The console needs internet access.
    The full package already ships some system files, so the list will be shorter than 88.
-2. **Nothing missing**: what the list shows after everything is downloaded.
+2. **Nothing missing**: the list should show "All BIOS files are already installed." (added after the
+   first PS3 test, which showed "No Entries to Display"; not built or run yet).
 3. **A failed download** (network off, or a file gone from the collection): the menu should stay usable, the
    existing file should stay untouched, and "Download All" should go on to the next file.
 4. Leaving the list while "Download All" runs.

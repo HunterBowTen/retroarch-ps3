@@ -140,7 +140,7 @@ Nothing is unpacked: arcade BIOS archives stay archives.
  #endif
 --- a/menu/menu_displaylist.c
 +++ b/menu/menu_displaylist.c
-@@ -17461,7 +17461,79 @@
+@@ -17461,7 +17461,87 @@
     }
  
     retro_closedir(rdir);
@@ -214,13 +214,21 @@ Nothing is unpacked: arcade BIOS archives stay archives.
 +               FILE_TYPE_DOWNLOAD_CORE_SYSTEM_FILES, 0, 0, NULL))
 +         count++;
 +   }
++   /* Nothing to fetch: say so, not "No Entries to Display" */
++   if (     count == 0
++         && sources
++         && menu_entries_append(list, "All BIOS files are already installed.",
++            MENU_ENUM_LABEL_NO_ENTRIES_TO_DISPLAY_STR,
++            MENU_ENUM_LABEL_NO_ENTRIES_TO_DISPLAY,
++            FILE_TYPE_NONE, 0, 0, NULL))
++      count++;
 +   free(sources);
 +   return count;
 +}
  #endif
  
  static size_t print_buf_lines(file_list_t *list, const char *label,
-@@ -18981,9 +19053,13 @@
+@@ -18981,9 +19061,13 @@
  
                 menu_entries_clear(info->list);
  #ifdef HAVE_NETWORKING
