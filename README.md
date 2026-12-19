@@ -142,6 +142,7 @@ Replace `<user>` with the PS3 user's folder, for example `00000001`.
 
 | Data | Location on the PS3 |
 | --- | --- |
+| Games | `/dev_usb000/ROMS/<system>/` on a USB drive, or `/dev_hdd0/ROMS/<system>/` ([folder names](docs/usb-drives.md#folder-layout)) |
 | Settings | `/dev_hdd0/home/<user>/retrorsx/retroarch.cfg` |
 | In-game saves | `/dev_hdd0/home/<user>/retrorsx/savefiles/` |
 | Save states | `/dev_hdd0/home/<user>/retrorsx/savestates/` |
