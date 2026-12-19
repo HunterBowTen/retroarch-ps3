@@ -16,6 +16,83 @@ How to test: [ps3-testing.md](ps3-testing.md). Rules that apply to every step be
 Status words: **PS3** checked on the console, **RPCS3** checked in the emulator only, **owner** needs the
 owner (sound, controller, screens that can't be captured, logins), **open** not checked yet.
 
+## Handover: where this session stopped (19 December, evening)
+
+Read this first; the sections below hold the details. The next session continues the testing.
+
+### Console state right now
+
+- **RetroRSX is hung in mGBA** after a Load State (webMAN answers, "Not in XMB"). Recover it with webMAN's
+  exit (`scripts/ps3-test/ps3.py quit`) after the owner says yes; it worked three times today without freezing.
+- Then, with RetroRSX closed, **put audio back**: `ps3.py cfg-set audio_enable=true` (turned off for a test;
+  the webMAN exit does not save the config, so it stays off until then).
+- Owner settings changed today and kept: aspect Core provided, GPU Screenshot on, no Images tab, Import Content
+  in the Main Menu, Display Framerate on, integer scale and the other per-core lines of section 4. Beetle VB's
+  auto-resume is off in the owner's `config/Beetle VB/Beetle VB.cfg`.
+- mGBA states: the old resume state is kept as `*.state.auto.broken-20261219`; `Celeste Classic (v1.0).state`
+  (slot 0) is the state whose load hangs. Delete or move both before playing mGBA with resume.
+- `PARAM.SFO` category is `CB`: RetroRSX moves next to PKG Manager after the PS3 restarts.
+- Backups of everything replaced: `~/.playwright-mcp/output/rrsx-verify-2026-12-19/` (`backup/`,
+  `console-backup/`, `system-before.json`).
+
+### Open bug: Load State hangs RetroRSX on the PS3 in some cores
+
+| Core | What happened on the PS3 |
+|---|---|
+| Beetle VB | auto-resume load at game start: hung (log ends at `Saving state "RAM"`, then `[Audio] Device stopped draining`) |
+| mGBA | manual SAVE_STATE then LOAD_STATE, same session: hung twice (once with `audio_enable = false`); log ends after mGBA's `Loading savedata` / `Loading RTC` |
+| mGBA | resume state from 18 Dec, loaded after the BIOS Downloader had added `gba_bios.bin`: "different version of the BIOS", illegal opcodes, 2.2 FPS (a BIOS change, not necessarily the same bug) |
+| PCSX-ReARMed | LOAD_STATE many times (Tekken 3): fine |
+| Snes9x, Genesis Plus GX, Nestopia, Gambatte | resume loads at start on 18 Dec: fine |
+
+Known: the same save and load work in RPCS3 (`scripts/ps3-test/rpcs3-statetest.sh`), and the state the PS3
+wrote loads in RPCS3, so the saved data is good and the fault is in loading on real hardware. mGBA's loader
+returns normally after its last log line; RetroArch logs nothing after a good load either, so the log cannot
+place the hang. Audio is ruled out (hangs with audio off). Suspects RPCS3 does not reproduce: an alignment or
+cache exception (unaligned floating-point or byte-reversed access, `dcbz` on uncached memory as in patch 0007),
+or uninitialized memory. Next step: an instrumented build that appends a line to a file on `/dev_hdd0/tmp`
+(closed after each line) after `core_unserialize`, around the next few `retro_run` and `video_driver_frame`
+calls, and inside the RSX driver's frame upload; deploy only that core and EBOOT, reproduce once with mGBA.
+Before instrumenting, try the PSL1GHT heap fixes (`PSL1GHT_PICKS` in `versions.env`; the toolchain built
+with them is the `-heap` install of the same nightly): `heapAllocate`/`rsxMalloc` align to 16 bytes instead
+of 8, and `heapFree`/`rsxFree` no longer accept the sentinel block. A heap or RSX-memory fault fits a hang
+that only real hardware shows. Rebuild everything with that `PS3DEV` (the cache key changes), deploy, and
+repeat the mGBA save → load once. Until it is fixed: turn resume off for every core whose load hangs; test save and load per resume core on
+the PS3 (each hang costs one webMAN exit). Beetle VB's shipped resume is already off.
+
+### Core matrix (`ps3test.sh`, full package, 720p, CRT off, Display Framerate on)
+
+ECWolf 35.2, vitaQuake 2 59.6, blueMSX 60.0, PUAE 50.1 (was 41–45), PCSX-ReARMed 60.1, Nestopia 60.0,
+FCEUmm 60.0, Snes9x 59.5, Snes9x 2010 60.7, Genesis Plus GX 59.9, PicoDrive 59.0, Game Gear 59.9,
+Gambatte 59.0, Gearboy 60.3, mGBA 2.2 (the BIOS-mismatch state above), gpSP 59.9, NeoPop 59.8,
+PCE Fast 60.4, SuperGrafx 60.0, WonderSwan 60.0, Beetle VB hung (resume load). Screenshots in
+`~/.playwright-mcp/output/rrsx-verify-2026-12-19/matrix/cores/`. **Not run yet:** `a2600-stella2014`,
+`vectrex-vecx`, `doom-prboom`, `quake-tyrquake`, `cavestory-nxengine`, `dos-dosbox`, `arcade-mame2003_plus`,
+`mrboom`, `a8-atari800`, `cpc-cap32`, `zx-fuse`, `c64-vice_x64`, `intv-freeintv`, `outrun-cannonball`
+(`PS3_IP=... ./ps3test.sh <labels>`; delete their `*.state.auto` first or the run tests resume, not the core).
+
+### Still to test
+
+1. The save-state hang above (first).
+2. Portable package as a clean install: rename `USRDIR/cores` and the user folder aside, install
+   `build/stage-portable`, start, check menu and tabs, install Nestopia with the Core Downloader from
+   `dist/updater` served by the Mac (`core_updater_buildbot_cores_url`), then restore. Rebuild with
+   `scripts/build.sh --all --portable` first.
+3. Menu flicker the owner saw in the main menu after closing Tekken 3: not reproduced yet. Compare menu FPS
+   after a PS1 game (3 swapchain images in its override) with a fresh start.
+4. Bezels (the PS1 session's `docs/internal/bezels-test-note.md`).
+5. Owner at the console: Tekken 3 sound and input lag, multiMAN (3.5), sound with the separate resampler,
+   RetroAchievements login.
+6. FPS of mGBA and Gearboy colour correction and PS1 dithering off (section 4), then ship or drop them.
+7. Other PS1 games with auto frameskip; the BIOS Downloader's failed-download case; CRT at 1080p on 2D cores.
+8. Later: netplay crossplay with the Mac and two PS3s, Core Downloader from the published release,
+   FBNeo/ScummVM after the TOC fix.
+
+Known limits found today: 0022 screenshots crop to the game's viewport (menus lose their edges, the FPS
+counter is not captured); in RPCS3 they need Write Color Buffers; Scanlines look uneven on 480i PS1 games
+scaled 2.25x (CRT looks even); RPCS3 in the container dies of memory when a core SELF is started straight
+from its command line (use the launcher and `LOAD_CONTENT`).
+
 ## 1. What changed since 0.1.0's commit
 
 | Area | Files | Summary |
