@@ -30,7 +30,8 @@ start() {
   stop
   ux sh -c 'for w in $(xdotool search --name "^Welcome to RPCS3" 2>/dev/null); do xdotool windowclose $w; done; true'
   docker exec "$C" rm -f "$RLOG"
-  docker exec -d -u abc -e HOME=/config -e DISPLAY=:1 -e XAUTHORITY="$XAUTH" "$C" \
+  # XDG_RUNTIME_DIR: without it RPCS3 finds no PulseAudio socket and opens no audio backend.
+  docker exec -d -u abc -e HOME=/config -e DISPLAY=:1 -e XAUTHORITY="$XAUTH" -e XDG_RUNTIME_DIR=/config/.XDG "$C" \
     sh -c 'cd /config && exec /opt/rpcs3/AppRun --no-gui "$@" > /config/retrorsx-stdout.log 2>&1' rpcs3 "$@"
 }
 
