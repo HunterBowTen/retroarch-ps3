@@ -6,8 +6,10 @@
 
 ## Drive format
 
-Use a USB drive with **one FAT32 partition** and an **MBR** (Master Boot Record)
-partition table. If your drive already works, skip to the [folder layout](#folder-layout).
+A USB drive with **one FAT32 partition** and an **MBR** (Master Boot Record)
+partition table works best: the PS3 reads it itself. RetroRSX also reads
+[NTFS and exFAT drives](#ntfs-and-exfat-drives). If your drive already works, skip to
+the [folder layout](#folder-layout).
 
 **Back up the drive first. Formatting erases its contents.**
 
@@ -17,9 +19,30 @@ partition table. If your drive already works, skip to the [folder layout](#folde
 - On Windows, choose **FAT32**. If the formatter only offers NTFS or exFAT,
   use a FAT32 formatter that supports the size of your drive.
 
-RetroRSX uses the USB paths mounted by the PS3. Use FAT32 with MBR even if
-another homebrew app can read NTFS. Avoid exFAT and GPT. Each file must be
-smaller than 4 GiB.
+On FAT32 each file must be smaller than 4 GiB.
+
+### NTFS and exFAT drives
+
+RetroRSX reads NTFS and exFAT drives itself, **read-only**: you can keep games on
+a drive you also use with a computer, and files can be larger than 4 GiB.
+
+- In *Load Content*, each NTFS partition appears below the `/dev_usb` entries as
+  `/ntfs0a:/`: USB port 0, first partition. The second partition is `/ntfs0b:/`, and a drive
+  in the next port is `/ntfs1a:/`. An exFAT drive appears as `/exfat0:/`.
+- MBR and GPT drives both work. On a drive with NTFS partitions, other partitions
+  (exFAT ones included) are not read.
+- Nothing is written to these drives. Saves, save states and screenshots stay on
+  the PS3's internal drive.
+- Only the first 2 TiB of a drive can be read (at the usual 512-byte sectors). An
+  NTFS partition larger than that is not shown at all. On a larger exFAT drive, a
+  game stored past that point fails to load.
+- A Windows drive left hibernated by Fast Startup can still be read.
+- Plug the drive in before you start RetroRSX. A drive plugged in later appears
+  the next time you open *Load Content*.
+- `ROMS/<system>/` folders on these drives get [system lists](online.md#systems-in-the-menu)
+  in the menu, as on a FAT32 drive.
+- Install the RetroRSX package itself from a FAT32 drive, because the PS3's installer can't read
+  NTFS or exFAT.
 
 ## Folder layout
 
@@ -52,7 +75,8 @@ folder under `ROMS` at the root of the drive:
 
 To play, choose *Load Core* and the system’s core, then *Load Content* and the
 game under `/dev_usb000/ROMS/<folder>/`. A drive in another USB port may be
-`/dev_usb001` or higher.
+`/dev_usb001` or higher. On an [NTFS or exFAT drive](#ntfs-and-exfat-drives), the game is under
+`/ntfs0a:/ROMS/<folder>/` or `/exfat0:/ROMS/<folder>/`.
 
 With these folder names, each system with a folder also gets its own list in the
 menu, with box art: see [systems in the menu](online.md#systems-in-the-menu).

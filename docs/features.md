@@ -18,6 +18,7 @@ To set one up, see [configure the main features](configuring.md).
 | Run-Ahead | Less input lag on light cores | PS3 (NES, 1 frame, full speed) | [Run-Ahead](online.md#run-ahead) |
 | Cheats | libretro's cheat collection | PS3 (the download takes about 16 minutes to unpack) | [Cheats](online.md#cheats) |
 | Button remaps | Per game or per core | PS3 (a game remap saved and loaded again) | [Controller shortcuts](playing-games.md#controller-shortcuts) |
+| NTFS and exFAT drives | Games on NTFS and exFAT USB drives, read-only, files over 4 GiB included | Not yet: builds, needs a PS3 test | [NTFS and exFAT](usb-drives.md#ntfs-and-exfat-drives) |
 
 ## Picture and menu
 
@@ -62,6 +63,5 @@ All of these need the PS3 connected to the internet.
 - **RetroArch shaders and video or audio filters.** The PS3 driver has no shader
   interface, and filters are loadable modules the PS3 build can't use. The
   [CRT filter](online.md#crt-filter) is RetroRSX's own replacement.
-- **NTFS and exFAT drives.** Use [FAT32](usb-drives.md#drive-format).
 - **Cores too slow for a PS3**: see [not included](cores.md#not-included).
 - **HEN** is untested.

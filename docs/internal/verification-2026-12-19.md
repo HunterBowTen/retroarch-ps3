@@ -96,6 +96,8 @@ PCE Fast 60.4, SuperGrafx 60.0, WonderSwan 60.0, Beetle VB hung (resume load). S
 7. Other PS1 games with auto frameskip; the BIOS Downloader's failed-download case; CRT at 1080p on 2D cores.
 8. Later: netplay crossplay with the Mac and two PS3s, Core Downloader from the published release,
    FBNeo/ScummVM after the TOC fix.
+9. NTFS and exFAT drives (patch 0030, 21 December): never run on a PS3. Checklist in
+   [usb-drives.md](usb-drives.md#testing-on-the-ps3).
 
 Known limits found today: 0022 screenshots crop to the game's viewport (menus lose their edges, the FPS
 counter is not captured); in RPCS3 they need Write Color Buffers; Scanlines look uneven on 480i PS1 games

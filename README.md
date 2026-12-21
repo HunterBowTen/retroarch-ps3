@@ -47,7 +47,8 @@ settings and saves. The package includes a game, Mr.Boom, so you can play before
 
 **Your games**
 
-- **A library, not a file browser.** Put games in `ROMS/<system>/` on a USB drive and each system appears
+- **A library, not a file browser.** Put games in `ROMS/<system>/` on a USB drive (FAT32, or
+  [NTFS and exFAT](docs/usb-drives.md#ntfs-and-exfat-drives), read-only) and each system appears
   in the menu, with box art and title screens downloaded as you browse.
 - **Resume where you left off.** 18 console and handheld cores save when you close a game and load when
   you start it again.
@@ -146,7 +147,7 @@ Replace `<user>` with the PS3 user's folder, for example `00000001`.
 
 | Data | Location on the PS3 |
 | --- | --- |
-| Games | `/dev_usb000/ROMS/<system>/` on a USB drive, or `/dev_hdd0/ROMS/<system>/` ([folder names](docs/usb-drives.md#folder-layout)) |
+| Games | `/dev_usb000/ROMS/<system>/` on a USB drive (`/ntfs0a:/ROMS/` or `/exfat0:/ROMS/` on [NTFS and exFAT](docs/usb-drives.md#ntfs-and-exfat-drives)), or `/dev_hdd0/ROMS/<system>/` ([folder names](docs/usb-drives.md#folder-layout)) |
 | Settings | `/dev_hdd0/home/<user>/retrorsx/retroarch.cfg` |
 | In-game saves | `/dev_hdd0/home/<user>/retrorsx/savefiles/` |
 | Save states | `/dev_hdd0/home/<user>/retrorsx/savestates/` |
@@ -164,7 +165,7 @@ Replace `<user>` with the PS3 user's folder, for example `00000001`.
 | [Configure the main features](docs/configuring.md) | Short recipes: CRT filter, bezels, rewind, language, netplay and more |
 | [Playing games](docs/playing-games.md) | Starting a game, controller shortcuts, choosing a core, saving |
 | [Systems and cores](docs/cores.md) | Every core with its measured speed on a PS3 |
-| [USB drives and folders](docs/usb-drives.md) | Drive format, every folder name and file type, arcade romsets |
+| [USB drives and folders](docs/usb-drives.md) | Drive format (FAT32, NTFS, exFAT), every folder name and file type, arcade romsets |
 | [BIOS and system files](docs/bios.md) | Downloading or copying BIOS files; the file list per core |
 | [Online features and extras](docs/online.md) | Each feature in detail: downloads, library, netplay, picture, saving |
 | [Updating, backing up and removing](docs/updating.md) | Keeping saves safe, adding a core by hand, uninstalling |
@@ -190,6 +191,9 @@ Replace `<user>` with the PS3 user's folder, for example `00000001`.
 - Bezels from [overlay-borders](https://github.com/libretro/overlay-borders) (the "NyNy77 1080 Bezel" set,
   MIT). The packages include its licence in `USRDIR/overlays/bezels/LICENSE`.
 - Box art from [libretro-thumbnails](https://github.com/libretro-thumbnails).
+- NTFS drives through Estwald's [libntfs_ext](https://github.com/Estwald/libntfs_ext) (GPL v2 or later; the
+  copy in [ManaGunZ](https://github.com/Zarh/ManaGunZ)), exFAT drives through ChaN's
+  [FatFs](https://elm-chan.org/fsw/ff/) (BSD-style licence).
 
 ## License
 

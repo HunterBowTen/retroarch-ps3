@@ -19,7 +19,7 @@ downloads and temporary files. Use a path without spaces.
    brew install make libelf gmp openssl@3 pkgconf
    git clone https://github.com/HunterBowTen/retroarch-ps3.git
    cd retroarch-ps3
-   command -v git zip perl shasum gmake
+   command -v git zip unzip curl perl shasum gmake
    ```
 
 3. From the repository root, run the block below in a fresh SDK directory.
@@ -150,6 +150,11 @@ release packages.
 ## Verify or troubleshoot
 
 Run `python3 scripts/check-docs.py` from a checkout with Python 3.9 or later.
+
+After a change to the NTFS and exFAT code in `src/usb-drives/`, run `scripts/usb-drives-test.sh`. It runs
+that code on disk images instead of USB drives, in about 20 seconds: on Linux directly, on a Mac in Docker.
+It fetches libntfs_ext and FatFs itself the first time (`scripts/fetch-usb-drives.sh`). See
+[the drive tests](internal/usb-drives.md#synthetic-drive-tests).
 After `scripts/build.sh --all --portable`, add `--build` to compare the staged
 files, ZIPs and [BIOS reference](bios.md). Use `--write-bios` only when you
 want to regenerate the firmware table. Review the diff before committing.
@@ -174,11 +179,12 @@ fetched at pinned commits during the build.
 
 | Path | Purpose |
 | --- | --- |
-| [versions.env](../versions.env) | RetroArch, toolchain, PSL1GHT, and core-info pins; package name, version, and IDs |
+| [versions.env](../versions.env) | RetroArch, toolchain, PSL1GHT, core-info, libntfs_ext and FatFs pins; package name, version, and IDs |
 | [cores.txt](../cores.txt) | Systems, core preference order, source repositories, pinned commits, and build arguments |
 | [patches/retroarch/](../patches/retroarch/) | Local RetroArch patches |
 | [patches/cores/](../patches/cores/) | Local core patches, grouped by source repository |
 | [scripts/build.sh](../scripts/build.sh) | Fetch, patch, compile, link, and package |
+| [src/usb-drives/](../src/usb-drives/) | RetroRSX's own code for NTFS and exFAT USB drives, built with libntfs_ext and FatFs (pinned in versions.env) |
 
 On the PS3, each core is a separate executable linked with RetroArch. The launcher
 (`EBOOT.BIN`) starts the last core used, falling back to the first executable in

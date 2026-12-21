@@ -40,7 +40,8 @@ cores with this release's when they differ.
 
 RetroRSX ships an empty list (playlist) for each system in the
 [USB folder layout](usb-drives.md#folder-layout). When RetroRSX starts and finds
-`ROMS/<folder>` on a USB drive (`/dev_usb000` to `/dev_usb007`) or `/dev_hdd0/ROMS`
+`ROMS/<folder>` on a USB drive (`/dev_usb000` to `/dev_usb007`, or an
+[NTFS or exFAT drive](usb-drives.md#ntfs-and-exfat-drives)) or `/dev_hdd0/ROMS`
 with something in it, it adds that system's list to the menu, with the system's icon.
 Empty folders get no list, so the menu shows only systems you have games for. To fill a list:
 

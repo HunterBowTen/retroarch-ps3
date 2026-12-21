@@ -8,7 +8,7 @@ try one uncompressed NES game to check the USB drive separately.
 
 | Symptom | What to check first |
 | --- | --- |
-| Package missing in Package Manager | Put the extracted `.pkg` at the USB root. Check [FAT32 and MBR](usb-drives.md#drive-format) before considering a reformat. |
+| Package missing in Package Manager | Put the extracted `.pkg` at the USB root of a FAT32 drive: the PS3's installer can't read NTFS or exFAT. Check [FAT32 and MBR](usb-drives.md#drive-format) before considering a reformat. |
 | No cores listed | A clean portable install needs [individual cores](updating.md#add-a-core-to-portable). Check for an extra directory above `cores/`. |
 | Old cores still listed | Updates leave previous files in place. Check the [current list](cores.md) before reporting a removed core. |
 | Cross goes back | Try Circle. If the console normally confirms with Cross, quit, back up `retroarch.cfg` and set `menu_swap_ok_cancel_buttons = "false"`. Restart. |
@@ -17,8 +17,13 @@ try one uncompressed NES game to check the USB drive separately.
 ## USB and game files
 
 - **Drive missing** — Check whether the XMB sees it. Try a different port
-  and look for `/dev_usb001/` or higher. A drive visible in another homebrew
-  app may still use an unsupported filesystem.
+  and look for `/dev_usb001/` or higher. An NTFS or exFAT drive appears below
+  the `/dev_usb` entries as `/ntfs0a:/` or `/exfat0:/`. If you plugged it in
+  after starting RetroRSX, open *Load Content* again. An NTFS partition larger
+  than 2 TiB is not shown, and on a drive with NTFS partitions its exFAT
+  partitions are not read. See [NTFS and exFAT drives](usb-drives.md#ntfs-and-exfat-drives).
+- **Can't save to an NTFS or exFAT drive** — These drives are read-only. Saves,
+  states and screenshots go to the PS3's internal drive.
 - **Empty folder** — Select the correct core first. Check the [file extension](usb-drives.md#consoles-and-handhelds)
   and extract ordinary cartridge ZIPs. Ignore [Mac metadata files](usb-drives.md#copying-from-a-mac).
 - **CD audio or tracks missing** — Open the `.cue` file in a text editor

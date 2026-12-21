@@ -140,6 +140,7 @@ The prompt is off by default. In RPCS3, pressing OK didn’t resume loading. Che
 - [ ] Switch NES → SNES → NES. Check a game starts each time.
 - [ ] After a missing-file failure, load Mr.Boom from the menu. Record network retries separately and restart before another automated run.
 - [ ] Close content and quit before reconnecting USB to another port. Browse the new mount and reopen a game.
+- [ ] If you have an NTFS or exFAT drive with games under `ROMS/`: it appears in *Load Content* as `/ntfs0a:/` or `/exfat0:/`, its systems get lists in the menu, a game loads from it, and switching to another core's game on it works. See [NTFS and exFAT drives](usb-drives.md#ntfs-and-exfat-drives).
 - [ ] Restart the console fully and check settings and saves again. If a second user is available, check that each user keeps independent progress.
 
 ## 6. Send back

@@ -9,7 +9,8 @@ with it. The full package includes Mr.Boom, so you can try the controls immediat
 
 1. Choose **Load Core**. For a built-in game like Mr.Boom, wait for the menu to
    return and select **Start Core**. For your own game, choose **Load Content**.
-2. Open your USB drive and [select the right file](usb-drives.md#which-file-to-open).
+2. Open your USB drive (`/dev_usb000/`, or `/ntfs0a:/` and `/exfat0:/` for
+   [NTFS and exFAT](usb-drives.md#ntfs-and-exfat-drives)) and [select the right file](usb-drives.md#which-file-to-open).
    For a PlayStation disc with several tracks, open the cue sheet once.
 3. To change games, save in the game first. Click both sticks and choose
    **Close Content**. Open **Load Content** again for the same system, or
