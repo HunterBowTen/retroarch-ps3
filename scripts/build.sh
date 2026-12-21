@@ -21,13 +21,16 @@ and the next one is tried.
 Environment:
   PS3DEV  the ps3toolchain install with PSL1GHT (required),
           e.g. ~/.ps3toolchain/nightly-2026-10-11/ps3dev
-  JOBS    parallel jobs (default: all CPUs)
+  JOBS    parallel jobs (default: half the CPUs)
   PREBUILT  a folder of per-core zips from earlier builds (the release workflow's
           parallel jobs): cores are taken from it instead of being built, and a
           core with no zip there counts as failed
-  USE_CCACHE  1 to compile RetroArch through ccache (the release workflow keeps
-          its cache between runs). Builds made from the cache show the build
-          date of the first compile in the menu.
+  USE_CCACHE  0 not to compile RetroArch through ccache, which is used whenever it
+          is installed (the release workflow keeps its cache between runs).
+          Builds made from the cache show the build date of the first compile
+          in the menu.
+  GRIFFIN_PARTS  how many objects RetroArch's griffin.c is cut into, compiled
+          side by side (default 8; 1 builds it whole)
 EOF
 }
 
@@ -204,6 +207,27 @@ build_core() {
   cp "$lib" "$OUT/$core.a" && printf '%s\n' "$key" > "$OUT/$core.a.key"
 }
 
+# RetroArch's objects for make (OBJ=...), from the tree $1 and its extra make arguments:
+# griffin.o, all of RetroArch in one compile on one CPU core, cut into $GRIFFIN_PARTS
+# objects that make compiles side by side (scripts/split-griffin.py).
+ra_obj() {
+  local dir="$1" parts objs cmd
+  shift
+  objs="$(cd "$dir" && CFLAGS="$RA_CFLAGS" $MAKE -s -f Makefile.psl1ght info "$MACHDEP" "$@" | sed -n 's/^OBJ: //p')" &&
+    [ -n "$objs" ] || return 1
+  if [ "$GRIFFIN_PARTS" -gt 1 ]; then
+    # griffin.c through the preprocessor with the build's own command: the code each line
+    # gives the compiler, which the parts are balanced by
+    cmd="$(cd "$dir" && CFLAGS="$RA_CFLAGS" $MAKE -n -B V=1 -f Makefile.psl1ght griffin/griffin.o "$MACHDEP" "$@" |
+      grep -- '-c griffin/griffin.c')" && [ -n "$cmd" ] || return 1
+    cmd="${cmd/-c griffin\/griffin.c/-E griffin/griffin.c}"
+    ( cd "$dir" && eval "${cmd/-o griffin\/griffin.o/-o griffin/griffin.i}" ) || return 1
+    parts="$(python3 -I "$ROOT/scripts/split-griffin.py" "$dir/griffin/griffin.c" "$GRIFFIN_PARTS" "$dir/griffin/griffin.i")" || return 1
+    objs="${objs/griffin\/griffin.o/$parts}"
+  fi
+  printf 'OBJ=%s\n' "$objs"
+}
+
 # Links RetroArch with a core into $OUT/<core>_libretro_psl1ght.SELF.
 link_core() {
   local core="$1"
@@ -212,7 +236,7 @@ link_core() {
   cp "$OUT/$core.a" "$RA/libretro_psl1ght.a"
   # The ELF depends only on RetroArch's objects, so a new core would not relink it.
   rm -f "$RA/retroarch_psl1ght.elf" "$RA/retroarch_psl1ght.self"
-  ( cd "$RA" && CFLAGS="$RA_CFLAGS" $MAKE -f Makefile.psl1ght -j"$JOBS" "$MACHDEP" "${RA_IDS[@]}" ${RA_CC[@]+"${RA_CC[@]}"} ) > "$log" 2>&1 < /dev/null &&
+  ( cd "$RA" && CFLAGS="$RA_CFLAGS" $MAKE -f Makefile.psl1ght -j"$JOBS" "$MACHDEP" "$RA_OBJ" "${RA_IDS[@]}" ${RA_CC[@]+"${RA_CC[@]}"} ) > "$log" 2>&1 < /dev/null &&
     [ -f "$RA/retroarch_psl1ght.self" ] ||
     { echo "link failed" > "$RUN/$core"; show_tail "$log"; return 1; }
   cp "$RA/retroarch_psl1ght.self" "$OUT/${core}_libretro_psl1ght.SELF"
@@ -292,11 +316,16 @@ export PATH="$PS3DEV/bin:$PS3DEV/ppu/bin:$PS3DEV/spu/bin:$PATH"
 psl1ght_id="$(find "$PS3DEV/ppu/lib" "$PS3DEV/ppu/include" -type f \( -name '*.a' -o -name '*.h' \) |
   LC_ALL=C sort | xargs shasum | shasum | cut -c1-16)"
 TOOLCHAIN_ID="$(ppu-gcc --version | head -n 1) $PS3DEV $psl1ght_id"
-# RetroArch's make arguments for its compilers: ccache wrappers with USE_CCACHE=1, else none.
+# RetroArch's make arguments for its compilers: ccache wrappers when ccache is installed
+# (USE_CCACHE=0 turns it off), else none. With griffin in parts, a change to one file
+# recompiles only its part: the others come out of the cache.
 RA_CC=()
-if [ "${USE_CCACHE:-0}" = 1 ]; then
+if [ -z "${USE_CCACHE:-}" ]; then
+  if command -v ccache > /dev/null; then USE_CCACHE=1; else USE_CCACHE=0; fi
+fi
+if [ "$USE_CCACHE" = 1 ]; then
   # Given to make as CC and CXX: PSL1GHT's rules put the toolchain first on PATH, so a
-  # wrapper on PATH would never run. Only RetroArch, one long single-file compile, uses it.
+  # wrapper on PATH would never run. Only RetroArch, a few long compiles, uses it.
   command -v ccache > /dev/null || die "USE_CCACHE=1 needs ccache"
   wrap="$BUILD/ccache-bin"
   mkdir -p "$wrap"
@@ -315,7 +344,12 @@ case "$($MAKE --version 2>/dev/null)" in
   "GNU Make "[4-9]*) ;;
   *) die "GNU Make 4 or newer is needed (gmake or make)" ;;
 esac
-JOBS="${JOBS:-$(sysctl -n hw.ncpu 2>/dev/null || nproc)}"
+# Half the CPU cores by default, so a build leaves the Mac usable; JOBS=N to change it.
+JOBS="${JOBS:-$(( ($(sysctl -n hw.ncpu 2>/dev/null || nproc) + 1) / 2 ))}"
+# griffin.c in 8 parts: about 2 minutes instead of 6 on the test Mac with 4 jobs, and a
+# change to one file recompiles one part, most in under a minute. GRIFFIN_PARTS=1 builds
+# it whole.
+GRIFFIN_PARTS="${GRIFFIN_PARTS:-8}"
 # griffin.o holds all of RetroArch, and one object's TOC may not pass 64 KiB.
 # ps3toolchain's GCC adds -fdata-sections to every compile, so each variable and
 # string takes its own TOC entry; -fno-data-sections -fno-merge-constants let them
@@ -376,6 +410,8 @@ fetch_bezels > "$LOGS/bezels-fetch.log" 2>&1 < /dev/null ||
 # names it (patch 0030).
 build_usb_drives || die "could not build the NTFS and exFAT library"
 export PS3_USB_DRIVES="$USB_DRIVES"
+
+RA_OBJ="$(ra_obj "$RA")" || die "could not list RetroArch's objects"
 
 say "salamander (EBOOT.BIN): building"
 ( cd "$RA" && CFLAGS="$RA_CFLAGS" $MAKE -f Makefile.psl1ght.salamander -j"$JOBS" "${RA_IDS[@]}" ${RA_CC[@]+"${RA_CC[@]}"} ) > "$LOGS/salamander.log" 2>&1 < /dev/null &&
@@ -510,9 +546,10 @@ if [ $portable -eq 1 ]; then
   prepare "$RETROARCH_REPO" "$RETROARCH_COMMIT" "$RA_DUMMY" "$ROOT/patches/retroarch" "$RA_IDENTITY" > "$LOGS/retroarch-dummy-fetch.log" 2>&1 < /dev/null ||
     { show_tail "$LOGS/retroarch-dummy-fetch.log"; die "could not fetch or patch RetroArch"; }
   say "RetroArch with no core: building"
+  dummy_obj="$(ra_obj "$RA_DUMMY" HAVE_STATIC_DUMMY=1)" || die "could not list RetroArch's objects"
   # The ELF depends only on RetroArch's objects: a new NTFS and exFAT library would not relink it.
   rm -f "$RA_DUMMY/retroarch_psl1ght.elf" "$RA_DUMMY/retroarch_psl1ght.self"
-  ( cd "$RA_DUMMY" && CFLAGS="$RA_CFLAGS" $MAKE -f Makefile.psl1ght -j"$JOBS" HAVE_STATIC_DUMMY=1 "$MACHDEP" "${RA_IDS[@]}" ${RA_CC[@]+"${RA_CC[@]}"} ) > "$LOGS/retroarch-dummy.log" 2>&1 < /dev/null &&
+  ( cd "$RA_DUMMY" && CFLAGS="$RA_CFLAGS" $MAKE -f Makefile.psl1ght -j"$JOBS" HAVE_STATIC_DUMMY=1 "$MACHDEP" "$dummy_obj" "${RA_IDS[@]}" ${RA_CC[@]+"${RA_CC[@]}"} ) > "$LOGS/retroarch-dummy.log" 2>&1 < /dev/null &&
     [ -f "$RA_DUMMY/retroarch_psl1ght.self" ] ||
     { show_tail "$LOGS/retroarch-dummy.log"; die "the build of RetroArch with no core failed"; }
   # Salamander starts the first executable in USRDIR/cores; this one opens the menu.
