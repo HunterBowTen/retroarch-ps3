@@ -22,9 +22,16 @@ It costs no measurable speed. [More](online.md#crt-filter).
 1. Open **Settings → On-Screen Display → On-Screen Overlay**.
 2. Turn **Display Overlay** on. Each system shows its own bezel.
 
+The first time, the PS3 needs the internet: the bezels download (3.2 MB, once) and appear
+a few seconds after the game starts.
+
 If a black band shows between the game and the bezel, turn **Settings → Video →
 Scaling → Integer Scale** off. Bezels may cost speed in heavy cores.
 [More](online.md#bezels).
+
+**FPS counter:** **Settings → On-Screen Display → On-Screen Notifications →
+Notification Visibility → Display Framerate**. It stays on in every game until you turn
+it off. **Display Statistics** in the same list adds frame times.
 
 ## Saving
 

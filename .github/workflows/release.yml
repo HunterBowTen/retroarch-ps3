@@ -219,7 +219,7 @@ jobs:
           mkdir release
           cp "dist/retrorsx-$VERSION-full.pkg" "dist/retrorsx-$VERSION-portable.pkg" dist/cores/*.zip release/
           # The Core Downloader's list and cores-only zips (index-extended, *.SELF.zip)
-          cp dist/updater/index-extended dist/updater/*.SELF.zip dist/updater/lang-*.pack release/
+          cp dist/updater/index-extended dist/updater/*.SELF.zip dist/updater/lang-*.pack dist/updater/names-*.txt dist/updater/xmb-assets.zip dist/updater/bezels.zip release/
           cp dist/results.tsv "release/retrorsx-$VERSION-cores.tsv"
           (cd release && sha256sum -- * > SHA256SUMS && cat SHA256SUMS | head -n 3)
           {

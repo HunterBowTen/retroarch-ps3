@@ -242,6 +242,19 @@ link_core() {
   cp "$RA/retroarch_psl1ght.self" "$OUT/${core}_libretro_psl1ght.SELF"
 }
 
+# Writes the downloads that are not in the packages to dist/updater: the bezels
+# (bezels.zip, patch 0027) and the libretro-thumbnails name lists that patch 0015 matches
+# box art against, as names-<system, "_" for " ">.txt, which RetroRSX fetches the first
+# time it looks for a system's box art.
+updater_extras() {
+  local f name
+  mkdir -p "$DIST/updater" && cp "$BUILD/bezels.zip" "$DIST/updater/bezels.zip" || return 1
+  for f in "$ROOT"/assets/thumbnail-names/*.txt; do
+    name="$(basename "$f" .txt)"
+    cp "$f" "$DIST/updater/names-${name// /_}.txt" || return 1
+  done
+}
+
 # Writes the menu's language packs (patch 0025) to dist/updater, from the RetroArch tree $1:
 # its makefile compiles one object per language with the build's own flags.
 langs_done=0
@@ -433,6 +446,11 @@ new_stage() {
   # Bezels for the black bars beside a game, off until the user turns Display Overlay on.
   python3 -I "$ROOT/scripts/bezels.py" "$BEZELS_SRC" "$ROOT/bezels.txt" "$TITLE_ID" "$stage/USRDIR" >&2 ||
     die "could not copy the bezels"
+  # The bezels themselves are a download (patch 0027): the package keeps only each core's
+  # setting that names its bezel, and bezels.zip goes to dist/updater (updater_extras).
+  rm -f "$BUILD/bezels.zip" &&
+    ( cd "$stage/USRDIR/overlays" && zip -q -r -X "$BUILD/bezels.zip" bezels ) &&
+    rm -rf "$stage/USRDIR/overlays/bezels" || die "could not zip the bezels"
   # Where the BIOS Downloader finds each missing file (patch 0024).
   cp "$ROOT/bios-sources.txt" "$stage/USRDIR/bios-sources.txt"
   # Empty system playlists, seeded for each ROMS folder found on a drive (patch 0013).
@@ -537,6 +555,7 @@ if [ -n "$systems" ]; then
   python3 -I "$ROOT/scripts/updater-files.py" "$stage/USRDIR/cores" "$DIST/updater" $ship ||
     die "could not write the Core Downloader files"
   lang_packs "$RA" || die "could not write the language packs"
+  updater_extras || die "could not write the bezels and the thumbnail name lists"
   say "results: $results"
 fi
 
@@ -557,5 +576,9 @@ if [ $portable -eq 1 ]; then
   new_stage "$stage"
   cp "$RA_DUMMY/retroarch_psl1ght.self" "$stage/USRDIR/cores/retroarch_libretro_psl1ght.SELF"
   lang_packs "$RA_DUMMY" || die "could not write the language packs"
+  updater_extras || die "could not write the bezels and the thumbnail name lists"
+  # XMB's font and menu icons: a download (patch 0026), as Ozone is the default menu
+  python3 -I "$ROOT/scripts/xmb-assets.py" split "$stage/USRDIR/assets" "$DIST/updater/xmb-assets.zip" >&2 ||
+    die "could not split off the XMB assets"
   pack "$stage" "$PKG_BASE-portable.pkg"
 fi

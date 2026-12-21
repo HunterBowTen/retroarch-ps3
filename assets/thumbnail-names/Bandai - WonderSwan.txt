@@ -1,0 +1,390 @@
+13D Mapping Tool (World) (v1.10) (WonderWitch) (Program) (Unl)
+7Anchor Field 2 (1999-06-24)(Sammy)[SWJ-SUM004]
+7Anchor Field 2 (1999-06-24)(Sammy)[f EEPROM][SWJ-SUM004]
+7Anchorz Field (Japan)
+7Armored Unit (1999-11-18)(Sammy)[SWJ-SUM003]
+7Armored Unit (1999-11-18)(Sammy)[f EEPROM][o][SWJ-SUM003]
+7Armored Unit (1999-11-18)(Sammy)[o][SWJ-SUM003]
+7Armored Unit (Japan)
+1BANDAI Default Splash Screen (Japan) (Program)
+7Bakusou Dekotora Densetsu (1999-12-22)(Human)[SWJ-KGT003]
+7Bakusou Dekotora Densetsu for WonderSwan (Japan)
+7Beatmania (1999-04-28)(Konami)[SWJ-KNM001]
+1Broom (World) (WonderWitch) (Program) (Unl)
+7Buffers Evolution (1999-12-09)(Bandai)[SWJ-BAN01B]
+7Buffers Evolution (1999-12-09)(Bandai)[f EEPROM][SWJ-BAN01B]
+7Buffers Evolution (Japan)
+7Cardcaptor Sakura - Sakura to Fushigi na Clow Card (1999-12-02)(Bandai)[SWJ-BAN01A]
+7Cardcaptor Sakura - Sakura to Fushigi na Clow Card (Japan)
+1Challenge Eiwa Jiten (Japan)
+7Chaos Gear - Michibikareshi Mono (1999-05-27)(Bandai)[SWJ-BAN00B]
+7Chaos Gear - Michibikareshi Mono (Japan)
+7Chocobo no Fushigi na Dungeon for WonderSwan (Japan) (Rev 1)
+7Chocobo no Fushigi na Dungeon for WonderSwan (Japan) (Rev 2)
+7Chocobo no Fushigi na Dungeon for WonderSwan (Japan) (Rev 3)
+7Chocobo no Fushigi na Dungeon for WonderSwan Rev 1 (1999)(Bandai)[SWJ-BAN002]
+7Chocobo no Fushigi na Dungeon for WonderSwan Rev 2 (1999)(Bandai)[SWJ-BAN002]
+7Chocobo no Fushigi na Dungeon for WonderSwan Rev 3 (1999)(Bandai)[SWJ-BAN002]
+7Chou Aniki - Otoko no Tamafuda (2000-02-10)(NCS)[SWJ-BAN023]
+7Chou Aniki - Otoko no Tamafuda (Japan) (Rev 4)
+7Chou Denki Card Battle - Youfu Makai (Japan) (Rev 3)
+7Chou Denki Card Game - Youfu Makai - Kikuchi Shuukou (1999-12-16)(Kobunsha)[SWJ-KBS002]
+1Chuu 1 Ei Suu Koku Pack (Japan)
+1Chuu 1 Ei Suu Koku Pack (New Crown, Total English Taiou Ban) (Japan)
+1Chuu 1 Ei Suu Koku Pack (New Horizon, Columbus21 Taiou Ban) (Japan)
+1Chuu 1 Ei Suu Koku Pack (Sunshine, One World Taiou Ban) (Japan)
+1Chuu 1 English (New Crown, Total English Taiou Ban) (Japan) (2BB113)
+1Chuu 1 English (New Crown, Total English Taiou Ban) (Japan) (3BB113)
+1Chuu 1 English (New Crown, Total English Taiou Ban) (Japan) (4BB113)
+1Chuu 1 English (New Horizon, Columbus21 Taiou Ban) (Japan) (3BB111)
+1Chuu 1 English (New Horizon, Columbus21 Taiou Ban) (Japan) (4BB111)
+1Chuu 1 English (Sunshine, One World Taiou Ban) (Japan)
+1Chuu 1 Kokugo - Hyakunin Isshu (Japan)
+1Chuu 1 Suugaku (Japan)
+1Chuu 2 Ei Suu Koku Pack (New Crown, Total English Taiou Ban) (Japan) (4BP203)
+1Chuu 2 Ei Suu Koku Pack (New Crown, Total English Taiou Ban) (Japan) (6FP203)
+1Chuu 2 Ei Suu Koku Pack (New Horizon, Columbus21 Taiou Ban) (Japan)
+1Chuu 2 Ei Suu Koku Pack (Sunshine, One World Taiou Ban) (Japan)
+1Chuu 2 English (New Crown, Total English Taiou Ban) (Japan)
+1Chuu 2 English (Sunshine, One World Taiou Ban) (Japan)
+1Chuu 2 Kokugo (Japan)
+1Chuu 2 Suugaku (Japan)
+1Chuu 3 Ei - Suu - Koumin Pack (New Crown, Total English Taiou Ban) (Japan) (6FP313)
+1Chuu 3 Ei - Suu - Koumin Pack (New Horizon, Columbus21 Taiou Ban) (Japan)
+1Chuu 3 English (New Crown, Total English Taiou Ban) (Japan)
+1Chuu 3 English (New Horizon, Columbus21 Taiou Ban) (Japan)
+1Chuu 3 Suugaku (Japan)
+1Chuugaku Chiri (Japan) (2BD410)
+1Chuugaku Chiri (Japan) (3BD410)
+1Chuugaku Chiri (Japan) (4BD410)
+1Chuugaku Chiri - Rekishi Pack (Chiri Soft - Rekishi Soft Kanzen Taiou Ban) (Japan) (2BD400)
+1Chuugaku Chiri - Rekishi Pack (Chiri Soft - Rekishi Soft Kanzen Taiou Ban) (Japan) (4BD400)
+1Chuugaku Chiri - Rekishi Pack (Chiri Soft - Rekishi Soft Kanzen Taiou Ban) (Japan) (6FD400)
+1Chuugaku Chiri - Rekishi Pack (Rekishi Juuyou Yougo Jiten Shuuroku) (Japan)
+1Chuugaku Koumin (Japan)
+1Chuugaku Rekishi (Japan)
+1Chuugaku Rika (1-bunya) (Japan) (2BF411)
+1Chuugaku Rika (1-bunya) (Japan) (5FF411)
+1Chuugaku Rika (1-bunya) (Japan) (6FF421)
+1Chuugaku Rika (2-bunya) (Japan) (2BF412)
+1Chuugaku Rika (2-bunya) (Japan) (5FF412)
+1Chuugaku Rika (2-bunya) (Japan) (6FF422)
+1Chuugaku Rika Pack (1-bunya Soft - 2-bunya Soft Kanzen Taiou Ban) (Japan) (2BF400)
+1Chuugaku Rika Pack (1-bunya Soft - 2-bunya Soft Kanzen Taiou Ban) (Japan) (6FF400)
+1Chuugaku Rika Pack (1-bunya Soft - 2-bunya Soft Kanzen Taiou Ban) (Japan) (6FF401)
+1Chuugaku Rika Pack (1-bunya Soft - 2-bunya Soft Kanzen Taiou Ban) (Japan) (6FF420)
+1Chuugaku Rika Pack (Japan) (5FF400)
+7Clock Tower (1999-12-09)(Human)[SWJ-KGT002]
+7Clock Tower (1999-12-09)(Human)[o][SWJ-KGT002]
+7Clock Tower for WonderSwan (Japan) (Rev 1)
+7Crazy Climber (1999-07-29)(Nihon Bussan)[SWJ-NHB001]
+7Crazy Climber (1999-07-29)(Nihon Bussan)[o][SWJ-NHB001]
+7Crazy Climber (Japan)
+7D's Garage 21 Koubo Game - Tane o Maku Tori (Japan)
+7D's Garage 21 Koubo Game - Tane wo Maku Tori (1999-05-02)(Bandai)[SWJ-BAN01E]
+7D's Garage 21 Koubo Game - Tane wo Maku Tori (1999-05-02)(Bandai)[f EEPROM][SWJ-BAN01E]
+7Densha de Go! (1999-03-04)(Taito)[SWJ-TAT001]
+7Densha de Go! (Japan) (Rev 1)
+7Densha de Go! 2 (1999-10-07)(Taito)[SWJ-CFT001]
+7Densha de Go! 2 (Japan)
+7Digimon - Ver. WonderSwan (2000)(Bandai)(AS)
+7Digimon - Ver. WonderSwan (Hong Kong) (En)
+7Digimon Adventure - Anode Tamer (1999)(Bandai)[SWJ-BAN01C]
+7Digimon Adventure - Anode Tamer (Japan)
+7Digimon Adventure - Anode Tamer (Japan) (Rev 1)
+7Digimon Adventure - Anode Tamer Rev 1 (1999)(Bandai)[SWJ-BAN01C]
+7Digimon Adventure - Cathode Tamer (2000-01-20)(Bandai)[SWJ-BAN01D]
+7Digimon Adventure - Cathode Tamer (Japan)
+7Digimon Adventure 02 - Tag Tamers (2000)(Bandai)[SWJ-BAN032]
+7Digimon Adventure 02 - Tag Tamers (Japan)
+7Digimon Adventure 02 - Tag Tamers (Japan) (Rev 1)
+7Digimon Adventure 02 - Tag Tamers Rev 1 (2000)(Bandai)[SWJ-BAN032]
+7Digimon Adventure 02 - Tag Tamers Rev 1 (2000)(Bandai)[tr de DigitalZero Domain][v0.02-20030415]
+7Digimon Adventure 02 - Tag Tamers Rev 1 (2000)(Bandai)[tr en PmHacks][v0.25.2-20030924]
+7Digimon Adventure 02 - Tag Tamers Rev 1 (2000)(Bandai)[tr en PmHacks][v0.35-20031122]
+7Digital Monster - Ver. WonderSwan (1999-03-25)(Bandai)[SWJ-BAN005]
+7Digital Monster - Ver. WonderSwan (Japan) (Rev 1)
+7Digital Partner (2000-05-05)(Bandai)[SWJ-BAN02C]
+7Digital Partner (Japan)
+7Dokodemo Hamster (2000-01-06)(Interbec)[SWJ-BEC003]
+7Dokodemo Hamster (Japan)
+1Eiken 3-kyuu - 4-kyuu (Japan)
+7Engacho! (1999-10-28)(Nihon System)[SWJ-NAP001]
+7Engacho! (1999-10-28)(Nihon System)[f EEPROM][SWJ-NAP001]
+7Engacho! for WonderSwan (Japan)
+1Exnos (World) (Ja) (WonderWitch) (Program) (Unl)
+7Fever - Sankyo Koushiki Pachinko Simulation (1999-12-09)(Interbec)[SWJ-BEC002]
+7Fever - Sankyo Koushiki Pachinko Simulation (1999-12-09)(Interbec)[f EEPROM][SWJ-BEC002]
+7Fever - Sankyo Koushiki Pachinko Simulation for WonderSwan (Japan)
+7Final Lap 2000 (2000-03-23)(Bandai)[SWJ-BAN026]
+7Final Lap 2000 (2000-03-23)(Bandai)[f EEPROM][SWJ-BAN026]
+7Final Lap 2000 (Japan)
+7Fire Pro Wrestling (2000-08-21)(Naxat)[SWJ-KGT007]
+7Fire Pro Wrestling for WonderSwan (Japan) (Rev 5)
+7Fishing Freaks - Bass Rise (2000-02-24)(Interbec)[SWJ-BEC004]
+7Fishing Freaks - Bass Rise for WonderSwan (Japan)
+7From TV Animation One Piece - Mezase Kaizoku Ou! (2000-07-19)(Bandai)[SWJ-BAN02B]
+7From TV Animation One Piece - Mezase Kaizoku Ou! (2000-07-19)(Bandai)[f EEPROM][SWJ-BAN02B]
+7From TV Animation One Piece - Mezase Kaizoku Ou! (Japan)
+7Ganso Jajamaru-kun (1999-04-15)(Jaleco)[SWJ-JLC001]
+7Ganso Jajamaru-kun (Japan)
+7Glocal Hexcite (2000-06-29)(Gajin)[SWJ-KGT008]
+7Glocal Hexcite (2000-06-29)(Gajin)[o][SWJ-KGT008]
+7Glocal Hexcite (Japan)
+7Gomoku Narabe & Reversi - Touryuumon (2000-01-13)(Sammy)[SWJ-SUM006]
+7Gomoku Narabe & Reversi - Touryuumon (2000-01-13)(Sammy)[b trimmed][SWJ-SUM006]
+1Gomoku Narabe & Reversi - Touryuumon (Japan)
+1Gomoku Narabe & Reversi - Touryuumon (Japan)-image
+7Gomoku Narabe _ Reversi - Touryuumon (Japan)
+7Goraku Ou Tango! (1999-04-01)(Mebius)[SWJ-PAW001]
+7Goraku Ou Tango! (1999-04-01)(Mebius)[f SRAM Sekret][SWJ-PAW001]
+7Goraku Ou Tango! (Japan) (Rev 2)
+7GunPey (1999-03-04)(Bandai)[SWJ-BAN001]
+7GunPey (1999-03-04)(Bandai)[f EEPROM][SWJ-BAN001]
+7GunPey (Japan)
+7Hanafuda Shiyouyo (2000-02-17)(Success)[SWJ-KGT005]
+7Hanafuda Shiyouyo (2000-02-17)(Success)[o][SWJ-KGT005]
+7Hanafuda Shiyouyo (Japan)
+7Harobots (1999)(Sunrise)[SWJ-SRV001]
+7Harobots (Japan)
+7Harobots (Japan) (Rev 1)
+7Harobots Rev 1 (1999)(Sunrise)[SWJ-SRV001]
+1Honey (World) (Ja) (v0.4) (WonderWitch) (Program) (Unl)
+7Hunter X Hunter - Ishi o Tsugu Mono (Japan) (Rev 1)
+7Hunter X Hunter - Ishi o Tsugu Mono (Japan) (Rev 2)
+7Hunter X Hunter - Ishi wo Tsugu Mono Rev 1 (2000)(Bandai)[SWJ-BAN02A]
+7Hunter X Hunter - Ishi wo Tsugu Mono Rev 2 (2000)(Bandai)[SWJ-BAN02A]
+7Hunter X Hunter - Ishi wo Tsugu Mono Rev 2 (2000)(Bandai)[f SRAM Sekret][SWJ-BAN02A]
+7Itou Junji Uzumaki - Noroi Simulation (2000-03-04)(Omega Micott)[SWJ-OMM002]
+7Itou Junji Uzumaki - Noroi Simulation (2000-03-04)(Omega Micott)[f SRAM Sekret][SWJ-OMM002]
+1Jitsugi 4-kyouka (Gijutsu Katei, Hoken Taiiku, Ongaku, Bijutsu) (Japan) (2BG410)
+1Jitsugi 4-kyouka (Gijutsu Katei, Hoken Taiiku, Ongaku, Bijutsu) (Japan) (3BG410)
+1Jitsugi 4-kyouka (Gijutsu Katei, Hoken Taiiku, Ongaku, Bijutsu) (Japan) (5FG410)
+1Jitsugi 4-kyouka (Gijutsu Katei, Hoken Taiiku, Ongaku, Bijutsu) (Japan) (6FG402)
+1Jitsugi 4-kyouka (Gijutsu Katei, Hoken Taiiku, Ongaku, Bijutsu) (Japan) (6FG410)
+7Kakutou Ryouri Densetsu Bistro Recipe - Wonder Battle Hen (1999-09-30)(Banpresto)[SWJ-BPR002]
+7Kakutou Ryouri Densetsu Bistro Recipe - Wonder Battle Hen (Japan)
+1Kanken 3-kyuu - 4-kyuu - 5-kyuu (Japan)
+7Kaze no Klonoa - Moonlight Museum (1999-05-20)(Bandai)[SWJ-BAN008]
+7Kaze no Klonoa - Moonlight Museum (1999-05-20)(Bandai)[t +6 Sekret][SWJ-BAN008]
+7Kaze no Klonoa - Moonlight Museum (Japan)
+7Keiba Yosou Shien Soft - Yosou Shinkaron (1999-09-14)(Media Entertainment)[SWJ-MDE001]
+7Keiba Yosou Shien Soft - Yosou Shinkaron (1999-09-14)(Media Entertainment)[o][SWJ-MDE001]
+7Keiba Yosou Shien Soft - Yosou Shinkaron (Japan)
+7Kiss Yori... - Seaside Serenade (1999-12-02)(Kid)[SWJ-KDX001]
+7Kiss Yori... - Seaside Serenade (Japan) (Rev 2)
+7Kosodate Quiz - Dokodemo My Angel (Japan)
+7Kosodate Quiz Dokodemo - My Angel (1999-04-15)(Namco)[SWJ-BAN007]
+7Kosodate Quiz Dokodemo - My Angel (Japan)
+1Koukou Juken (5-kyouka) (Japan) (4BI710)
+1Koukou Juken (5-kyouka) (Japan) (4BI716)
+1Koukou Juken (5-kyouka) (Japan) (5FI710)
+1Koukou Juken 5-kyouka Pack + Nyuushi Theme-Betsu Tokkou (Japan)
+1Koukou Juken EX (Goukaku Tokkou 700) (Japan)
+1Koukou Juken V Pack - Koukou Juken (5-kamoku), Koukou Juken EX (Goukaku Tokkou 700) Kanzen Taiou Ban (Japan)
+7Kyousouba Ikusei Simulation - Keiba (1999-11-18)(Interbec)[SWJ-BEC001]
+7Kyousouba Ikusei Simulation - Keiba (Japan) (Rev 1)
+7Langrisser Millennium WS - The Last Century (2000-03-09)(NCS)[SWJ-BAN024]
+7Langrisser Millennium WS - The Last Century (Japan) (Rev 1)
+7Last Stand (1999-05-27)(Bandai)[SWJ-BAN009]
+7Last Stand (Japan)
+7Lode Runner for WonderSwan (2000-04-20)(Banpresto)[SWJ-BPR004]
+7Lode Runner for WonderSwan (2000-04-20)(Banpresto)[o][SWJ-BPR004]
+7Lode Runner for WonderSwan (Japan)
+7Macross - True Love Song (2000-03-23)(Layup - Upstar)[SWJ-LAY001]
+7Macross - True Love Song (Japan)
+7Magical Drop for WonderSwan (1999-10-14)(Data East)[SWJ-DTE002]
+7Magical Drop for WonderSwan (1999-10-14)(Data East)[u][SWJ-DTE002]
+7Magical Drop for WonderSwan (Japan)
+7Mahjong Touryuumon (Japan) (Rev 1)
+7Mahjong Touryuumon (Japan) (Rev 3)
+7Mahjong Touryuumon Rev 1 (1999)(Sammy)[SWJ-SUM001]
+7Mahjong Touryuumon Rev 3 (1999)(Sammy)[SWJ-SUM001]
+7Makaimura for WonderSwan (1999-07-22)(Bandai)[SWJ-BAN011]
+7Makaimura for WonderSwan (1999-07-22)(Bandai)[t +6 Sekret][SWJ-BAN011]
+7Makaimura for WonderSwan (Japan)
+7Medarot Perfect Edition - Kabuto Version (1999-05-04)(Imagineer)[SWJ-MGA001]
+7Medarot Perfect Edition - Kabuto Version (Japan)
+7Medarot Perfect Edition - Kuwagata Version (1999-05-04)(Imagineer)[SWJ-MGA002]
+7Medarot Perfect Edition - Kuwagata Version (Japan)
+7Meitantei Conan - Majutsushi no Chousenjou! (1999-08-05)(Bandai)[SWJ-BAN012]
+7Meitantei Conan - Majutsushi no Chousenjou! (Japan)
+7Meitantei Conan - Nishi no Meitantei Saidai no Kiki! (2000-07-27)(Bandai)[SWJ-BAN027]
+7Meitantei Conan - Nishi no Meitantei Saidai no Kiki! (Japan)
+7Metakomi Theraphy - Nee Kiite! (2000-03-23)(Media Enterprise)[SWJ-KGT006]
+7Metakomi Theraphy - Nee Kiite! (Japan)
+7Mingle Magnet (1999-11-02)(HAL)[SWJ-HAL002]
+7Mingle Magnet (Japan) (En,Ja) (Rev 1)
+7Mobile Suit Gundam MSVS (1999-09-26)(Bandai)[SWJ-BAN015]
+7Mobile Suit Gundam MSVS (Japan)
+7MobileWonderGate (Japan) (Rev 1)
+7Moero!! Pro Yakyuu Rookies (2000-03-30)(Jaleco)[SWJ-JLC002]
+7Moero!! Pro Yakyuu Rookies (Japan)
+7Morita Shougi (1999-12-22)(Yuki Enterprise)[SWJ-YKE001]
+7Morita Shougi (1999-12-22)(Yuki Enterprise)[o][SWJ-YKE001]
+7Morita Shougi for WonderSwan (Japan)
+7Nazo Ou Pocket (1999-11-18)(Bandai Visual)[SWJ-BVL001]
+7Nazo Ou Pocket (1999-11-18)(Bandai Visual)[f EEPROM][SWJ-BVL001]
+7Nazo Ou Pocket (Japan)
+1Neko no Me Byua (World) (WonderWitch) (Program) (Unl)
+7Neon Genesis Evangelion - Shito Ikusei (1999-07-22)(Bandai)[SWJ-BAN00E]
+7Neon Genesis Evangelion - Shito Ikusei (Japan)
+7Nice On (1999-04-08)(Sammy)[SWJ-SUM002]
+7Nice On (1999-04-08)(Sammy)[f EEPROM][SWJ-SUM002]
+7Nice On (Japan) (Rev 1)
+7Nihon Pro Mahjong Renmei Kounin - Tetsuman (Japan) (Rev 2)
+7Nippon Pro Mahjong Renmei Kounin Tetsuman (1999-07-15)(Naxat)[SWJ-KGT001]
+7Nobunaga no Yabou (1999-03-11)(Koei)[SWJ-KEX001]
+7Nobunaga no Yabou (1999-03-11)(Koei)[o][SWJ-KEX001]
+7Nobunaga no Yabou for WonderSwan (Japan)
+7Ou-chan no Oekaki Logic (2000-01-06)(Sun Soft)[SWJ-SUN004]
+7Ou-chan no Oekaki Logic (2000-01-06)(Sun Soft)[f EEPROM][SWJ-SUN004]
+7Ou-chan no Oekaki Logic (Japan)
+7Pocket Fighter (2000-04-06)(Bandai)[SWJ-BAN00A]
+7Pocket Fighter (Japan)
+1Pocket Musician (World) (Ja) (WonderWitch) (Program) (Unl)
+7Pro Mahjong Kiwame (1999-10-07)(Athena)[SWJ-ATN001]
+7Pro Mahjong Kiwame for WonderSwan (Japan) (Rev 1)
+7Puyo Puyo Tsuu (1999-04-11)(Bandai)[SWJ-BAN004]
+7Puyo Puyo Tsuu (Japan)
+7Puzzle Bobble (1999-07-01)(Sunsoft)[SWJ-SUN003]
+7Puzzle Bobble (1999-07-01)(Sunsoft)[f EEPROM][u][SWJ-SUN003]
+7Puzzle Bobble (1999-07-01)(Sunsoft)[u][SWJ-SUN003]
+7Puzzle Bobble (Japan)
+7Rainbow Islands - Putty's Party (2000-06-29)(Mega House)[SWJ-MGH003]
+7Rainbow Islands - Putty's Party (Japan)
+7Ring Infinity (2000-08-10)(Bandai)[SWJ-KDK001 or SWJ-KDK002]
+7Ring Infinity (2000-08-10)(Bandai)[f EEPROM][SWJ-KDK001 or SWJ-KDK002]
+7Ring Infinity (Japan)
+1Ritual (World) (Ja) (Demo) (WonderWitch) (Program) (Unl)
+7Robot Works (2000-12-07)(Bandai)[WonderBorg][SWJ-BAN033]
+7Robot Works (2001)(Bandai)(AS)
+7Robot Works (Hong Kong) (En,Ja) (Rev 1)
+7Robot Works (Japan)
+7Rockman & Forte - Mirai Kara no Chousensha (1999-10-28)(Bandai)[SWJ-BAN013]
+7Rockman & Forte - Mirai Kara no Chousensha (1999-10-28)(Bandai)[f SRAM Sekret][t +5 Sekret][SWJ-BAN013]
+1Rockman & Forte - Mirai Kara no Chousensha (Japan)
+1Rockman & Forte - Mirai Kara no Chousensha (Japan)-image
+7Rockman _ Forte - Mirai Kara no Chousensha (Japan)
+7SD Gundam - Emotional Jam (Japan) (Rev 2)
+7SD Gundam - Emotional Jam (Japan) (Rev 3)
+7SD Gundam - Emotional Jam Rev 2 (1999)(Bandai)[SWJ-BAN006]
+7SD Gundam - Emotional Jam Rev 3 (1999)(Bandai)[SWJ-BAN006]
+7SD Gundam G Generation - Gather Beat (Japan)
+7SD Gundam G-Generation - Gather Beat (2000-07-13)(Bandai)[SWJ-BAN030]
+7SD Gundam Gashapon Senki - Episode 1 (1999-12-29)(Bandai)[SWJ-BAN020]
+7SD Gundam Gashapon Senki - Episode 1 (1999-12-29)(Bandai)[a 16MBit][SWJ-BAN020]
+7SD Gundam Gashapon Senki - Episode 1 (Japan)
+7SD Gundam Gashapon Senki - Episode 1 (Japan) (Alt)
+1SE-Tester (World) (WonderWitch) (Program) (Unl)
+1SMFPlay (World) (Ja) (v0.1) (WonderWitch) (Program) (Unl)
+7Sangokushi II for WonderSwan (2000-04-06)(Koei)[SWJ-KEX004]
+7Sangokushi II for WonderSwan (2000-04-06)(Koei)[b][SWJ-KEX004]
+7Sangokushi II for WonderSwan (Japan)
+7Sangokushi for WonderSwan (1999-04-01)(Koei)[SWJ-KEX002]
+7Sangokushi for WonderSwan (Japan)
+7Senkaiden - TV Animation Senkaiden Houshin Engi Yori (2000-02-24)(Bandai)[SWJ-BAN023]
+7Senkaiden - TV Animation Senkaiden Houshin Engi Yori (Japan)
+7Sennou Millennium (2000-03-16)(Bandai)[SWJ-BAN025]
+7Sennou Millennium (2000-03-16)(Bandai)[f EEPROM][SWJ-BAN025]
+7Sennou Millennium (Japan)
+7Shanghai Pocket (1999-04-01)(Sun Soft)[SWJ-SUN001]
+7Shanghai Pocket (Japan)
+7Shin Nihon Pro Wrestling - Toukon Retsuden (Japan) (Rev 1)
+7Shin Nippon Pro Wrestling Toukon Retsuden (1999-03-04)(Tomy)[SWJ-TMY001]
+7Shin Nippon Pro Wrestling Toukon Retsuden (1999-03-04)(Tomy)[f SRAM Sekret][SWJ-TMY001]
+1Shougakkou Soumatome (Koku - San - Ri - Sha) + Chuu 1 Ei Suu Koku Pack (Japan)
+7Shougi Touryuumon (1999-10-28)(Sammy)[SWJ-SUM005]
+7Shougi Touryuumon (1999-10-28)(Sammy)[o][SWJ-SUM005]
+7Shougi Touryuumon (Japan)
+7Side Pocket (1999-11-25)(Data East)[SWJ-DTE001]
+7Side Pocket for WonderSwan (Japan)
+7Slither Link (2000-04-20)(Bandai)[SWJ-BAN029]
+7Slither Link (2000-04-20)(Bandai)[f EEPROM][SWJ-BAN029]
+7Slither Link (2000-04-20)(Bandai)[f EEPROM][o][SWJ-BAN029]
+7Slither Link (2000-04-20)(Bandai)[o][SWJ-BAN029]
+7Slither Link (Japan)
+7Soccer Yarou! - Challenge the World (1999-08-12)(Coconuts Japan)[SWJ-CCJ002]
+7Soccer Yarou! - Challenge the World (1999-08-12)(Coconuts Japan)[o][SWJ-CCJ002]
+7Soccer Yarou! - Challenge the World (Japan)
+7Sotsugyou for WonderSwan (1999-12-16)(Bandai Visual)[SWJ-BVL002]
+7Sotsugyou for WonderSwan (Japan) (Rev 1)
+7Space Invaders (1999-05-13)(Sun Soft)[SWJ-SUN002]
+7Space Invaders (Japan)
+7Super Robot Taisen Compact (1999)(Banpresto)[SWJ-BPR001]
+7Super Robot Taisen Compact (Japan)
+7Super Robot Taisen Compact (Japan) (Rev 1)
+7Super Robot Taisen Compact (Japan) (Rev 2)
+7Super Robot Taisen Compact 2 - Dai-1-Bu - Chijou Gekidou Hen (2000-03-23)(Banpresto)[SWJ-BPR003]
+7Super Robot Taisen Compact 2 - Dai-1-bu - Chijou Gekidou Hen (Japan)
+7Super Robot Taisen Compact 2 - Dai-2-Bu - Uchuu Gekishin Hen (2000-09-14)(Banpresto)[SWJ-BPR006]
+7Super Robot Taisen Compact 2 - Dai-2-bu - Uchuu Gekishin Hen (Japan) (Rev 4)
+7Super Robot Taisen Compact 2 - Dai-3-Bu - Ginga Kessen Hen (2001-01-28)(Banpresto)[SWJ-BPR007]
+7Super Robot Taisen Compact 2 - Dai-3-bu - Ginga Kessen Hen (Japan) (Rev 2)
+7Super Robot Taisen Compact Rev 1 (1999)(Banpresto)[SWJ-BPR001]
+7Super Robot Taisen Compact Rev 2 (1999)(Banpresto)[SWJ-BPR001]
+1Swan Driving (2015)(Mihai, Sebastian)
+7Taikyoku Igo - Heisei Kiin (2000-02-24)(Kaga Tech)[SWJ-KGT004]
+7Taikyoku Igo - Heisei Kiin (Japan)
+7Tanjou Debut for WonderSwan (2000-02-24)(Bandai Visual)[SWJ-BVL003]
+7Tanjou Debut for WonderSwan (Japan) (Rev 1)
+7Tare Panda no GunPey (1999-12-09)(Bandai)[SWJ-BAN01F]
+7Tare Panda no GunPey (1999-12-09)(Bandai)[f EEPROM][SWJ-BAN01F]
+7Tare Panda no GunPey (1999-12-09)(Bandai)[f SRAM Sekret][SWJ-BAN01F]
+7Tare Panda no GunPey (Japan)
+7Tekken Card Challenge (1999-06-17)(Namco)[SWJ-BAN00D]
+7Tekken Card Challenge (Japan)
+7Tenori-on (Japan) (En)
+7Terrors (1999-08-05)(Bandai)[SWJ-BAN014 or SWJ-BAN018]
+7Terrors (Japan)
+7Tetsujin 28 Gou (1999-12-22)(Mega House)[SWJ-MGH001]
+7Tetsujin 28 Gou (1999-12-22)(Mega House)[f EEPROM][SWJ-MGH001]
+7Tetsujin 28 Gou (Japan)
+1Text Putter (World) (Ja) (WonderWitch) (Program) (Unl)
+7Time Bokan Series - Bokan Densetsu - Buta mo Odaterya Doronboo (Japan)
+7Time Bokan Series - Bokan Densetsu - Butamo Odaterya Doronbou (2000-04-27)(Banpresto)[SWJ-BPR005]
+7Tokyo Majin Gakuen - Fuju Houroku (2000-10-12)(Asmik Ace)[SWJ-AAE001]
+7Tokyo Majin Gakuen - Fuju Houroku (Japan)
+7Trump Collection - Bottom-Up Teki Trump Seikatsu (1999-07-01)(Bottom Up)[SWJ-BTM001]
+7Trump Collection - Bottom-Up Teki Trump Seikatsu (1999-07-01)(Bottom Up)[o][SWJ-BTM001]
+7Trump Collection - Bottom-Up Teki Trump Seikatsu (Japan) (Rev 1)
+7Trump Collection 2 - Bottom-Up Teki Sekaiisshuu no Tabi (2000-09-28)(Bottom Up)[SWJ-BTM002]
+7Trump Collection 2 - Bottom-Up Teki Sekaiisshuu no Tabi (Japan) (Rev 1)
+7Turntablist - DJ Battle (1999-11-25)(Bandai)[SWJ-BAN017]
+7Turntablist - DJ Battle (1999-11-25)(Bandai)[f EEPROM][SWJ-BAN017]
+7Turntablist - DJ Battle (Japan)
+7Uchuu Senkan Yamato (2001-02-08)(Bandai)[b][SWJ-BANC09]
+7Umizuri ni Ikou! (1999-04-01)(Coconuts Japan)[SWJ-CCJ001]
+7Umizuri ni Ikou! (Japan)
+7Uzumaki - Denshi Kaiki Hen (2000-02-03)(Omega Micott)[SWJ-OMM001]
+7Uzumaki - Denshi Kaiki Hen (2000-02-03)(Omega Micott)[f SRAM Sekret][SWJ-OMM001]
+7Uzumaki - Denshi Kaiki Hen (Japan) (Rev 4)
+7Uzumaki - Noroi Simulation (Japan)
+7Vaitz Blade (1999-06-24)(Bandai)[SWJ-BAN00C]
+7Vaitz Blade (Japan) (Rev 1)
+1WWTerm (World) (WonderWitch) (Program) (Unl)
+7Wasabi Produce - Street Dancer (2000-04-27)(Bandai)[SWJ-BAN028]
+7Wasabi Produce - Street Dancer (Japan)
+7Wonder Stadium '99 (1999-09-30)(Bandai)[SWJ-BAN019]
+7Wonder Stadium '99 (Japan)
+7Wonder Stadium (1999-03-11)(Namco)[SWJ-BAN003]
+7Wonder Stadium (Japan)
+7WonderSwan Handy Sonar (Japan) (Rev 1)
+7WonderSwan Handy Sonar (Japan) (Rev 2)
+7WonderSwan Handy Sonar Rev 1 (1999)(Bandai)[SWJ-BAN00F]
+7WonderSwan Handy Sonar Rev 2 (1999)(Bandai)[SWJ-BAN00F]
+1WonderWitch (Japan) (FreyaOS 1.0.0) (Program)
+1WonderWitch (Japan) (FreyaOS 1.0.2) (Program)
+1WonderWitch (Japan) (FreyaOS 1.0.3) (Program)
+1WonderWitch (Japan) (FreyaOS 1.1.1) (Program)
+1WonderWitch (Japan) (FreyaOS 1.1.2) (Program)
+1WonderWitch (Japan) (FreyaOS 1.1.3) (Program)
+1WonderWitch (Japan) (FreyaOS 1.1.4) (Program)
+1WonderWitch (Japan) (FreyaOS 1.1.5) (Program)
+1WonderWitch (Japan) (FreyaOS 1.1.6b1) (Program)
+1WonderWitch (Japan) (FreyaOS 1.2.0) (Program)
+1WonderWitch EP-NET (World) (Ja) (WonderWitch) (Program) (Unl)
+1Yoneshichi Note TR2 (World) (Ja) (WonderWitch) (Program) (Unl)
+1Ze Sound Player + Sample Music (World) (WonderWitch) (Program) (Unl)
+1[BIOS] WonderSwan Boot ROM (Japan) (En)-image
+7beatmania for WonderSwan (Japan)

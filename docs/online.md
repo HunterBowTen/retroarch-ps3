@@ -84,8 +84,13 @@ the [libretro-thumbnails](https://github.com/libretro-thumbnails) collection. To
 fetch a whole list at once, use **Online Updater → Playlist Thumbnails Updater**.
 Images go to `/dev_hdd0/game/RRSX00001/USRDIR/thumbnails/`.
 
-- A picture is found by the game's name in the list, so names must match
-  libretro's (the No-Intro and Redump names, for example `Super Mario World (USA)`).
+- A picture is found by the game's name in the list. Names like libretro's (the No-Intro
+  and Redump names, for example `Super Mario World (USA)`) match directly. Other names
+  still find one for most consoles and handhelds: RetroRSX reads short region tags
+  (`(NA)` as `(USA)`, `(JP)` as `(Japan)`), `The X` as `X, The`, and otherwise takes the
+  same title from another region. For that it fetches a list of the collection's names
+  for each system from the release, the first time it looks for that system's box art.
+  Translations, hacks and prototypes often have no picture.
 - **Images cost menu speed on a PS3.** If the menu feels slow, turn them off under
   **Settings → User Interface → Appearance**: **Primary Thumbnail** and
   **Secondary Thumbnail** to **OFF** (`menu_thumbnails = "0"`,
@@ -187,11 +192,16 @@ the game's own frame.
 ## Bezels
 
 A bezel is artwork that fills the black bars beside a 4:3 game on a 16:9 TV. RetroRSX
-includes one per system for 21 cores: NES, SNES, Game Boy, Genesis, PlayStation,
+has one per system for 21 cores: NES, SNES, Game Boy, Genesis, PlayStation,
 PC Engine, SuperGrafx, Atari 2600, 7800 and Lynx, Neo Geo Pocket, WonderSwan,
 Virtual Boy, Vectrex and Amiga. They're off by default. To turn them on, choose
 **Settings → On-Screen Display → On-Screen Overlay → Display Overlay**; the same
 switch turns them off.
+
+The bezels are not in the packages: the first time a game starts with Display
+Overlay on, RetroRSX downloads them (3.2 MB, once) from the release, and the bezel
+appears when they have arrived. **Online Updater → Update Overlays** fetches them
+too, for example to have them before taking the PS3 offline.
 
 On a PS3 a NES game kept full speed with its bezel on; the picture was checked in
 RPCS3. Two tips:

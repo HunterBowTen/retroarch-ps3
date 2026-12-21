@@ -43,7 +43,7 @@ settings and saves. The package includes a game, Mr.Boom, so you can play before
 - **CRT filter.** Scanlines or a CRT mask, drawn by the PS3's graphics chip. Switch it in the Quick Menu,
   per core or per game.
 - **Bezels.** Console artwork fills the black bars beside a 4:3 game, one design per system. Off until
-  you turn it on.
+  you turn it on; downloaded (3.2 MB, once) the first time you do.
 
 **Your games**
 
@@ -58,7 +58,7 @@ settings and saves. The package includes a game, Mr.Boom, so you can play before
 
 **Set-up without a PC**
 
-- **Core Downloader.** Install the 7 MB portable package and add only the cores you want, from the menu.
+- **Core Downloader.** Install the 10 MB portable package and add only the cores you want, from the menu.
 - **BIOS Downloader.** The menu lists the [BIOS files](docs/bios.md#download-missing-files-from-the-menu)
   your cores are missing and fetches one or all of them.
 - **Multilingual support.** The menu comes in 36 languages: pick one and RetroRSX downloads it.
@@ -116,8 +116,8 @@ need [BIOS files](docs/bios.md): **Online Updater → Core System Files Download
 
 | Package | Use it for |
 | --- | --- |
-| [`retrorsx-0.1.0-full.pkg`][pkg] (~240 MB) | All 43 cores. Works offline. |
-| [`retrorsx-0.1.0-portable.pkg`][pkg_portable] (~7 MB) | The menu alone. Add cores with the [Core Downloader](docs/online.md#core-downloader). |
+| [`retrorsx-0.1.0-full.pkg`][pkg] (~250 MB) | All 43 cores. Works offline, except bezels, box art and the online features. |
+| [`retrorsx-0.1.0-portable.pkg`][pkg_portable] (~10 MB) | The menu alone. Add cores with the [Core Downloader](docs/online.md#core-downloader). |
 
 Updating? [Back up your saves](docs/updating.md#back-up-first) first.
 
@@ -189,7 +189,7 @@ Replace `<user>` with the PS3 user's folder, for example `00000001`.
   XMB Monochrome theme, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); M+ and Inter UI fonts). The packages include its
   licence in `USRDIR/assets/COPYING`.
 - Bezels from [overlay-borders](https://github.com/libretro/overlay-borders) (the "NyNy77 1080 Bezel" set,
-  MIT). The packages include its licence in `USRDIR/overlays/bezels/LICENSE`.
+  MIT), downloaded on first use; the download includes its licence in `overlays/bezels/LICENSE`.
 - Box art from [libretro-thumbnails](https://github.com/libretro-thumbnails).
 - NTFS drives through Estwald's [libntfs_ext](https://github.com/Estwald/libntfs_ext) (GPL v2 or later; the
   copy in [ManaGunZ](https://github.com/Zarh/ManaGunZ)), exFAT drives through ChaN's

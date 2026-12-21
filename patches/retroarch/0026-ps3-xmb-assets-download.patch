@@ -1,0 +1,67 @@
+Subject: PS3: XMB's font and icons are a download
+
+Upstream: local only
+
+The portable package leaves out XMB's font (2.2 MB) and its own icons:
+Ozone is the default menu. When XMB starts without its font, it fetches
+xmb-assets.zip from this version's release once a run, through Update
+Assets, whose download is unpacked into the assets folder and taken into
+use by the menu's context rebuild. The system icons and the ones the
+notifications and the load-content animation use stay in the package.
+
+--- a/menu/cbs/menu_cbs_ok.c
++++ b/menu/cbs/menu_cbs_ok.c
+@@ -6582,7 +6582,15 @@
+ #endif
+          break;
+       case MENU_ENUM_LABEL_CB_UPDATE_ASSETS:
++#if defined(__PS3__)
++         /* RetroRSX's own: the XMB menu's font and icons, which the
++          * portable package leaves out, from this version's release */
++         frontend_base = false;
++         strlcpy(s, network_buildbot_url, sizeof(s));
++         path = "xmb-assets.zip";
++#else
+          path = FILE_PATH_ASSETS_ZIP;
++#endif
+          break;
+       case MENU_ENUM_LABEL_CB_UPDATE_AUTOCONFIG_PROFILES:
+          path = FILE_PATH_AUTOCONFIG_ZIP;
+--- a/menu/drivers/xmb.c
++++ b/menu/drivers/xmb.c
+@@ -64,6 +64,10 @@
+ #include "../../input/input_osk.h"
+ #include "../../tasks/tasks_internal.h"
+ #include "../../msg_hash_lbl_str.h"
++#if defined(__PS3__) && defined(HAVE_NETWORKING)
++#include "../../command.h"
++#include "../menu_cbs.h"
++#endif
+ 
+ #ifdef HAVE_AUDIOMIXER
+ #include "../../audio/audio_driver.h"
+@@ -7720,6 +7724,24 @@
+ 
+    fill_pathname_application_special(iconpath, sizeof(iconpath),
+          APPLICATION_SPECIAL_DIRECTORY_ASSETS_XMB_ICONS);
++
++#if defined(__PS3__) && defined(HAVE_NETWORKING)
++   /* The portable package leaves out XMB's font and its own icons:
++    * fetched once a run (Update Assets), when the font is missing, and
++    * taken into use by the context rebuild that follows the download */
++   {
++      static bool asked = false;
++      char font[PATH_MAX_LENGTH];
++      fill_pathname_application_special(font, sizeof(font),
++            APPLICATION_SPECIAL_DIRECTORY_ASSETS_XMB_FONT);
++      if (!asked && !path_is_valid(font))
++      {
++         asked = true;
++         command_event(CMD_EVENT_NETWORK_INIT, NULL);
++         action_ok_download_bundle(MENU_ENUM_LABEL_CB_UPDATE_ASSETS);
++      }
++   }
++#endif
+ 
+    xmb_layout(xmb);
+    xmb_rebuild_fonts(xmb, is_threaded, false);
