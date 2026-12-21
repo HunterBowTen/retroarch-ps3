@@ -152,6 +152,10 @@ release packages.
 
 ## Verify or troubleshoot
 
+Every push to a pull request runs these checks on GitHub by itself (the
+[ci workflow](../.github/workflows/ci.yml)): the docs and scripts, the NTFS and exFAT
+drive tests, and the smoke-test build. Releases are built by hand (see [releasing](releasing.md)).
+
 Run `python3 scripts/check-docs.py` from a checkout with Python 3.9 or later.
 
 After a change to the NTFS and exFAT code in `src/usb-drives/`, run `scripts/usb-drives-test.sh`. It runs
