@@ -44,6 +44,10 @@ RA_DUMMY="$SRC/RetroArch-dummy"
 INFO_SRC="$SRC/libretro-core-info"
 ASSETS_SRC="$SRC/retroarch-assets"
 BEZELS_SRC="$SRC/overlay-borders"
+LIBNTFS_SRC="$SRC/libntfs_ext"
+FATFS_SRC="$SRC/fatfs"
+# The NTFS and exFAT library RetroArch links (build_usb_drives).
+USB_DRIVES="$OUT/usb-drives"
 
 say() { printf '%s %s\n' "$(date +%H:%M:%S)" "$*" >&2; }
 die() { say "error: $*"; exit 1; }
@@ -101,6 +105,54 @@ fetch_bezels() {
     git -C "$dir" fetch -q --depth 1 --filter=blob:none "$BEZELS_REPO" "$BEZELS_COMMIT" &&
     git -C "$dir" -c advice.detachedHead=false checkout -q FETCH_HEAD || return 1
   printf '%s\n' "$stamp" > "$dir/.retroarch-ps3-stamp"
+}
+
+# Builds the NTFS and exFAT library (src/usb-drives with libntfs_ext and FatFs) into
+# $USB_DRIVES: libps3usbdrives.a and include/ps3_usb_drives.h, once per pin and source.
+build_usb_drives() {
+  local obj="$BUILD/usb-drives-obj" log="$LOGS/usb-drives.log" key f n ntfs="$LIBNTFS_SRC/MGZ/lib/libntfs_ext"
+  # libntfs_ext with its own Makefile's options (warnings off: it is not ours), but -O2:
+  # GCC 13 crashes at -Os (rs6000_savres_routine_name, as in docs/internal/toc-limit.md);
+  # and -fgnu89-inline: its "extern __inline__" helpers would otherwise be defined in
+  # every object. The rest with ours.
+  local ntfs_cflags="-O2 -mcpu=cell -fno-builtin -fno-exceptions -DBIGENDIAN -DPS3_GEKKO -DHAVE_CONFIG_H -ffreestanding --std=gnu99 -fgnu89-inline -w -I$ntfs/include -I$ntfs/source -I$PS3DEV/ppu/include"
+  local own_cflags="-O2 -mcpu=cell -Wall -std=gnu99 -I$obj/fatfs -I$obj/inc -I$ROOT/src/usb-drives -I$PS3DEV/ppu/include"
+  key="$LIBNTFS_COMMIT $FATFS_SHA256 $(cat "$ROOT"/src/usb-drives/* | shasum -a 256 | cut -c1-16) no-ps3_io $ntfs_cflags $own_cflags $TOOLCHAIN_ID"
+  if [ -f "$USB_DRIVES/libps3usbdrives.a" ] && [ "$(cat "$USB_DRIVES/key" 2>/dev/null)" = "$key" ]; then
+    return 0
+  fi
+  say "NTFS and exFAT drives: building"
+  "$ROOT/scripts/fetch-usb-drives.sh" "$SRC" > "$log" 2>&1 < /dev/null ||
+    { show_tail "$log"; return 1; }
+  rm -rf "$obj" "$USB_DRIVES" && mkdir -p "$obj/fatfs" "$obj/inc" "$USB_DRIVES/include" || return 1
+  # FatFs beside our ffconf.h, so ff.h finds ours; libntfs_ext's two headers we use, apart
+  # from its sources' other headers.
+  for f in ff.c ff.h ffunicode.c ffsystem.c diskio.h; do
+    cp "$FATFS_SRC/source/$f" "$obj/fatfs/" || return 1
+  done
+  cp "$ROOT/src/usb-drives/ffconf.h" "$obj/fatfs/" &&
+    cp "$ntfs/include/ntfs.h" "$ntfs/source/storage.h" "$obj/inc/" || return 1
+  # Compiled by a makefile, so make runs them side by side.
+  {
+    printf 'NTFS_CFLAGS := %s\nOWN_CFLAGS := %s\n' "$ntfs_cflags" "$own_cflags"
+    n=""
+    # ps3_io.c is left out: ntfsinternal.c includes it.
+    for f in "$ntfs"/source/*.c; do
+      [ "$(basename "$f")" = ps3_io.c ] && continue
+      printf 'ntfs-%s.o: %s\n\tppu-gcc $(NTFS_CFLAGS) -c $< -o $@\n' "$(basename "$f" .c)" "$f"
+      n="$n ntfs-$(basename "$f" .c).o"
+    done
+    for f in "$obj"/fatfs/*.c "$ROOT"/src/usb-drives/*.c; do
+      printf 'own-%s.o: %s\n\tppu-gcc $(OWN_CFLAGS) -c $< -o $@\n' "$(basename "$f" .c)" "$f"
+      n="$n own-$(basename "$f" .c).o"
+    done
+    printf 'libps3usbdrives.a:%s\n\tppu-ar rcs $@ $^\n' "$n"
+  } > "$obj/Makefile"
+  ( cd "$obj" && $MAKE -j"$JOBS" libps3usbdrives.a ) >> "$log" 2>&1 < /dev/null ||
+    { show_tail "$log"; return 1; }
+  cp "$obj/libps3usbdrives.a" "$USB_DRIVES/" &&
+    cp "$ROOT/src/usb-drives/ps3_usb_drives.h" "$USB_DRIVES/include/" &&
+    printf '%s\n' "$key" > "$USB_DRIVES/key"
 }
 
 # Copies a core's free system files (system-files.txt) below dir/system.
@@ -224,9 +276,9 @@ if [ -z "$label" ] && [ -n "$systems" ]; then
   if [ $# -eq 1 ]; then label="$1"; else label=custom; fi
 fi
 command -v zip > /dev/null || die "zip is needed for the per-core zips"
+command -v unzip > /dev/null || die "unzip is needed (FatFs's release, PREBUILT)"
 if [ -n "${PREBUILT:-}" ]; then
   PREBUILT="$(cd "$PREBUILT" && pwd)" || die "no PREBUILT folder"
-  command -v unzip > /dev/null || die "unzip is needed with PREBUILT"
 fi
 
 # Pins and toolchain.
@@ -319,6 +371,11 @@ fetch_assets > "$LOGS/assets-fetch.log" 2>&1 < /dev/null ||
   { show_tail "$LOGS/assets-fetch.log"; die "could not fetch retroarch-assets"; }
 fetch_bezels > "$LOGS/bezels-fetch.log" 2>&1 < /dev/null ||
   { show_tail "$LOGS/bezels-fetch.log"; die "could not fetch overlay-borders"; }
+
+# NTFS and exFAT USB drives: RetroArch's makefile links the library when PS3_USB_DRIVES
+# names it (patch 0030).
+build_usb_drives || die "could not build the NTFS and exFAT library"
+export PS3_USB_DRIVES="$USB_DRIVES"
 
 say "salamander (EBOOT.BIN): building"
 ( cd "$RA" && CFLAGS="$RA_CFLAGS" $MAKE -f Makefile.psl1ght.salamander -j"$JOBS" "${RA_IDS[@]}" ${RA_CC[@]+"${RA_CC[@]}"} ) > "$LOGS/salamander.log" 2>&1 < /dev/null &&
@@ -453,6 +510,8 @@ if [ $portable -eq 1 ]; then
   prepare "$RETROARCH_REPO" "$RETROARCH_COMMIT" "$RA_DUMMY" "$ROOT/patches/retroarch" "$RA_IDENTITY" > "$LOGS/retroarch-dummy-fetch.log" 2>&1 < /dev/null ||
     { show_tail "$LOGS/retroarch-dummy-fetch.log"; die "could not fetch or patch RetroArch"; }
   say "RetroArch with no core: building"
+  # The ELF depends only on RetroArch's objects: a new NTFS and exFAT library would not relink it.
+  rm -f "$RA_DUMMY/retroarch_psl1ght.elf" "$RA_DUMMY/retroarch_psl1ght.self"
   ( cd "$RA_DUMMY" && CFLAGS="$RA_CFLAGS" $MAKE -f Makefile.psl1ght -j"$JOBS" HAVE_STATIC_DUMMY=1 "$MACHDEP" "${RA_IDS[@]}" ${RA_CC[@]+"${RA_CC[@]}"} ) > "$LOGS/retroarch-dummy.log" 2>&1 < /dev/null &&
     [ -f "$RA_DUMMY/retroarch_psl1ght.self" ] ||
     { show_tail "$LOGS/retroarch-dummy.log"; die "the build of RetroArch with no core failed"; }
