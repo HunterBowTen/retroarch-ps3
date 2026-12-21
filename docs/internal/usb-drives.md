@@ -71,6 +71,14 @@ drive, so only a PS3 can test it.
 - A drive plugged in while a game runs appears the next time *Load Content* lists the drives. A drive
   pulled out during a game makes the game's reads fail.
 
+## Lists follow a moved drive
+
+A list stores full paths, and a drive's path changes with its port and format (`/dev_usb001` as FAT32,
+`/ntfs1a:` as NTFS). Patch 0032 checks every list, history and favorites file at start. When the drive in it
+is gone, the path is changed to the drive that has more than half of the list's first 8 games. With no such
+drive the file stays as it is. It only runs at start: a drive plugged in later needs a restart.
+`scripts/playlists-test.sh` tests it in Docker, on folders named like the PS3's drives.
+
 ## Synthetic drive tests
 
 `scripts/usb-drives-test.sh [TEST]` runs the library on disk images instead of USB drives, in about 20

@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Install a build's stage onto the test PS3 over webMAN's FTP, without a package.
 
-usage: deploy.py STAGE_USRDIR [--only PATTERN ...] [--dry-run]
+usage: deploy.py STAGE_USRDIR [--only PATTERN ...] [--no-backup] [--dry-run]
 
 Copies EBOOT.BIN, cores/*.SELF, defaults/**, info/*.info and bios-sources.txt from STAGE_USRDIR to
 /dev_hdd0/game/<TITLE>/USRDIR. Before replacing a file it downloads the console's copy into
 $OUT/backup/ (default: ~/.playwright-mcp/output/retrorsx-deploy-<date>/), and after each upload it
 checks the size on the console (FTP writes over an existing file can fail silently). RetroRSX must not
 be running: it is checked over UDP. Never writes to a path containing /res/.
+--no-backup writes every file without downloading the old one first: about twice as fast, for a build
+that can be made again. Run one deploy at a time: webMAN refuses more than a few transfers (421).
 """
 import datetime
 import fnmatch
@@ -135,6 +137,8 @@ def main():
         data = open(os.path.join(stage, rel), "rb").read()
         dst = f"{DEST}/{rel}"
         old = c.size(dst)
+        if "--no-backup" in args:
+            old = None
         if old == len(data) and c.get(dst) == data:
             same += 1
             continue

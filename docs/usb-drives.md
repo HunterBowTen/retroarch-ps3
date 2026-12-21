@@ -39,6 +39,8 @@ a drive you also use with a computer, and files can be larger than 4 GiB.
 - A Windows drive left hibernated by Fast Startup can still be read.
 - Plug the drive in before you start RetroRSX. A drive plugged in later appears
   the next time you open *Load Content*.
+- Moved the drive to another port, or reformatted it from FAT32 with the same folders? Restart
+  RetroRSX: your lists, history and favorites follow the drive to its new path.
 - `ROMS/<system>/` folders on these drives get [system lists](online.md#systems-in-the-menu)
   in the menu, as on a FAT32 drive.
 - Install the RetroRSX package itself from a FAT32 drive, because the PS3's installer can't read

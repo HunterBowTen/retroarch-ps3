@@ -38,7 +38,7 @@ jobs:
       - name: Scripts
         run: |
           bash -n scripts/build.sh scripts/ci/setup-toolchain.sh scripts/ps3-test/ps3test.sh scripts/ps3-test/ffspeed.sh \
-            scripts/usb-drives-test.sh scripts/fetch-usb-drives.sh
+            scripts/usb-drives-test.sh scripts/fetch-usb-drives.sh scripts/playlists-test.sh
           python3 -m py_compile scripts/*.py scripts/ci/*.py scripts/ps3-test/*.py
           bash scripts/tests/ps3-capture.sh
 
@@ -93,6 +93,8 @@ jobs:
           restore-keys: ccache-ci-
       - name: Build
         run: ccache -z && scripts/build.sh && ccache -s
+      - name: Game list tests
+        run: scripts/playlists-test.sh
       - uses: actions/cache/save@v4
         if: always() && github.ref == 'refs/heads/master'
         with:
