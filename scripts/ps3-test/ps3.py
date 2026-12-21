@@ -32,6 +32,7 @@ import sys
 import time
 import urllib.parse
 import urllib.request
+import zlib
 
 TITLE = "RRSX00001"
 CORES = f"/dev_hdd0/game/{TITLE}/USRDIR/cores"
@@ -207,19 +208,46 @@ def cmd_xmb_shot(a):
     print(save_bmp_as_png(data, a[0]))
 
 
+def png_is_black(data):
+    """True when every pixel of a PNG is zero (a filtered row of zeros stays zeros)."""
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        return False
+    pos, idat, width, bpp = 8, b"", 0, 3
+    while pos < len(data):
+        n = int.from_bytes(data[pos:pos + 4], "big")
+        kind, body = data[pos + 4:pos + 8], data[pos + 8:pos + 8 + n]
+        if kind == b"IHDR":
+            width = int.from_bytes(body[:4], "big")
+            bpp = {2: 3, 6: 4, 0: 1, 4: 2}.get(body[9], 3) * max(body[8] // 8, 1)
+        elif kind == b"IDAT":
+            idat += body
+        pos += 12 + n
+    raw, row = zlib.decompress(idat), width * bpp + 1
+    return not any(b for i, b in enumerate(raw) if i % row)
+
+
 def cmd_shot(a):
+    """RetroArch SCREENSHOT, retaken (up to 4 tries) while the image is all black: a capture
+    right after RetroRSX starts, or between menu frames, can read an empty buffer."""
     d = f"{USER}/screenshots"
-    with ftp() as f:
-        before = set(f.nlst(d))
-    udp("SCREENSHOT", 1)
-    time.sleep(4)
-    with ftp() as f:
-        new = sorted(set(f.nlst(d)) - before)
-    if not new:
-        sys.exit("no new screenshot (is content running?)")
-    p = new[-1] if new[-1].startswith("/") else f"{d}/{new[-1]}"
     path = os.path.join(out_dir(), a[0] + ".png")
-    open(path, "wb").write(ftp_get(p))
+    for attempt in range(4):
+        with ftp() as f:
+            before = set(f.nlst(d))
+        udp("SCREENSHOT", 1)
+        time.sleep(4)
+        with ftp() as f:
+            new = sorted(set(f.nlst(d)) - before)
+        if not new:
+            sys.exit("no new screenshot (is RetroRSX running?)")
+        p = new[-1] if new[-1].startswith("/") else f"{d}/{new[-1]}"
+        data = ftp_get(p)
+        if not png_is_black(data):
+            break
+        time.sleep(2)
+    else:
+        sys.exit("every screenshot came out black")
+    open(path, "wb").write(data)
     print(path)
 
 

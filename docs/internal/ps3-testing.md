@@ -22,7 +22,7 @@ The owner turns the console on and off. When it does not answer, say so and test
 |---|---|---|---|
 | webMAN web commands | HTTP 80 | start and quit titles, a virtual pad, notifications, temperatures, reboot, XMB screenshots | nothing |
 | webMAN FTP | 21 | read and write files: settings, logs, saves, screenshots, games, new SELFs | nothing |
-| RetroArch network commands | UDP 55355 | status, FPS, menu control with replies, load content, states, screenshots of the core's frame | `network_cmd_enable = "true"` (off in a fresh install) |
+| RetroArch network commands | UDP 55355 | status, FPS, menu control with replies, load content, states, screenshots (see Screenshots) | `network_cmd_enable = "true"` (off in a fresh install) |
 | RetroArch log file | FTP | `retroarch-log.txt` in the user folder; each start overwrites it | `log_to_file = "true"`, `log_verbosity = "true"` |
 | DEX debug agent (DECI3) | TCP 1000 | lv2 TTY: every program's stdout and stderr | a wired debug link, which has never come up on this console (closed) |
 | RetroArch UDP logger | UDP 3490 | RetroArch's log, live | a build with `HAVE_LOGGER=1` and the Mac's address (`PC_DEVELOPMENT_IP_ADDRESS` in `Makefile.psl1ght`); not used yet |
@@ -54,7 +54,7 @@ Send one command per UDP packet to port 55355; commands that report something re
 | `CLOSE_CONTENT`, `SAVE_STATE`, `LOAD_STATE`, `MENU_TOGGLE` | as named |
 | `NETPLAY_HOST_TOGGLE` | host netplay with the running game |
 | `LIST_PLAYLISTS`, `GET_PLAYLIST name` | read the playlists |
-| `SCREENSHOT` | a PNG in `screenshots/` of the **core's frame**: no menu, no CRT filter (see Screenshots) |
+| `SCREENSHOT` | a PNG in `screenshots/`: the whole screen with GPU Screenshot on, else the **core's frame** only (see Screenshots) |
 
 Not available at our pin: `GET_LOG` (needs `HAVE_MCP`), and most keys of `GET_CONFIG_PARAM`.
 
@@ -76,13 +76,12 @@ Outputs go to `~/.playwright-mcp/output/<topic>-<date>/`, never into the reposit
 |---|---|---|
 | RPCS3 | `rpcs3.sh shot` (an X screenshot of the window) | everything: menu, CRT filter, overlays |
 | PS3, XMB | `ps3.py xmb-shot NAME` | the XMB only |
-| PS3, RetroRSX running | `ps3.py shot NAME` (RetroArch `SCREENSHOT`) | the core's raw frame only |
+| PS3, RetroRSX running | `ps3.py shot NAME` (RetroArch `SCREENSHOT`) | with `video_gpu_screenshot = "true"`: the whole 1920×1080 screen, menu, CRT filter and overlays included; without it, the core's raw frame only |
 
-The RSX video driver has no `read_viewport` (empty in `gfx/drivers/rsx_gfx.c`), so RetroArch can't read back
-what the TV shows. Until a patch adds it, the menu and the CRT filter on real hardware can only be checked by
-FPS and log, or seen by the owner. PKG Manager solves the same problem inside the app: it saves its own frame
-buffer when asked (a request file over FTP, the BMP read back by FTP). The RSX driver's colour buffers are in
-memory the PPU can read, so `read_viewport` is a small patch.
+Patch 0022 gives the RSX driver a `read_viewport`: it reads the image last flipped to the screen back from
+video memory, the whole screen, not only the game's viewport. A capture right after RetroRSX starts can
+read an empty buffer, so `ps3.py shot` decodes each PNG and takes it again (up to 4 times) while it is all
+black. The same capture works with no game loaded, so the menu itself can be checked on the console.
 
 ## Recipes
 
