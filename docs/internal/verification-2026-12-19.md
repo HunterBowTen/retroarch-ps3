@@ -1,10 +1,9 @@
 # Verification cheat sheet (19 December 2026)
 
 Everything in the working tree since the last commit (`2012d89`, "Release RetroRSX version 0.1.0") and
-what still has to be checked before it is committed and released. It gathers the open items of
-[handover-2026-12-17.md](handover-2026-12-17.md), [multiman-handover-2026-12-18.md](multiman-handover-2026-12-18.md)
-and [handover-2026-12-19-ps1-crt.md](handover-2026-12-19-ps1-crt.md) in one place. Results are filled in
-the **Status** columns as they are checked.
+what still has to be checked before it is committed and released: the one list of open work (the
+earlier handover notes were folded into it and removed on 20 December; git history keeps them). Results
+are filled in the **Status** columns as they are checked.
 
 How to test: [ps3-testing.md](ps3-testing.md). Rules that apply to every step below:
 
@@ -130,7 +129,7 @@ from its command line (use the launcher and `LOAD_CONTENT`).
 | RPCS3 | `scripts/ps3-test/rpcs3.sh shot` (X screenshot of the emulator window) | everything: menu, CRT filter, overlays. All CRT pictures so far (`crt-*.png`, 18 Dec) were taken this way |
 | PS3, XMB | `ps3.py xmb-shot` (webMAN, 1920×1080 BMP) | the XMB only: "Not in XMB!" while a title runs |
 | PS3, game running | `ps3.py shot` (RetroArch `SCREENSHOT`) | before patch 0022: the core's raw frame only (Tekken 3: 368×480, no filter) |
-| PS3, game running, patch 0022 + `video_gpu_screenshot = true` | `ps3.py shot` | the viewport as drawn: CRT filter, notifications, menu |
+| PS3, patch 0022 + `video_gpu_screenshot = true` | `ps3.py shot` | the whole 1920×1080 screen as drawn: CRT filter, notifications, menu; also with no game loaded (20 Dec) |
 
 ## 3. Checks
 
@@ -140,7 +139,7 @@ from its command line (use the launcher and `LOAD_CONTENT`).
 |---|---|
 | `scripts/build.sh --all` with 0001–0024 builds every core | Mac: 43 cores, 245 MB; desmume2015, stella, mame2010 fail as before (not in the package) |
 | `scripts/check-docs.py --build` and `scripts/ci/check-packages.py` pass | pass (19 Dec) |
-| Portable build (`--portable`) | open |
+| Portable build (`--portable`) | PS3, 20 Dec: 10 MB package installed, starts in the menu; later builds updated by FTP (the no-core SELF only) |
 | GitHub release workflow builds on Linux (first run) | open (owner runs it) |
 
 ### 3.2 Picture quality and CRT filter
@@ -148,7 +147,7 @@ from its command line (use the launcher and `LOAD_CONTENT`).
 | Check | Status |
 |---|---|
 | 0022: a screenshot is the right way up, right colours (R/B not swapped), right size, CRT visible | RPCS3 (with Write Color Buffers on): right way up, colours match the window, cropped to the viewport (960×720 at 4:3, 897×672 with integer scale), CRT and Scanlines visible. PS3 open |
-| 0022: screenshot with the menu open shows the menu | PS3: yes, but cropped to the game's viewport (1440×1080 of the 1920×1080 menu): the menu's edges are cut. The FPS counter sits outside the viewport and is not in screenshots |
+| 0022: screenshot with the menu open shows the menu | PS3, 20 Dec: the whole 1920×1080 screen, with or without a game (it was cropped to the game's viewport before) |
 | Tekken 3: Off / Scanlines / CRT screenshots for the owner | PS3 (1080p): `t3-final-{Off,Scanlines,CRT}.png` and `-zoom` crops in `~/.playwright-mcp/output/rrsx-verify-2026-12-19/`, one paused frame. FPS 59.9 / 59.7 / 59.7. Tekken 3 is 480i scaled 2.25×: Scanlines come out uneven on it, CRT looks even |
 | Genesis Plus GX and Snes9x, 240p Test Suite: Off / Scanlines / CRT at 720p | open (RPCS3 done 18 Dec) |
 | Same at 1080p; FPS within 0.5 of Off | open (720p FPS done on PS3) |
@@ -205,6 +204,17 @@ Scrolling right in the XMB shows many tabs and icons the owner finds confusing.
 | List every horizontal tab and its icon on a fresh install (screenshots) | RPCS3: Main, Settings, History, Favorites, Images, Netplay, Import Content, then one tab per list. The owner's PS3 has 35 lists, 19 empty |
 | Hide tabs a PS3 player doesn't need (PS3: 35 lists → 22 at first start; the 6 empty left share a folder with games) | done in 0023 and 0013: no Images tab, Import Content in the Main Menu, no list for an empty folder, empty seeded lists of empty folders removed. RPCS3 fresh install: `aspect_ratio_index = 22`, `content_show_images = false`, `content_show_add_entry = 1`; seeding cases (empty folder, folder with a file, empty list + empty folder, empty list + folder with a file) all as intended |
 | Every system list has a proper icon (no blank or generic icons) | open |
+
+### 3.4d Work of 20 December
+
+| Check | Status |
+|---|---|
+| Split RetroArch build (`GRIFFIN_PARTS=8`, ccache): the SELF runs | PS3: every build since runs, portable and all 43 cores |
+| Box art: names matched to libretro-thumbnails (any-region fallback, patch 0015) | owner |
+| Name lists, XMB font and icons (0026) and bezels (0027) download from the release | open (needs the published release; the owner's console still has the bundled files, so the downloads don't trigger there) |
+| Ozone: sidebar tabs drift down when scrolled, text shows in the header (0028) | owner, 20 Dec: fixed, before and after a game |
+| Menu flickers, grey sublabels appear after closing a game and 3–5 s without input | **open**: still there with 0029; catch it with a run of `ps3.py shot` |
+| All 43 cores rebuilt with 0028/0029 and copied to the console | 41 copied; `vice_x64` and `vitaquake2` failed when the console went offline: copy them again before playing C64 or Quake II |
 
 ### 3.4c BIOS Downloader (patch 0024)
 

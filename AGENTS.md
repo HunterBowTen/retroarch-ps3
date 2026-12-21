@@ -9,5 +9,5 @@ settings and the docs; RetroArch itself is pinned in `versions.env`.
 - **Testing on the PS3 or in RPCS3: read [docs/internal/ps3-testing.md](docs/internal/ps3-testing.md) first.**
   The test PS3 runs a DEX (debug) kernel with webMAN MOD; an agent can start and quit RetroRSX, press buttons,
   move files, read logs, measure FPS and drive the menu over the network with `scripts/ps3-test/ps3.py`.
-- The current state and open work: the newest `docs/internal/handover-*.md`.
+- The current state and open work: [docs/internal/verification-2026-12-19.md](docs/internal/verification-2026-12-19.md).
 - The owner commits, pushes and publishes releases. Leave changes uncommitted and list the files you touched.

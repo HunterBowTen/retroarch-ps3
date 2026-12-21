@@ -1,6 +1,6 @@
 # CRT look on the PS3: research
 
-Linked from [the handover notes](handover-2026-12-17.md#feature-ideas-for-020-18-december-2026).
+Item 13 of [the feature list](feature-research.md#the-feature-list-18-december-2026).
 
 Researched 18 December 2026 against RetroArch `677d663` (with our patches 0001–0010),
 PSL1GHT `b457f95` and the toolchain in `~/.ps3toolchain/nightly-2026-10-11/ps3dev`.
@@ -58,7 +58,7 @@ Line numbers are for `gfx/drivers/rsx_gfx.c` at `677d663` unless a path says oth
 
 ### Why a full-screen image costs a frame
 
-Measured (handover): XMB idles at 57-58 FPS, and 30 FPS with a 720p or 1080p wallpaper.
+Measured on the PS3 (18 December): XMB idles at 57-58 FPS, and 30 FPS with a 720p or 1080p wallpaper.
 Reading the code, the likely cause is that the menu is already at about 16.5 ms of
 GPU time, and vsync turns anything over 16.7 ms into 33.3 ms (30 FPS). The menu
 waits for the flip every frame (`rsx_wait_flip()` at 3324 when `sync_ui`).
@@ -286,7 +286,7 @@ Prototype route A with two built-in programs and the `video_rsx_crt` setting
    game's 224 lines, the mask has no moiré, brightness is close to Off.
 4. Check the menu, fonts and overlays still draw (they use the other program).
 
-**FPS on the PS3** (the method in the handover's "How to test on the PS3"):
+**FPS on the PS3** (the method in [ps3-testing.md](ps3-testing.md)):
 1. Enable network commands (`network_cmd_enable`), launch a core and content.
 2. Read `frame_count` over UDP 55355 at the start and end of 10 seconds, for each
    mode, at 720p and 1080p, with vsync on. Off is the baseline.

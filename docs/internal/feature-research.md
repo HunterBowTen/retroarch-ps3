@@ -1,6 +1,32 @@
 # Feature research for 0.2.0
 
-See the feature list in [the handover notes](handover-2026-12-17.md#feature-ideas-for-020-18-december-2026).
+The feature list as planned, then the research.
+
+## The feature list (18 December 2026)
+
+What the PS3 build can and can't do today, from its compile flags (`Makefile.psl1ght` at
+677d663) and the RSX driver: **no HTTPS** (`HAVE_SSL` is missing), **no shaders** (the RSX
+driver has no shader interface, though the GPU runs fragment programs), **no audio mixer** (`HAVE_AUDIOMIXER` is missing). It does
+have networking, cheevos code, overlays, rewind, cheats, screenshots and gfx widgets.
+The research on each item is below.
+
+| # | Feature | What the user gets | Status on the PS3 | Cost or risk |
+| --- | --- | --- | --- | --- |
+| 1 | Playlists per system | Games under each system in XMB with system icons, instead of folder browsing | Done: 35 shipped playlists for the `ROMS` layout (patch 0013) | Refresh per list; hardware test |
+| 2 | Resume where you left off | Auto save state on exit, auto load on start | Done for light cores (per-core overrides) | Quit timing on hardware |
+| 3 | Rewind | Hold a button to go back in time | In the build | CPU and memory; per core, 8/16-bit only, needs speed tests |
+| 4 | Bezels (overlays) | Artwork around 4:3 games on 16:9 TVs | The RSX driver supports overlays | Likely the same full-screen image cost as the wallpaper: test in game |
+| 5 | Cheats | RetroArch's cheat database | Online Updater → Update Cheats (not shipped) | Untested |
+| 6 | Netplay | Two to four players over the network | Fork bug fixed (patch 0019), announce off by default, lockstep for heavy cores | Two-console test |
+| 7 | HTTPS (RetroArch's own TLS) | Unlocks 8, 9 and 10 | Done (patch 0011) | TOC no longer a limit: see [toc-limit.md](toc-limit.md) |
+| 8 | Core downloader | Install cores from the menu: the portable package's missing piece | Done: cores-only zips and index on the GitHub release (patch 0012) | Works once v0.1.0 is published |
+| 9 | RetroAchievements | Achievements for retro games | Done: HTTPS, off until the user logs in | Login test on hardware |
+| 10 | Box art (thumbnails) | Covers in playlists | Done: on by default, from libretro-thumbnails on GitHub (patches 0014, 0015) | Menu FPS with images |
+| 11 | Faster menu images | Wallpapers, thumbnails and bezels at 60 FPS | RSX driver work | Find why a full-screen texture costs a frame |
+| 12 | Menu sounds | PS3-like menu sounds | Needs the audio mixer | Build size, TOC |
+| 13 | CRT shaders | Scanlines, CRT look | Done: Settings → Video → Scaling → CRT Filter (patch 0016), checked in RPCS3 | FPS on hardware |
+| 14 | webMAN XMB integration | Start games from the PS3's own XMB | webMAN MOD lists ROMs on the XMB for RetroArch | Whether it can target RRSX00001 |
+
 
 Research of 18 December 2026. RetroArch source is quoted at the pin `677d663` (read with
 `git show 677d663:<path>` in the reference clone). Line numbers are at that commit. Nothing
@@ -25,7 +51,7 @@ was run on the PS3. Anything marked **unverified** was not checked against code 
 | 13 | CRT shaders | Not possible with the RSX driver | L to XL | Medium, too big for 0.2.0 |
 | 14 | webMAN MOD XMB | Not today: webMAN only knows three title IDs | S in webMAN, M overall | Medium |
 
-Three findings change the plan in the handover notes:
+Three findings change the plan above:
 
 - **HTTPS is not needed for 8, 9 and 10.** Without `HAVE_SSL`, RetroArch talks to
   `http://retroachievements.org` and `http://thumbnails.libretro.com` (see 9 and 10), and
