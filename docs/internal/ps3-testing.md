@@ -16,6 +16,11 @@ the owner's settings safe. The approach follows PKG Manager's console tooling, w
 
 The owner turns the console on and off. When it does not answer, say so and test in RPCS3; don't wait.
 
+**One console, several sessions.** Before driving it, check `ps3.py status`: if RetroRSX or a game is
+running, someone may be playing, so don't quit it. Then take the lock: `mkdir ~/.config/ps3-run/ps3.lock`
+(it fails if another session holds it: read `owner` in it and wait), write who, what and since when into
+`ps3.lock/owner`, and `rm -rf` the folder when done, with the console back on the XMB and settings put back.
+
 ## What an agent can reach
 
 | Channel | Port | What it gives | Needs |
@@ -66,7 +71,12 @@ Not available at our pin: `GET_LOG` (needs `HAVE_MCP`), and most keys of `GET_CO
 | `scripts/ps3-test/ps3test.sh` | runs rows of `matrix.tsv` (one game per core) through network commands and records FPS, screenshots and log errors |
 | `scripts/ps3-test/ffspeed.sh` | fast-forward speed per core |
 | `scripts/ps3-test/resume-test.sh` | Resume per core (rows of `matrix.tsv`): auto load at start, FPS, auto save on Close Content |
-| `scripts/ps3-test/rpcs3.sh` | RetroRSX in the RPCS3 container: `install`, `boot`, `core`, `shot`, `keys`, `cmd`, `cfg`, `log`, `ralog`, and `multiman` (a core started the way multiMAN starts one, with the stand-in in `scripts/ps3-test/multiman-stub/`) |
+| `scripts/ps3-test/rpcs3.sh` | RetroRSX in the RPCS3 container: `install`, `boot`, `core`, `shot`, `keys`, `cmd`, `cfg`, `log`, `ralog`, `audio` (the level of what RPCS3 plays: silence is peak 0), `rec` (video, after `apt-get install ffmpeg` in the container), and `multiman` (a core started the way multiMAN starts one, with the stand-in in `scripts/ps3-test/multiman-stub/`) |
+| `scripts/ps3-test/rpcs3-up.sh` | creates and sets up that container if it is missing: firmware from the Mac's RPCS3, settings, pad, the test games |
+| `scripts/ps3-test/fetch-test-roms.py` | copies `matrix.tsv`'s games from the PS3's SSD to `~/.cache/retrorsx-test-roms`, for RPCS3 |
+| `scripts/ps3-test/rpcs3-matrix.sh` | `matrix.tsv` in RPCS3: plays, FPS, sound level, screenshot, log errors per row |
+| `scripts/ps3-test/menu-tour.py` | opens every Settings page two deep over `MENU` commands and flags pages that fail or come up empty; changes nothing |
+| `scripts/ps3-test/doc-menu-paths.py` | walks every **A → B → C** menu path in the docs (`--quick` for Quick Menu paths, with a game running) |
 
 Outputs go to `~/.playwright-mcp/output/<topic>-<date>/`, never into the repository.
 

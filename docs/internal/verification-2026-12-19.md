@@ -306,6 +306,47 @@ owner sees the screenshots.
   `content_show_images = false`, `content_show_add_entry = 1`; per-core files got the lines of section 4
   (originals in `console-backup/config/`). Display Framerate turned on in the menu, as the owner asked.
 
+## 4c. Overnight round (21 December)
+
+Build: `prepare-first-release` at `f4ee1e8` plus patch 0031, full package, 43 cores. Installed on the PS3
+with `deploy.py` (backups in `~/.playwright-mcp/output/retrorsx-ps3-2026-12-21/backup/` and `deploy2/backup/`),
+and in a new RPCS3 container (`rpcs3-up.sh`). Menu XMB, 1080p on the PS3.
+
+**Menu text flicker after leaving a game: likely cause fixed, not confirmed.** The flicker was never reproduced here,
+so the link to this bug is from reading the code. The RSX driver's
+font vertex pages and its frame textures fenced on the same RSX label (198), each with its own serial.
+While a game runs the frame serial runs far ahead, so afterwards every font page read as finished and the
+CPU rewrote text vertices the RSX was still drawing. RPCS3 runs the command buffer in order and never
+showed it (a 60 FPS recording of the idle menu after a game, compared at 640x360: no pixel changed by more
+than 24 of 255 in 900 frames); `ps3.py shot`
+reads finished frames only and can't show it either. Patch 0031 moves the font fence to label 197. The
+menu draws correctly with it (`after31.png`). **Owner:** close a game and watch the XMB sublabels for a
+minute.
+
+| Check | Result |
+|---|---|
+| Matrix, 0031 build (`ps3test.sh`, 34 rows) | PS3: all at the content's rate (60, 50 for PAL, Wolfenstein 35). Cannonball stops: the OutRun files are not on the SSD |
+| Quake II | PS3: 56.1 FPS over 60 s (10 s samples 53–60, by scene); the same 56.2–56.3 with the cores from before tonight and before 0031, so not a regression. `cores.md` says 59.3 |
+| Master System (`genesis_plus_gx`) | PS3: 59.9 |
+| Matrix in RPCS3 (`rpcs3-matrix.sh`) | RPCS3: every row plays. Sound measured with `rpcs3.sh audio`: present in every game that makes some (Doom, Quake, Quake II, Cave Story, Wolfenstein, Tobu Tobu Girl, Celeste, Spacegulls, Vectrex, Mr.Boom in a match); the test suites are silent |
+| Resume (`resume-test.sh`, 15 cores) | PS3: auto load at start and auto save on close in all 15, 50–60 FPS |
+| Settings, every page two deep (`menu-tour.py`) | RPCS3 (XMB only; Ozone, the default menu, was not toured): 46 pages, no failure. PS3 (XMB): 45 pages; XMB's Appearance page answered after the 4 s timeout |
+| Menu paths in the docs (`doc-menu-paths.py`) | RPCS3: 12 paths were wrong and are fixed: On-Screen Display is now under User Interface, Run-Ahead, Updater Settings, Screenshot: Use GPU, Load Cheat File (Replace), Netplay → Host, Quick Menu → Reset, Core Options → System, no Update Assets in the PS3 build |
+| Save configuration, game override | RPCS3: Save Current Configuration writes the change and it survives a restart; Save Game Overrides writes `config/Gambatte/<game>.cfg` |
+| Audio on the PS3 | Driver starts, no underrun or error logged in a game. Not heard |
+| NTFS and exFAT drives | Not tested: no such drive is plugged in |
+
+**Open:**
+- The full package has no menu-only SELF, so on a fresh install the launcher starts the menu inside the
+  first core in the folder (Atari800): the footer says Atari800 and the Main Menu offers Start Core. Choose:
+  ship `retroarch_libretro_psl1ght.SELF` in the full package too (about 4 MB), or keep it as is.
+- Ten shipped cores have no usable game on the SSD and were not tested: FB Alpha 2012 (alienar is not in its
+  set), its CPS-2 and Neo Geo builds, FBNeo CPS-1/2 and Neo Geo, NeoCD, ProSystem, Handy, MAME 2003 Midway
+  and Cannonball.
+
+Console left: tonight's build (43 cores, launcher and the menu-only SELF, all with 0031), the owner's
+`retroarch.cfg` put back byte for byte, `retroarch-salamander.cfg` on the menu-only SELF, RetroRSX quit.
+
 ## 5. Console state to restore at the end
 
 - `retroarch.cfg`: the owner's copy is `retroarch.cfg.before` in `~/.playwright-mcp/output/rrsx-ps3-2026-12-19/`.

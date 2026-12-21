@@ -79,11 +79,11 @@ Persistence still needs a full PS3 test.
 
 ## Check performance
 
-Enable **Settings → On-Screen Display → On-Screen Notifications → Notification
+Enable **Settings → User Interface → On-Screen Notifications → Notification
 Visibility → Display Framerate**. Compare the same scene with the target in
 [the results table](cores.md). A 50 FPS PAL title can be running perfectly.
 
 Start with the shipped settings. Threaded video helps Beetle VB, PUAE and
 vitaQuake 2 but slowed some other cores in testing. For PS1, check **Quick
-Menu → Core Options → Dynamic Recompiler**. Even when enabled, the core can
+Menu → Core Options → System → Dynamic Recompiler**. Even when enabled, the core can
 fall back to the slower interpreter. See [slow games](troubleshooting.md#slow-games).

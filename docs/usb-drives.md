@@ -93,7 +93,7 @@ menu, with box art: see [systems in the menu](online.md#systems-in-the-menu).
   the game ZIP and open the game.
 - **DOS and game engines** — Keep the whole game folder together. Select the
   executable or data file listed in the tables. Mr.Boom needs no files.
-  Choose **Load Core → Mr.Boom → Start Core**.
+  Choose **Load Core → Mr.Boom (Bomberman) → Start Core**.
 
 ### BIOS and game data
 

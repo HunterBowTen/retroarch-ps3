@@ -65,7 +65,7 @@ Otherwise use ZIPs from the same build, as below.
    ```
 
 3. Merge any supplied `system/` folder too, especially for blueMSX. Restart
-   RetroRSX and choose **Load Core → Mr.Boom → Start Core**.
+   RetroRSX and choose **Load Core → Mr.Boom (Bomberman) → Start Core**.
 
 ## Restore or remove
 

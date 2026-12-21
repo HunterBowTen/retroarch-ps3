@@ -33,7 +33,7 @@ cores with this release's when they differ.
 - On the first start RetroArch may ask to download "downloadable files (menu assets,
   controller profiles, core info, databases)". RetroRSX ships what it needs:
   choose **Cancel**.
-- Under **Settings → Core → Core Updater** (or `core_updater_auto_backup`), RetroArch
+- Under **Settings → Core → Updater Settings** (or `core_updater_auto_backup`), RetroArch
   can keep a backup of a core it replaces.
 
 ## Systems in the menu
@@ -111,7 +111,7 @@ and Handy were checked in RPCS3 only, and mGBA has the state-loading problem in
 - It's off for PlayStation, DOS, computers, arcade and game engines: their states
   are large or unreliable. It's also off for Beetle VB (Virtual Boy): with its
   threaded video, loading a state as the game started hung RetroRSX on a PS3.
-- For a cold start, choose **Quick Menu → Restart**.
+- For a cold start, choose **Quick Menu → Reset**.
 - The setting comes from a file per core in your `config/<core>/` folder, copied on
   first use; a file you already have keeps your settings. To turn it on or off
   for a core, set `savestate_auto_save` and `savestate_auto_load` to `"true"` or
@@ -141,7 +141,7 @@ menu to keep them. Which cores support achievements: see
 files: about 15 minutes on a PS3, with the menu slow meanwhile. Instead you can copy only your systems'
 folders from [libretro-database `cht/`](https://github.com/libretro/libretro-database/tree/master/cht)
 to `/dev_hdd0/game/RRSX00001/USRDIR/cheats/`. In a game, choose
-**Quick Menu → Cheats → Load Cheat File**. The cheat files are
+**Quick Menu → Cheats → Load Cheat File (Replace)**. The cheat files are
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), by the libretro-database contributors.
 
 ## Play together (netplay)
@@ -153,8 +153,8 @@ sides run the same game.
 - **Both sides need the same core from the same RetroRSX version, and the same
   game file.** PS3 to PS3 is the case to expect to work. A PC with RetroArch may
   not match: different core versions or byte order break the session.
-- **Host:** load a game, then **Quick Menu → Netplay → Start Netplay Host**
-  (or the Netplay column in the menu). On a home network, give the other player
+- **Host:** load a game, then **Netplay → Host → Start Netplay Host**
+  (the Netplay tab of the menu). On a home network, give the other player
   your PS3's IP address (XMB: **Settings → Network Settings → Settings and
   Connection Status List**).
 - **Mr.Boom and other cores without a game file:** hosting or joining restarts
@@ -185,7 +185,7 @@ and works per core or per game through overrides (`video_rsx_crt`: `0` off,
 turns on for the console and handheld cores. On a PS3 at 720p it costs no
 measurable speed (Genesis Plus GX, Snes9x and Tekken 3 stayed at 60 FPS).
 
-To keep a picture of it, turn on **Settings → Video → Output → GPU Screenshot**:
+To keep a picture of it, turn on **Settings → Saving → Screenshot: Use GPU**:
 screenshots then show what the TV shows, CRT filter included, instead of only
 the game's own frame.
 
@@ -195,7 +195,7 @@ A bezel is artwork that fills the black bars beside a 4:3 game on a 16:9 TV. Ret
 has one per system for 21 cores: NES, SNES, Game Boy, Genesis, PlayStation,
 PC Engine, SuperGrafx, Atari 2600, 7800 and Lynx, Neo Geo Pocket, WonderSwan,
 Virtual Boy, Vectrex and Amiga. They're off by default. To turn them on, choose
-**Settings → On-Screen Display → On-Screen Overlay → Display Overlay**; the same
+**Settings → User Interface → On-Screen Overlay → Display Overlay**; the same
 switch turns them off.
 
 The bezels are not in the packages: the first time a game starts with Display
@@ -266,7 +266,7 @@ speed with it on.
 
 ## Run-Ahead
 
-**Settings → Latency → Run-Ahead to Reduce Latency** hides a game's built-in input lag
+**Settings → Latency → Run-Ahead** hides a game's built-in input lag
 by running each frame more than once. That doubles the core's work, so keep it to the
 light cores (NES, Game Boy, Master System). Off by default. A NES game kept full speed
 on a PS3 with one frame of Run-Ahead.

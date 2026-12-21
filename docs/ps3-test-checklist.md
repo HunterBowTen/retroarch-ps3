@@ -41,7 +41,7 @@ Choose **Load Core** and wait a few seconds for RetroRSX to restart. Select **Lo
 
 Check these in each game: it starts, the speed is right (no slowdown, see FPS below), the sound doesn't crackle, and the pad works. To leave, press L3+R3, then *Quick Menu → Close Content*.
 
-To show FPS: *Settings → On-Screen Display → On-Screen Notifications → Notification Visibility → Display Framerate* (names may differ slightly). Compare with the target for that test in the [results table](cores.md).
+To show FPS: *Settings → User Interface → On-Screen Notifications → Notification Visibility → Display Framerate* (names may differ slightly). Compare with the target for that test in the [results table](cores.md).
 
 ### Retest these fixes first
 

@@ -1,6 +1,6 @@
 # Troubleshooting RetroRSX
 
-Start with **Load Core → Mr.Boom → Start Core** on the full package. If you reach
+Start with **Load Core → Mr.Boom (Bomberman) → Start Core** on the full package. If you reach
 the player selection screen, the launcher and at least one core work. Next,
 try one uncompressed NES game to check the USB drive separately.
 
@@ -40,7 +40,7 @@ try one uncompressed NES game to check the USB drive separately.
 
 Compare against [the same test](cores.md) before changing global settings.
 On Cobra, the PS1 test suite ran near 20 FPS with the interpreter and 59.9 FPS
-with the dynamic recompiler. Check **Quick Menu → Core Options → Dynamic
+with the dynamic recompiler. Check **Quick Menu → Core Options → System → Dynamic
 Recompiler**, restart the content and compare. If a title crashes, try disabling
 it and report both results. HEN performance is unverified.
 
