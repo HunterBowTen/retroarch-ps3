@@ -58,7 +58,8 @@ jobs:
       - name: Docs and script tests
         run: |
           python3 scripts/check-docs.py
-          bash -n scripts/build.sh scripts/ci/setup-toolchain.sh scripts/ps3-test/ps3test.sh scripts/ps3-test/ffspeed.sh
+          bash -n scripts/build.sh scripts/ci/setup-toolchain.sh scripts/ps3-test/ps3test.sh scripts/ps3-test/ffspeed.sh \
+            scripts/usb-drives-test.sh scripts/fetch-usb-drives.sh
           bash scripts/tests/ps3-capture.sh
       - name: Split the systems into groups
         id: shards
@@ -74,6 +75,24 @@ jobs:
           groups = [" ".join(seen[i::n]) for i in range(n)]
           print("shards=" + json.dumps([{"id": i + 1, "systems": g} for i, g in enumerate(groups) if g]))
           EOF
+
+  drive-tests:
+    # The NTFS and exFAT code (src/usb-drives) on disk images instead of USB drives: no PS3 toolchain,
+    # about a minute. See docs/internal/usb-drives.md.
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Disk tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends build-essential git curl ca-certificates unzip \
+            python3 ntfs-3g ntfs-3g-dev exfatprogs dosfstools fdisk gdisk
+      - name: NTFS and exFAT drive tests
+        run: scripts/usb-drives-test.sh
 
   toolchain:
     needs: prepare
@@ -152,7 +171,7 @@ jobs:
           retention-days: 14
 
   package:
-    needs: [prepare, cores]
+    needs: [prepare, cores, drive-tests]
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
