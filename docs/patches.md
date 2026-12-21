@@ -33,6 +33,7 @@ defaults can stay local.
 | [0023](../patches/retroarch/0023-ps3-picture-and-menu-defaults.patch) | Games in the core's own aspect ratio instead of 16:9; no Images tab; Import Content in the Main Menu | Local default |
 | [0024](../patches/retroarch/0024-ps3-bios-downloader.patch) | Core System Files Downloader lists the BIOS files of `bios-sources.txt` that `system/` lacks and fetches them from the RetroBIOS repository ([how](bios.md#download-missing-files-from-the-menu)); `scripts/bios-sources.py` writes the list | Local only |
 | [0025](../patches/retroarch/0025-ps3-language-packs.patch) | Menu languages as downloadable packs: only English is compiled in, and **Settings → User Interface → Language** fetches `lang-<number>.pack` from the release ([how](online.md#menu-language)); `scripts/lang-packs.py` builds the packs | Local only |
+| [0030](../patches/retroarch/0030-ps3-ntfs-exfat-usb-drives.patch) | NTFS and exFAT USB drives, read-only, as `/ntfs0a:/` and `/exfat0:/`: mounted at start, before each core runs, and when the drive list opens, through RetroRSX's [`src/usb-drives`](../src/usb-drives/) library (libntfs_ext and FatFs); the ROMS system lists look there too | Local only |
 
 ### Network and extras (18 December 2026)
 
@@ -49,7 +50,8 @@ defaults can stay local.
   start with a dot, so the list is `index-extended`, not `.index-extended`.
 - **Playlists (0013):** `USRDIR/defaults/playlists` (from `scripts/playlists.py`) are
   copied to the user's playlists for each system whose `ROMS` folder on
-  `/dev_usb000`–`007` or `/dev_hdd0` holds a file or folder, with that path put in.
+  `/dev_usb000`–`007`, an NTFS or exFAT drive (patch 0030) or `/dev_hdd0` holds a file
+  or folder, with that path put in.
   A seeded list that is still empty is removed at start when its folder is empty or
   gone, and comes back once the folder holds something, so the menu shows only
   systems with games.
