@@ -1,5 +1,7 @@
 # RetroRSX
 
+[![Downloads][img_downloads]][app_downloads] [![Release][img_latest]][app_latest] [![License][img_license]][app_license]
+
 RetroRSX is a fork of [RetroArch](https://github.com/libretro/RetroArch) for the PlayStation 3.
 Browse games by system in Ozone, download box art as you scroll, or switch to the PS3-style XMB menu.
 RetroRSX installs alongside the official version and keeps its cores, settings and saves separate.
@@ -42,5 +44,9 @@ Interactive Entertainment. RetroArch is a trademark of libretro. [Credits](docs/
 
 [pkg]: https://github.com/HunterBowTen/retroarch-ps3/releases/latest/download/retrorsx-0.1.0-full.pkg
 [pkg_portable]: https://github.com/HunterBowTen/retroarch-ps3/releases/latest/download/retrorsx-0.1.0-portable.pkg
+[app_downloads]: https://github.com/HunterBowTen/retroarch-ps3/releases
 [app_latest]: https://github.com/HunterBowTen/retroarch-ps3/releases/latest
 [app_license]: LICENSE
+[img_downloads]: https://img.shields.io/github/downloads/HunterBowTen/retroarch-ps3/total.svg?maxAge=3600
+[img_latest]: https://img.shields.io/github/release/HunterBowTen/retroarch-ps3.svg?maxAge=3600
+[img_license]: https://img.shields.io/github/license/HunterBowTen/retroarch-ps3.svg?maxAge=2592000
