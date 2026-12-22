@@ -16,6 +16,8 @@ Nothing from a local build goes into a release.
    passes. `master` is protected: GitHub rejects direct pushes.
 4. On GitHub, open **Actions → release → Run workflow** on `master`. Leave
    **Make the draft GitHub release** ticked. Untick it to build and check only.
+   Don't merge changes to `.github/workflows` while it runs: GitHub then refuses to
+   make the draft (HTTP 403), and you have to start a new run.
 5. When the run finishes, open **Releases** and find the draft `v<VERSION>`.
    Download both packages and test them on a PS3 with the
    [PS3 test checklist](ps3-test-checklist.md).

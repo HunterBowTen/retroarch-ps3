@@ -286,5 +286,8 @@ jobs:
             --draft \
             --target "$GITHUB_SHA" \
             --title "RetroRSX $VERSION" \
-            --notes-file notes.md
+            --notes-file notes.md || {
+            echo "::error::Could not make the draft. HTTP 403 usually means .github/workflows changed on master during this run: start a new run"
+            exit 1
+          }
           echo "### Draft release v$VERSION is ready: check it on a PS3, then publish it under Releases" >> "$GITHUB_STEP_SUMMARY"
