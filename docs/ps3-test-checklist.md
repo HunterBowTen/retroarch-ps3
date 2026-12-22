@@ -41,7 +41,7 @@ Choose **Load Core** and wait a few seconds for RetroRSX to restart. Select **Lo
 
 Check these in each game: it starts, the speed is right (no slowdown, see FPS below), the sound doesn't crackle, and the pad works. To leave, press L3+R3, then *Quick Menu → Close Content*.
 
-To show FPS: *Settings → On-Screen Display → On-Screen Notifications → Notification Visibility → Display Framerate* (names may differ slightly). Compare with the target for that test in the [results table](cores.md).
+To show FPS: *Settings → User Interface → On-Screen Notifications → Notification Visibility → Display Framerate* (names may differ slightly). Compare with the target for that test in the [results table](cores.md).
 
 ### Retest these fixes first
 
@@ -100,7 +100,7 @@ To show FPS: *Settings → On-Screen Display → On-Screen Notifications → Not
 
 | Core | Expected |
 |---|---|
-| FreeIntv + `intellivision/4-Tris.rom` | "put GROM/EXEC" message |
+| FreeIntv + `intellivision/4-Tris.rom`, without its BIOS files | "put GROM/EXEC" message |
 | Cannonball without OutRun data | Requests the original ROM files |
 
 ## 3. PS1 fast mode (dynarec)
@@ -128,6 +128,7 @@ The prompt is off by default. In RPCS3, pressing OK didn’t resume loading. Che
 - [ ] **In-game save:** in Tobu Tobu Girl (Gambatte), play until the high score is saved. Close the content, load it again, and check the score is still there.
 - [ ] **Save state:** in Spacegulls, L3+R3 → *Save States → Save State*, play on, then *Load State*. You go back to the saved spot.
 - [ ] **Persistent settings:** change a setting (for example the menu colour), quit to the XMB, start again. The change is kept.
+- [ ] **Switch menus:** in a game, *Quick Menu → Menu* → `xmb`, then back to `ozone`. The menu changes at once, and the game continues with sound and the right shape. Quit with `xmb` chosen and start again: XMB opens.
 - [ ] **Quit:** *Main Menu → Quit* returns to the XMB without freezing.
 - [ ] **Exit from a game:** PS button → *Quit Game* from inside a game also returns cleanly.
 - [ ] **Second pad:** with a second controller, both work in a two-player game (Mr.Boom).
@@ -140,6 +141,7 @@ The prompt is off by default. In RPCS3, pressing OK didn’t resume loading. Che
 - [ ] Switch NES → SNES → NES. Check a game starts each time.
 - [ ] After a missing-file failure, load Mr.Boom from the menu. Record network retries separately and restart before another automated run.
 - [ ] Close content and quit before reconnecting USB to another port. Browse the new mount and reopen a game.
+- [ ] If you have an NTFS or exFAT drive with games under `ROMS/`: it appears in *Load Content* as `/ntfs0a:/` or `/exfat0:/`, its systems get lists in the menu, a game loads from it, and switching to another core's game on it works. See [NTFS and exFAT drives](usb-drives.md#ntfs-and-exfat-drives).
 - [ ] Restart the console fully and check settings and saves again. If a second user is available, check that each user keeps independent progress.
 
 ## 6. Send back

@@ -9,7 +9,8 @@ with it. The full package includes Mr.Boom, so you can try the controls immediat
 
 1. Choose **Load Core**. For a built-in game like Mr.Boom, wait for the menu to
    return and select **Start Core**. For your own game, choose **Load Content**.
-2. Open your USB drive and [select the right file](usb-drives.md#which-file-to-open).
+2. Open your USB drive (`/dev_usb000/`, or `/ntfs0a:/` and `/exfat0:/` for
+   [NTFS and exFAT](usb-drives.md#ntfs-and-exfat-drives)) and [select the right file](usb-drives.md#which-file-to-open).
    For a PlayStation disc with several tracks, open the cue sheet once.
 3. To change games, save in the game first. Click both sticks and choose
    **Close Content**. Open **Load Content** again for the same system, or
@@ -37,13 +38,13 @@ controller, check Port 2 and try a two-player game such as Mr.Boom.
 
 | System | Try first | Alternative |
 | --- | --- | --- |
-| NES | Nestopia | FCEUmm, used for Spacegulls |
 | SNES | Snes9x | Snes9x 2010 |
-| Game Boy / Color | Gearboy | Gambatte |
-| Game Boy Advance | mGBA | gpSP |
+| NES | Nestopia | FCEUmm, used for Spacegulls |
 | Mega Drive | Genesis Plus GX | PicoDrive |
-| Master System / Game Gear | Genesis Plus GX | — |
+| Game Boy Advance | mGBA | gpSP |
+| Game Boy / Color | Gearboy | Gambatte |
 | Arcade | Match the archive to the emulator | Alien Arena ran with MAME 2003-Plus |
+| Master System / Game Gear | Genesis Plus GX | — |
 
 These are starting points from the [build list](../cores.txt) and [hardware tests](cores.md).
 For 32X use PicoDrive. Its Mega Drive result doesn’t establish 32X performance.
@@ -78,11 +79,11 @@ Persistence still needs a full PS3 test.
 
 ## Check performance
 
-Enable **Settings → On-Screen Display → On-Screen Notifications → Notification
+Enable **Settings → User Interface → On-Screen Notifications → Notification
 Visibility → Display Framerate**. Compare the same scene with the target in
 [the results table](cores.md). A 50 FPS PAL title can be running perfectly.
 
 Start with the shipped settings. Threaded video helps Beetle VB, PUAE and
 vitaQuake 2 but slowed some other cores in testing. For PS1, check **Quick
-Menu → Core Options → Dynamic Recompiler**. Even when enabled, the core can
+Menu → Core Options → System → Dynamic Recompiler**. Even when enabled, the core can
 fall back to the slower interpreter. See [slow games](troubleshooting.md#slow-games).

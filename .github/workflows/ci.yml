@@ -1,0 +1,108 @@
+name: ci
+
+# Runs by itself on every push to a pull request, and on master. Releases are made by hand
+# with the release workflow (docs/releasing.md).
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+# A new push to the same pull request cancels the run still going for the old one.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The same paths and packages as the release workflow, so the toolchain cache is shared.
+  TOOLCHAIN_DIR: /home/runner/ps3toolchain
+  PS3DEV: /home/runner/ps3toolchain/ps3dev
+  APT_PACKAGES: build-essential git curl ca-certificates python3 zip unzip libelf-dev libgmp-dev libssl-dev zlib1g-dev pkg-config ccache
+  CCACHE_DIR: /home/runner/.ccache
+  CCACHE_MAXSIZE: 300M
+  CCACHE_COMPILERCHECK: content
+
+jobs:
+  checks:
+    name: docs and scripts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Docs
+        run: python3 scripts/check-docs.py
+      - name: Scripts
+        run: |
+          bash -n scripts/build.sh scripts/ci/setup-toolchain.sh scripts/ps3-test/ps3test.sh scripts/ps3-test/ffspeed.sh \
+            scripts/usb-drives-test.sh scripts/fetch-usb-drives.sh scripts/playlists-test.sh
+          python3 -m py_compile scripts/*.py scripts/ci/*.py scripts/ps3-test/*.py
+          bash scripts/tests/ps3-capture.sh
+
+  drive-tests:
+    # src/usb-drives on NTFS, exFAT and FAT32 disk images (docs/internal/usb-drives.md)
+    name: NTFS and exFAT drive tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Disk tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends build-essential git curl ca-certificates unzip \
+            python3 ntfs-3g ntfs-3g-dev exfatprogs dosfstools fdisk gdisk
+      - run: scripts/usb-drives-test.sh
+
+  build:
+    # The smoke-test build: every patch applies, RetroArch and the NTFS and exFAT library compile
+    # for the PS3 and link with one core, and the package is made. The cores themselves are
+    # built only by the release workflow.
+    name: PS3 build (smoke test)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Host tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends $APT_PACKAGES
+      - name: Toolchain cache key
+        id: key
+        run: |
+          key="$(grep -E '^(PS3TOOLCHAIN|PSL1GHT)' versions.env | cat - scripts/ci/setup-toolchain.sh | sha256sum | cut -c1-16)"
+          echo "toolchain=ps3toolchain-linux-x64-$key" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        id: toolchain
+        with:
+          path: ${{ env.TOOLCHAIN_DIR }}
+          key: ${{ steps.key.outputs.toolchain }}
+      - name: Install the toolchain and PSL1GHT
+        if: steps.toolchain.outputs.cache-hit != 'true'
+        run: scripts/ci/setup-toolchain.sh "$TOOLCHAIN_DIR"
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ccache-ci-${{ github.run_id }}
+          restore-keys: ccache-ci-
+      - name: Build
+        run: ccache -z && scripts/build.sh && ccache -s
+      - name: Game list tests
+        run: scripts/playlists-test.sh
+      - uses: actions/cache/save@v4
+        if: always() && github.ref == 'refs/heads/master'
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ccache-ci-${{ github.run_id }}
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: build-logs
+          path: build/logs/
+          retention-days: 7

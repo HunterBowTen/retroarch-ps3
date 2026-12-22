@@ -1,7 +1,5 @@
 # The 64 KiB TOC limit
 
-Linked from [the handover notes](handover-2026-12-17.md).
-
 Research of 18 December 2026. Built and measured in a scratch copy of
 `build/src/RetroArch-dummy` (pin `677d663` with patches 0001 to 0015), with build.sh's
 flags, PSL1GHT `b457f95` and ps3toolchain nightly-2026-10-11 (GCC 13.2.0, binutils 2.42).
@@ -9,7 +7,7 @@ Nothing was run on the PS3. Sizes are `ppu-objdump -h` sizes of `griffin.o`'s `.
 
 ## Short answer
 
-**Applied on 18 December 2026** (build.sh flags and patch 0018): griffin.o's TOC is 15,920 bytes (24.3%) in the full build; RPCS3 runs Snes9x, Genesis Plus GX, DOSBox-SVN and MAME 2003-Plus. Hardware test pending: see the handover notes.
+**Applied on 18 December 2026** (build.sh flags and patch 0018): griffin.o's TOC is 15,920 bytes (24.3%) in the full build; RPCS3 runs Snes9x, Genesis Plus GX, DOSBox-SVN and MAME 2003-Plus. Hardware test: see [the verification table](verification-2026-12-19.md).
 
 - **Something is off, and it is the toolchain's defaults, not RetroArch.** ps3toolchain's GCC
   always adds `-ffunction-sections -fdata-sections` (its `cpp_os_lv2` spec). With

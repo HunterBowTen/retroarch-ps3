@@ -19,18 +19,25 @@ It costs no measurable speed. [More](online.md#crt-filter).
 
 **Bezels** (artwork in the black bars)
 
-1. Open **Settings → On-Screen Display → On-Screen Overlay**.
+1. Open **Settings → User Interface → On-Screen Overlay**.
 2. Turn **Display Overlay** on. Each system shows its own bezel.
+
+The first time, the PS3 needs the internet: the bezels download (3.2 MB, once) and appear
+a few seconds after the game starts.
 
 If a black band shows between the game and the bezel, turn **Settings → Video →
 Scaling → Integer Scale** off. Bezels may cost speed in heavy cores.
 [More](online.md#bezels).
 
+**FPS counter:** **Settings → User Interface → On-Screen Notifications →
+Notification Visibility → Display Framerate**. It stays on in every game until you turn
+it off. **Display Statistics** in the same list adds frame times.
+
 ## Saving
 
-**Resume where you left off** is already on for 18 console and handheld cores:
+**Resume where you left off** is already on for 17 console and handheld cores:
 close a game and it continues there next time. For a fresh start, choose
-**Quick Menu → Restart**. To change it for a core, set `savestate_auto_save` and
+**Quick Menu → Reset**. To change it for a core, set `savestate_auto_save` and
 `savestate_auto_load` in `config/<core>/<core>.cfg`.
 [More](online.md#resume-where-you-left-off).
 
@@ -79,7 +86,7 @@ slow, set **Settings → User Interface → Appearance → Primary Thumbnail** a
 
 [More](playing-games.md#controller-shortcuts).
 
-**Less input lag (Run-Ahead):** **Settings → Latency → Run-Ahead to Reduce Latency**.
+**Less input lag (Run-Ahead):** **Settings → Latency → Run-Ahead**.
 Only for light cores (NES, Game Boy, Master System). [More](online.md#run-ahead).
 
 ## Online
@@ -87,7 +94,7 @@ Only for light cores (NES, Game Boy, Master System). [More](online.md#run-ahead)
 **Netplay**
 
 1. Both players need the same RetroRSX version, core and game file.
-2. Host: load the game, then **Quick Menu → Netplay → Start Netplay Host**.
+2. Host: load the game, then **Netplay → Host → Start Netplay Host**.
 3. Guest: **Netplay → Connect to Netplay Host** and enter the host's IP address.
 
 [More](online.md#play-together-netplay).
@@ -97,14 +104,15 @@ Only for light cores (NES, Game Boy, Master System). [More](online.md#run-ahead)
 1. Create an account on retroachievements.org.
 2. Open **Settings → Achievements**, turn **Achievements** on, and enter your
    user name and password.
+3. On NES, play with FCEUmm: RetroAchievements doesn't support Nestopia, the default.
 
 Hardcore mode is on by default and turns off save states, resume and rewind.
-[More](online.md#retroachievements).
+[More, and the core for each system](online.md#retroachievements).
 
 **Cheats**
 
 1. Choose **Online Updater → Update Cheats** (about 15 minutes on a PS3).
-2. In a game, choose **Quick Menu → Cheats → Load Cheat File**.
+2. In a game, choose **Quick Menu → Cheats → Load Cheat File (Replace)**.
 
 [More](online.md#cheats).
 

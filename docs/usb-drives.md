@@ -6,8 +6,10 @@
 
 ## Drive format
 
-Use a USB drive with **one FAT32 partition** and an **MBR** (Master Boot Record)
-partition table. If your drive already works, skip to the [folder layout](#folder-layout).
+A USB drive with **one FAT32 partition** and an **MBR** (Master Boot Record)
+partition table works best: the PS3 reads it itself. RetroRSX also reads
+[NTFS and exFAT drives](#ntfs-and-exfat-drives). If your drive already works, skip to
+the [folder layout](#folder-layout).
 
 **Back up the drive first. Formatting erases its contents.**
 
@@ -17,9 +19,32 @@ partition table. If your drive already works, skip to the [folder layout](#folde
 - On Windows, choose **FAT32**. If the formatter only offers NTFS or exFAT,
   use a FAT32 formatter that supports the size of your drive.
 
-RetroRSX uses the USB paths mounted by the PS3. Use FAT32 with MBR even if
-another homebrew app can read NTFS. Avoid exFAT and GPT. Each file must be
-smaller than 4 GiB.
+On FAT32 each file must be smaller than 4 GiB.
+
+### NTFS and exFAT drives
+
+RetroRSX reads NTFS and exFAT drives itself, **read-only**: you can keep games on
+a drive you also use with a computer, and files can be larger than 4 GiB.
+
+- In *Load Content*, each NTFS partition appears below the `/dev_usb` entries as
+  `/ntfs0a:/`: USB port 0, first partition. The second partition is `/ntfs0b:/`, and a drive
+  in the next port is `/ntfs1a:/`. An exFAT drive appears as `/exfat0:/`.
+- MBR and GPT drives both work. On a drive with NTFS partitions, other partitions
+  (exFAT ones included) are not read.
+- Nothing is written to these drives. Saves, save states and screenshots stay on
+  the PS3's internal drive.
+- Only the first 2 TiB of a drive can be read (at the usual 512-byte sectors). An
+  NTFS partition larger than that is not shown at all. On a larger exFAT drive, a
+  game stored past that point fails to load.
+- A Windows drive left hibernated by Fast Startup can still be read.
+- Plug the drive in before you start RetroRSX. A drive plugged in later appears
+  the next time you open *Load Content*.
+- Moved the drive to another port, or reformatted it from FAT32 with the same folders? Restart
+  RetroRSX: your lists, history and favorites follow the drive to its new path.
+- `ROMS/<system>/` folders on these drives get [system lists](online.md#systems-in-the-menu)
+  in the menu, as on a FAT32 drive.
+- Install the RetroRSX package itself from a FAT32 drive, because the PS3's installer can't read
+  NTFS or exFAT.
 
 ## Folder layout
 
@@ -52,7 +77,8 @@ folder under `ROMS` at the root of the drive:
 
 To play, choose *Load Core* and the system’s core, then *Load Content* and the
 game under `/dev_usb000/ROMS/<folder>/`. A drive in another USB port may be
-`/dev_usb001` or higher.
+`/dev_usb001` or higher. On an [NTFS or exFAT drive](#ntfs-and-exfat-drives), the game is under
+`/ntfs0a:/ROMS/<folder>/` or `/exfat0:/ROMS/<folder>/`.
 
 With these folder names, each system with a folder also gets its own list in the
 menu, with box art: see [systems in the menu](online.md#systems-in-the-menu).
@@ -69,7 +95,7 @@ menu, with box art: see [systems in the menu](online.md#systems-in-the-menu).
   the game ZIP and open the game.
 - **DOS and game engines** — Keep the whole game folder together. Select the
   executable or data file listed in the tables. Mr.Boom needs no files.
-  Choose **Load Core → Mr.Boom → Start Core**.
+  Choose **Load Core → Mr.Boom (Bomberman) → Start Core**.
 
 ### BIOS and game data
 
@@ -92,24 +118,24 @@ a particular game has been tested. See the [PS3 results](cores.md) for coverage.
 
 | Folder | System | Cores | Files |
 | --- | --- | --- | --- |
-| `nes/` | NES / Famicom | Nestopia, FCEUmm | nes, fds |
+| `psx/` | PlayStation | PCSX-ReARMed | cue + bin, chd, pbp |
 | `snes/` | SNES / Super Famicom | Snes9x, Snes9x 2010 | sfc, smc |
-| `gb/` | Game Boy / Game Boy Color | Gearboy, Gambatte | gb, gbc |
-| `gba/` | Game Boy Advance | mGBA, gpSP | gba |
-| `virtualboy/` | Virtual Boy | Beetle VB | vb |
+| `nes/` | NES / Famicom | Nestopia, FCEUmm | nes, fds |
 | `megadrive/` | Mega Drive / Genesis | Genesis Plus GX, PicoDrive | md, bin, gen, smd |
+| `gba/` | Game Boy Advance | mGBA, gpSP | gba |
+| `gb/` | Game Boy / Game Boy Color | Gearboy, Gambatte | gb, gbc |
 | `mastersystem/` | Master System | Genesis Plus GX | sms |
 | `gamegear/` | Game Gear | Genesis Plus GX | gg |
-| `sega32x/` | 32X | PicoDrive | 32x |
-| `psx/` | PlayStation | PCSX-ReARMed | cue + bin, chd, pbp |
 | `pcengine/` | PC Engine / TurboGrafx-16 | Beetle PCE Fast | pce, cue + bin (CD) |
-| `supergrafx/` | SuperGrafx | Beetle SuperGrafx | sgx, pce |
+| `atari2600/` | Atari 2600 | Stella 2014 | a26, bin |
+| `sega32x/` | 32X | PicoDrive | 32x |
 | `ngp/` | Neo Geo Pocket / Color | Beetle NeoPop | ngp, ngc |
 | `neogeocd/` | Neo Geo CD | NeoCD | cue + bin, chd |
 | `wonderswan/` | WonderSwan / Color | Beetle WonderSwan | ws, wsc |
-| `atari2600/` | Atari 2600 | Stella 2014 | a26, bin |
-| `atari7800/` | Atari 7800 | ProSystem | a78 |
+| `virtualboy/` | Virtual Boy | Beetle VB | vb |
 | `atarilynx/` | Atari Lynx | Handy | lnx |
+| `atari7800/` | Atari 7800 | ProSystem | a78 |
+| `supergrafx/` | SuperGrafx | Beetle SuperGrafx | sgx, pce |
 | `intellivision/` | Intellivision | FreeIntv | int, rom, bin |
 | `vectrex/` | Vectrex | vecx | vec, bin |
 
@@ -135,13 +161,13 @@ three archives in one folder — the clone, its parent and `neogeo.zip`.
 
 | Folder | System | Cores | Files |
 | --- | --- | --- | --- |
-| `amiga/` | Amiga | PUAE | adf, hdf, lha |
-| `c64/` | Commodore 64 | VICE x64 | d64, t64, prg, crt |
-| `zxspectrum/` | ZX Spectrum | Fuse | tzx, tap, z80 |
-| `amstradcpc/` | Amstrad CPC | Caprice32 | dsk, cdt |
-| `msx/` | MSX / MSX2 | blueMSX | rom, dsk |
-| `atari800/` | Atari 8-bit | Atari800 | atr, xex, car |
 | `dos/` | DOS | DOSBox-SVN | one folder per game; load its .exe |
+| `c64/` | Commodore 64 | VICE x64 | d64, t64, prg, crt |
+| `amiga/` | Amiga | PUAE | adf, hdf, lha |
+| `zxspectrum/` | ZX Spectrum | Fuse | tzx, tap, z80 |
+| `msx/` | MSX / MSX2 | blueMSX | rom, dsk |
+| `amstradcpc/` | Amstrad CPC | Caprice32 | dsk, cdt |
+| `atari800/` | Atari 8-bit | Atari800 | atr, xex, car |
 
 ### Game engines (ports)
 

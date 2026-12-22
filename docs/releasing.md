@@ -12,7 +12,8 @@ Nothing from a local build goes into a release.
 2. Write the release notes in `changelog/<VERSION>.md`. The workflow stops
    without them. Update the version in the docs too. `python3 scripts/check-docs.py`
    finds the package names that still need it.
-3. Commit and push to `master`.
+3. Commit on a branch, open a pull request and merge it into `master` when CI
+   passes. `master` is protected: GitHub rejects direct pushes.
 4. On GitHub, open **Actions → release → Run workflow** on `master`. Leave
    **Make the draft GitHub release** ticked. Untick it to build and check only.
 5. When the run finishes, open **Releases** and find the draft `v<VERSION>`.

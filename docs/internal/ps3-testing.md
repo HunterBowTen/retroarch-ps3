@@ -16,13 +16,18 @@ the owner's settings safe. The approach follows PKG Manager's console tooling, w
 
 The owner turns the console on and off. When it does not answer, say so and test in RPCS3; don't wait.
 
+**One console, several sessions.** Before driving it, check `ps3.py status`: if RetroRSX or a game is
+running, someone may be playing, so don't quit it. Then take the lock: `mkdir ~/.config/ps3-run/ps3.lock`
+(it fails if another session holds it: read `owner` in it and wait), write who, what and since when into
+`ps3.lock/owner`, and `rm -rf` the folder when done, with the console back on the XMB and settings put back.
+
 ## What an agent can reach
 
 | Channel | Port | What it gives | Needs |
 |---|---|---|---|
 | webMAN web commands | HTTP 80 | start and quit titles, a virtual pad, notifications, temperatures, reboot, XMB screenshots | nothing |
 | webMAN FTP | 21 | read and write files: settings, logs, saves, screenshots, games, new SELFs | nothing |
-| RetroArch network commands | UDP 55355 | status, FPS, menu control with replies, load content, states, screenshots of the core's frame | `network_cmd_enable = "true"` (off in a fresh install) |
+| RetroArch network commands | UDP 55355 | status, FPS, menu control with replies, load content, states, screenshots (see Screenshots) | `network_cmd_enable = "true"` (off in a fresh install) |
 | RetroArch log file | FTP | `retroarch-log.txt` in the user folder; each start overwrites it | `log_to_file = "true"`, `log_verbosity = "true"` |
 | DEX debug agent (DECI3) | TCP 1000 | lv2 TTY: every program's stdout and stderr | a wired debug link, which has never come up on this console (closed) |
 | RetroArch UDP logger | UDP 3490 | RetroArch's log, live | a build with `HAVE_LOGGER=1` and the Mac's address (`PC_DEVELOPMENT_IP_ADDRESS` in `Makefile.psl1ght`); not used yet |
@@ -54,7 +59,7 @@ Send one command per UDP packet to port 55355; commands that report something re
 | `CLOSE_CONTENT`, `SAVE_STATE`, `LOAD_STATE`, `MENU_TOGGLE` | as named |
 | `NETPLAY_HOST_TOGGLE` | host netplay with the running game |
 | `LIST_PLAYLISTS`, `GET_PLAYLIST name` | read the playlists |
-| `SCREENSHOT` | a PNG in `screenshots/` of the **core's frame**: no menu, no CRT filter (see Screenshots) |
+| `SCREENSHOT` | a PNG in `screenshots/`: the whole screen with GPU Screenshot on, else the **core's frame** only (see Screenshots) |
 
 Not available at our pin: `GET_LOG` (needs `HAVE_MCP`), and most keys of `GET_CONFIG_PARAM`.
 
@@ -66,7 +71,12 @@ Not available at our pin: `GET_LOG` (needs `HAVE_MCP`), and most keys of `GET_CO
 | `scripts/ps3-test/ps3test.sh` | runs rows of `matrix.tsv` (one game per core) through network commands and records FPS, screenshots and log errors |
 | `scripts/ps3-test/ffspeed.sh` | fast-forward speed per core |
 | `scripts/ps3-test/resume-test.sh` | Resume per core (rows of `matrix.tsv`): auto load at start, FPS, auto save on Close Content |
-| `scripts/ps3-test/rpcs3.sh` | RetroRSX in the RPCS3 container: `install`, `boot`, `core`, `shot`, `keys`, `cmd`, `cfg`, `log`, `ralog`, and `multiman` (a core started the way multiMAN starts one, with the stand-in in `scripts/ps3-test/multiman-stub/`) |
+| `scripts/ps3-test/rpcs3.sh` | RetroRSX in the RPCS3 container: `install`, `boot`, `core`, `shot`, `keys`, `cmd`, `cfg`, `log`, `ralog`, `audio` (the level of what RPCS3 plays: silence is peak 0), `rec` (video, after `apt-get install ffmpeg` in the container), and `multiman` (a core started the way multiMAN starts one, with the stand-in in `scripts/ps3-test/multiman-stub/`) |
+| `scripts/ps3-test/rpcs3-up.sh` | creates and sets up that container if it is missing: firmware from the Mac's RPCS3, settings, pad, the test games |
+| `scripts/ps3-test/fetch-test-roms.py` | copies `matrix.tsv`'s games from the PS3's SSD to `~/.cache/retrorsx-test-roms`, for RPCS3 |
+| `scripts/ps3-test/rpcs3-matrix.sh` | `matrix.tsv` in RPCS3: plays, FPS, sound level, screenshot, log errors per row |
+| `scripts/ps3-test/menu-tour.py` | opens every Settings page two deep over `MENU` commands and flags pages that fail or come up empty; changes nothing |
+| `scripts/ps3-test/doc-menu-paths.py` | walks every **A → B → C** menu path in the docs (`--quick` for Quick Menu paths, with a game running) |
 
 Outputs go to `~/.playwright-mcp/output/<topic>-<date>/`, never into the repository.
 
@@ -76,13 +86,12 @@ Outputs go to `~/.playwright-mcp/output/<topic>-<date>/`, never into the reposit
 |---|---|---|
 | RPCS3 | `rpcs3.sh shot` (an X screenshot of the window) | everything: menu, CRT filter, overlays |
 | PS3, XMB | `ps3.py xmb-shot NAME` | the XMB only |
-| PS3, RetroRSX running | `ps3.py shot NAME` (RetroArch `SCREENSHOT`) | the core's raw frame only |
+| PS3, RetroRSX running | `ps3.py shot NAME` (RetroArch `SCREENSHOT`) | with `video_gpu_screenshot = "true"`: the whole 1920×1080 screen, menu, CRT filter and overlays included; without it, the core's raw frame only |
 
-The RSX video driver has no `read_viewport` (empty in `gfx/drivers/rsx_gfx.c`), so RetroArch can't read back
-what the TV shows. Until a patch adds it, the menu and the CRT filter on real hardware can only be checked by
-FPS and log, or seen by the owner. PKG Manager solves the same problem inside the app: it saves its own frame
-buffer when asked (a request file over FTP, the BMP read back by FTP). The RSX driver's colour buffers are in
-memory the PPU can read, so `read_viewport` is a small patch.
+Patch 0022 gives the RSX driver a `read_viewport`: it reads the image last flipped to the screen back from
+video memory, the whole screen, not only the game's viewport. A capture right after RetroRSX starts can
+read an empty buffer, so `ps3.py shot` decodes each PNG and takes it again (up to 4 times) while it is all
+black. The same capture works with no game loaded, so the menu itself can be checked on the console.
 
 ## Recipes
 
@@ -111,7 +120,9 @@ game. This is how the CRT filter (`video_rsx_crt` 0, 1, 2) was measured per core
 (`EBOOT.BIN`) and `USRDIR/cores/`. Delete SELFs the build no longer has: the launcher picks old ones up.
 
 **Netplay:** the PS3 hosts (`NETPLAY_HOST_TOGGLE` with a game running) and RPCS3 joins through its menu
-(`rpcs3.sh cmd "MENU ..."` with `type` for the address). RPCS3's command line refuses extra arguments such
+(`rpcs3.sh cmd "MENU ..."` with `type` for the address), with the same game already running. Press buttons
+with `SET_INPUT 1 a 1` and `RELEASE_INPUT 1`: they count as that machine's own player and cross the link.
+webMAN's pad is a second controller, which netplay doesn't send. RPCS3's command line refuses extra arguments such
 as `-C`, so a join can't be started from there.
 
 **A wider check:** `PS3_IP=... scripts/ps3-test/ps3test.sh` runs the matrix; compare its FPS with

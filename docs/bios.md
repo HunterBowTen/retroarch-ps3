@@ -41,13 +41,13 @@ and the game then ran wrong. Start such a game again without the old state.
 | System | Start here |
 | --- | --- |
 | PlayStation | PCSX ReARMed lists optional `scph5500.bin` (Japan), `scph5501.bin` (US) and `scph5502.bin` (Europe). Match the disc region. |
-| Intellivision | FreeIntv needs **both** `exec.bin` and `grom.bin`. Without them, 4-Tris stopped at an error screen. |
 | Game Boy Advance | gpSP needs `gba_bios.bin`; mGBA runs without it. Add it before you make save states. |
-| MSX | Try blueMSX first. The full build and its core ZIP supply C-BIOS and the database. A “No cartridge found” screen means you can now load a game. |
-| Atari Lynx | Handy lists `lynxboot.img` as optional. |
-| PC Engine | For Super CD-ROM², check `syscard3.pce`. A cartridge test doesn’t verify CD games. |
-| Famicom Disk System | Nestopia and FCEUmm list `disksys.rom` for disk games. Ordinary NES cartridges are a separate case. |
 | Arcade | See [parent and BIOS archives](usb-drives.md#arcade). For OutRun use [Cannonball game data](usb-drives.md#bios-and-game-data). |
+| PC Engine | For Super CD-ROM², check `syscard3.pce`. A cartridge test doesn’t verify CD games. |
+| MSX | Try blueMSX first. The full build and its core ZIP supply C-BIOS and the database. A “No cartridge found” screen means you can now load a game. |
+| Famicom Disk System | Nestopia and FCEUmm list `disksys.rom` for disk games. Ordinary NES cartridges are a separate case. |
+| Atari Lynx | Handy lists `lynxboot.img` as optional. |
+| Intellivision | FreeIntv needs **both** `exec.bin` and `grom.bin`. Without them, 4-Tris stopped at an error screen. |
 
 ## All packaged cores
 

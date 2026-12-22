@@ -3,17 +3,55 @@
 RetroRSX uses. Ozone is the default menu (patch 0010); XMB stays selectable.
 
     scripts/xmb-assets.py ASSETS_SRC CORE_INFO_DIR CORES_TXT DEST
+    scripts/xmb-assets.py split ASSETS ZIP
 
 Keeps the menu's own icons, its font, and the system icons named after the databases
 (playlist names) that the cores in cores.txt list in their info files: every active core,
 so a core added later to the portable package still finds its icon. DEST becomes the
 package's USRDIR/assets. The themes are CC BY 4.0 (COPYING); the fonts are M+ and, for
 Ozone, Inter UI merged with M+ (their README.md files).
+
+"split" moves what only the XMB menu uses out of a package's USRDIR/assets into ZIP (the
+portable package; patch 0026 fetches the zip when XMB starts without its font): XMB's font
+and its menu icons. The system icons stay, as the load-content animation shows them under
+any menu, and so do the icons the notifications use.
 """
 import re
 import shutil
 import sys
 from pathlib import Path
+
+import zipfile
+
+# xmb/monochrome/png icons the notifications (gfx_widgets.c, widgets/gfx_widget_volume.c)
+# and the load-content animation's fallback use, under any menu
+WIDGET_ICONS = {
+    "menu_pause", "menu_frameskip", "menu_rewind", "resume", "menu_hourglass", "menu_check",
+    "menu_add", "menu_exit", "menu_info", "menu_achievements", "menu_volume_max",
+    "menu_volume_med", "menu_volume_min", "menu_volume_mute", "retroarch",
+}
+
+
+def split(assets, zip_path):
+    theme = assets / "xmb" / "monochrome"
+    # a system icon comes with a "-content" twin, the icon of the system's games
+    systems = {i.stem.removesuffix("-content") for i in (theme / "png").glob("*-content.png")}
+    moved = [theme / "font.ttf"]
+    for icon in sorted((theme / "png").glob("*.png")):
+        name = icon.stem.removesuffix("-content")
+        if name not in WIDGET_ICONS and name not in systems:
+            moved.append(icon)
+    zip_path.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
+        for f in moved:
+            z.write(f, f.relative_to(assets).as_posix())
+            f.unlink()
+    print(f"XMB menu: {len(moved)} files moved to {zip_path.name} ({zip_path.stat().st_size // 1024} KB)")
+
+
+if sys.argv[1] == "split":
+    split(Path(sys.argv[2]), Path(sys.argv[3]))
+    sys.exit(0)
 
 src, info, cores_txt, dest = (Path(a) for a in sys.argv[1:5])
 theme = src / "xmb" / "monochrome"
@@ -35,8 +73,9 @@ def copy_icons(icons, out):
     kept = 0
     for icon in sorted(icons.glob("*.png")):
         name = icon.stem.removesuffix("-content")
-        # System icons are named "Maker - System"; everything else is the menu's own.
-        if " - " not in name or name in databases:
+        # System icons are named "Maker - System"; everything else is the menu's own, and so is
+        # the gamepad of Settings > Input and Controls.
+        if " - " not in name or name in databases or name == "Libretro - Pad":
             shutil.copy2(icon, out / icon.name)
             kept += 1
     return kept

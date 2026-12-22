@@ -5,26 +5,28 @@ Upstream: not sent yet
 The RSX driver had no read_viewport, so screenshots saved only the core's
 frame: no CRT filter (0016), no overlay, no on-screen text. It now reads
 the image last flipped to the screen back from video memory, as bottom-up
-BGR24 of the viewport, after the RSX has finished its queued work. With
+BGR24 of the whole screen (the screenshot sizes its buffer by the full
+screen on the PS3, not by the game's viewport, so the menu is whole too), after the RSX has finished its queued work. With
 GPU Screenshot on (Settings > Video > Output; off by default),
 screenshots show what the player sees.
 
 --- a2/gfx/drivers/rsx_gfx.c
 +++ b2/gfx/drivers/rsx_gfx.c
-@@ -3599,6 +3599,56 @@
+@@ -3599,6 +3599,55 @@
     rsx_t* gcm = (rsx_t*)data;
     if (gcm)
        *vp = gcm->vp;
 +}
 +
-+/* The image last flipped to the screen, as bottom-up BGR24 of the
-+ * viewport: screenshots then show what the player sees, CRT filter
-+ * and overlays included, not only the core's frame */
++/* The image last flipped to the screen, as bottom-up BGR24 of the whole
++ * screen (full_dims, which task_screenshot.c sizes its buffer by on the
++ * PS3): screenshots then show what the player sees, the menu, the CRT
++ * filter and overlays included, not only the core's frame */
 +static bool rsx_read_viewport(void *data, uint8_t *buffer, bool is_idle)
 +{
 +   rsx_t *gcm             = (rsx_t*)data;
 +   const rsx_buffer *shown;
-+   unsigned x, y, vx, vy, vw, vh;
++   unsigned x, y, vw, vh;
 +
 +   if (!gcm || !buffer)
 +      return false;
@@ -39,12 +41,10 @@ screenshots show what the player sees.
 +   if (!shown->ptr || shown->width <= 0 || shown->height <= 0)
 +      return false;
 +
-+   vx = VIDEO_POS_X(gcm->vp.pos);
-+   vy = VIDEO_POS_Y(gcm->vp.pos);
-+   vw = VIDEO_SCALE_W(gcm->vp.dims);
-+   vh = VIDEO_SCALE_H(gcm->vp.dims);
-+   if (     vx + vw > (unsigned)shown->width
-+         || vy + vh > (unsigned)shown->height)
++   vw = VIDEO_SCALE_W(gcm->vp.full_dims);
++   vh = VIDEO_SCALE_H(gcm->vp.full_dims);
++   if (     vw > (unsigned)shown->width
++         || vh > (unsigned)shown->height)
 +      return false;
 +
 +   (void)is_idle;
@@ -53,9 +53,9 @@ screenshots show what the player sees.
 +
 +   for (y = 0; y < vh; y++)
 +   {
-+      /* vp.pos counts rows from the bottom, the buffer from the top */
++      /* bottom-up rows, the buffer's from the top */
 +      const uint32_t *src = shown->ptr
-+            + (size_t)(shown->height - 1 - vy - y) * shown->width + vx;
++            + (size_t)(shown->height - 1 - y) * shown->width;
 +      for (x = 0; x < vw; x++)
 +      {
 +         uint32_t p = src[x];
@@ -68,7 +68,7 @@ screenshots show what the player sees.
  }
  
  #if 0
-@@ -3845,7 +3895,7 @@
+@@ -3845,7 +3894,7 @@
     rsx_set_viewport,
     rsx_set_rotation,
     rsx_viewport_info,
@@ -77,3 +77,37 @@ screenshots show what the player sees.
  #ifdef HAVE_OVERLAY
     rsx_get_overlay_interface,
  #endif
+--- a2/tasks/task_screenshot.c
++++ b2/tasks/task_screenshot.c
+@@ -1053,6 +1053,14 @@
+          return false;
+    }
+ 
++#if defined(__PS3__)
++   /* The RSX driver reads the whole screen, the menu included, not
++    * only the game's viewport */
++   vp.dims = vp.full_dims;
++   if (!VIDEO_SCALE_W(vp.dims) || !VIDEO_SCALE_H(vp.dims))
++      return false;
++#endif
++
+    if (!(buffer = (uint8_t*)malloc(VIDEO_SCALE_AREA(vp.dims) * 3)))
+       return false;
+ 
+@@ -1060,12 +1068,15 @@
+          && video_st->current_video->read_viewport(
+             video_st->data, buffer, runloop_flags & RUNLOOP_FLAG_IDLE)))
+    {
+-      /* Limit image to screen size */
++#if !defined(__PS3__)
++      /* Limit image to screen size (the RSX driver's output size is the
++       * game's viewport, smaller than the screen it has read) */
+       output_size = VIDEO_DRIVER_OUTPUT_DIMS(video_st);
+       if (VIDEO_SCALE_W(vp.dims) > VIDEO_SCALE_W(output_size))
+          VIDEO_SCALE_PUT_W(vp.dims, VIDEO_SCALE_W(output_size));
+       if (VIDEO_SCALE_H(vp.dims) > VIDEO_SCALE_H(output_size))
+          VIDEO_SCALE_PUT_H(vp.dims, VIDEO_SCALE_H(output_size));
++#endif
+ 
+       /* Data read from viewport is in bottom-up order, suitable for BMP. */
+       if (screenshot_dump(screenshot_dir,

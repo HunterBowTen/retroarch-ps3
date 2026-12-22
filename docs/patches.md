@@ -22,17 +22,29 @@ defaults can stay local.
 | [0012](../patches/retroarch/0012-ps3-online-updater.patch) | Online Updater and Core Downloader, from this release | Local default |
 | [0013](../patches/retroarch/0013-ps3-seed-system-playlists.patch) | Seed a system playlist for each `ROMS` folder that holds something; remove seeded lists still empty whose folder is empty | Shipped behavior |
 | [0014](../patches/retroarch/0014-ps3-thumbnails-and-extras-defaults.patch) | Thumbnails downloaded on demand, title screens, save state screenshots, core names in lists | Local default |
-| [0015](../patches/retroarch/0015-ps3-thumbnails-from-github.patch) | Download thumbnails from the libretro-thumbnails repositories | Local workaround |
+| [0015](../patches/retroarch/0015-ps3-thumbnails-from-github.patch) | Download thumbnails from the libretro-thumbnails repositories, matching a game's name against the repository's names (`names-<system>.txt` from the release, which `scripts/thumbnail-names.py` writes): short region tags, `The X`, then the same title in another region | Local workaround |
 | [0016](../patches/retroarch/0016-rsx-crt-filter.patch) | RSX driver: CRT Filter setting (Off, Scanlines, CRT) with built-in fragment programs | Upstream candidate |
 | [0017](../patches/retroarch/0017-psl1ght-netplay-tcp-nodelay.patch) | Netplay sockets get `TCP_NODELAY` on PSL1GHT | Upstream candidate |
 | [0018](../patches/retroarch/0018-psl1ght-toc-room.patch) | Compiles `sinc_resampler.c` outside griffin, so its `fast-math` pragma no longer turns `-fmerge-constants` back on for all of RetroArch; links with `--no-toc-sort`. With build.sh's `-fno-data-sections -fno-merge-constants`, griffin.o uses about a quarter of the 64 KiB TOC instead of 96% ([details](internal/toc-limit.md)) | Upstream candidate |
 | [0019](../patches/retroarch/0019-ps3-netplay-fork-own-core.patch) | A core SELF keeps its own path as the active core after loading content (RetroArch swapped argv before `process_args`, so the salamander config's core stayed active), so netplay's restart starts the same core; *Publicly Announce Netplay* is off by default on the PS3 | Upstream candidate |
 | [0020](../patches/retroarch/0020-psl1ght-return-to-multiman.patch) | A core started by multiMAN (the ROM as its only argument, with multiMAN's `RELOAD.SELF` installed) starts `RELOAD.SELF` again when you quit, as Cell SDK builds once did; the PS button still quits to the XMB, and RetroRSX's own core restarts carry the return over ([setup](usb-drives.md#launching-from-multiman)) | Upstream candidate |
 | [0021](../patches/retroarch/0021-ps3-quick-menu-crt-filter.patch) | The Quick Menu of a running game lists CRT Filter | Upstream candidate |
-| [0022](../patches/retroarch/0022-rsx-read-viewport-screenshots.patch) | RSX driver: `read_viewport`, so screenshots can show the menu and the CRT filter (with **GPU Screenshot** on) | Upstream candidate |
+| [0022](../patches/retroarch/0022-rsx-read-viewport-screenshots.patch) | RSX driver: `read_viewport`, so screenshots show the whole screen, the menu and the CRT filter included (with **GPU Screenshot** on) | Upstream candidate |
 | [0023](../patches/retroarch/0023-ps3-picture-and-menu-defaults.patch) | Games in the core's own aspect ratio instead of 16:9; no Images tab; Import Content in the Main Menu | Local default |
 | [0024](../patches/retroarch/0024-ps3-bios-downloader.patch) | Core System Files Downloader lists the BIOS files of `bios-sources.txt` that `system/` lacks and fetches them from the RetroBIOS repository ([how](bios.md#download-missing-files-from-the-menu)); `scripts/bios-sources.py` writes the list | Local only |
 | [0025](../patches/retroarch/0025-ps3-language-packs.patch) | Menu languages as downloadable packs: only English is compiled in, and **Settings → User Interface → Language** fetches `lang-<number>.pack` from the release ([how](online.md#menu-language)); `scripts/lang-packs.py` builds the packs | Local only |
+| [0026](../patches/retroarch/0026-ps3-xmb-assets-download.patch) | The XMB menu's font and menu icons are a download: XMB fetches `xmb-assets.zip` from the release when it starts without its font (the PS3 build has no **Update Assets**); `scripts/xmb-assets.py split` cuts them out of the portable package | Local only |
+| [0027](../patches/retroarch/0027-ps3-bezels-download.patch) | The bezels are a download: a game with Display Overlay on whose bezel is missing fetches `bezels.zip` from the release and loads the bezel when it arrives, and **Online Updater → Update Overlays** fetches the same zip; the packages keep only each core's setting that names its bezel | Local only |
+| [0028](../patches/retroarch/0028-rsx-clip-menu-at-screen-edges.patch) | RSX driver: menu elements past the screen's edge are clipped instead of mirrored back onto it (Ozone's sidebar tabs reappeared over the system list), and the menu's scissor counts from the top (entries scrolled up showed in the header) | Upstream candidate |
+| [0029](../patches/retroarch/0029-rsx-keep-menu-clipping-around-text.patch) | RSX driver: drawing text no longer leaves the scissor on the game's viewport: the menu flickered after leaving a 4:3 game, and text ignored Ozone's clipping | Upstream candidate |
+| [0030](../patches/retroarch/0030-ps3-ntfs-exfat-usb-drives.patch) | NTFS and exFAT USB drives, read-only, as `/ntfs0a:/` and `/exfat0:/`: mounted at start, before each core runs, and when the drive list opens, through RetroRSX's [`src/usb-drives`](../src/usb-drives/) library (libntfs_ext and FatFs); the ROMS system lists look there too | Local only |
+| [0031](../patches/retroarch/0031-rsx-font-vertex-fence-label.patch) | RSX driver: the font vertex pages fence on a label of their own (197); they shared 198 with the frame textures, so after a game text vertices could be rewritten while the RSX still drew them, the likely cause of flickering menu text on real hardware | Local only |
+| [0032](../patches/retroarch/0032-ps3-lists-follow-a-moved-drive.patch) | Game lists, history and favorites follow a drive whose path changed (another USB port, or FAT32 reformatted to NTFS or exFAT): at start, a list whose drive is gone is pointed at the drive that holds its games | Local only |
+| [0033](../patches/retroarch/0033-menu-finish-long-playlists-from-a-tab.patch) | Playlists of more than 1024 games load completely when opened from a system's tab or the sidebar; they stopped after 512 with "Loading" as the last row | Local only |
+| [0034](../patches/retroarch/0034-rsx-free-video-memory-on-restart.patch) | RSX driver: closing a game no longer loses 40 MB of video memory at 1080p, and the menu's fonts take 20 MB instead of 80; Ozone's icons went missing after a game because the memory was full | Local only |
+| [0035](../patches/retroarch/0035-cheevos-big-endian-word-ram.patch) | RetroAchievements read Mega Drive, Sega CD and 32X RAM in the byte order the achievements are written for; on the PS3 the two bytes of each word were the other way round | Upstream candidate |
+| [0036](../patches/retroarch/0036-ps3-systems-by-popularity.patch) | The menu lists systems by popularity, PlayStation first, instead of by a manufacturer name it doesn't show ([order](online.md#order-of-the-systems)); other playlists follow in alphabetical order | Local default |
+| [0037](../patches/retroarch/0037-ps3-switch-menus-from-the-quick-menu.patch) | **Quick Menu → Menu** switches between Ozone and XMB, and a change takes effect at once, with the game kept open. RGUI is left out of the build: the RSX driver shows a black screen instead of it (seen in RPCS3) | Local only |
 
 ### Network and extras (18 December 2026)
 
@@ -49,7 +61,8 @@ defaults can stay local.
   start with a dot, so the list is `index-extended`, not `.index-extended`.
 - **Playlists (0013):** `USRDIR/defaults/playlists` (from `scripts/playlists.py`) are
   copied to the user's playlists for each system whose `ROMS` folder on
-  `/dev_usb000`–`007` or `/dev_hdd0` holds a file or folder, with that path put in.
+  `/dev_usb000`–`007`, an NTFS or exFAT drive (patch 0030) or `/dev_hdd0` holds a file
+  or folder, with that path put in.
   A seeded list that is still empty is removed at start when its folder is empty or
   gone, and comes back once the folder holds something, so the menu shows only
   systems with games.
@@ -71,7 +84,7 @@ defaults can stay local.
 The firmware prompt is off by default because OK didn’t resume loading in RPCS3.
 
 Ozone, in its own Basic Black colours, is the default menu (0010), chosen for its look although
-it is slower on a PS3; XMB stays one setting away. Measured on 18 December 2026 with the
+it is slower on a PS3; XMB stays one setting away, without a restart (0037). Measured on 18 December 2026 with the
 menu idle at 720p: XMB with its own background 58 FPS, Ozone without assets 43 FPS,
 Ozone with its assets 30 FPS, and XMB with any wallpaper image, 1080p or 720p, 30 FPS.
 The packages ship Ozone's fonts and icons and XMB's Monochrome icons and font, trimmed to

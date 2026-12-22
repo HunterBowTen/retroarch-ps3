@@ -32,3 +32,45 @@ records 20.0 FPS under `final` before the fix and 59.9 under `psx-default`
 after [patch 0003](../../patches/cores/pcsx_rearmed/0003-lightrec-elfv1-function-descriptors.patch).
 The 19.5 FPS result above came from earlier tuning. Fast-forward measures
 headroom in this scene only. Other games and HEN need separate tests.
+
+## Tekken 3 at half speed with broken sound (19 December 2026)
+
+**Cause, measured on the console** (same scene from a save state, high-resolution
+character close-up, 368x480 interlaced):
+
+| Setup | FPS |
+|---|---|
+| Before: vsync, 2 swapchain images, no frameskip | 30 |
+| Audio resampler nearest instead of sinc | 30 (no effect: it runs on the audio thread) |
+| Cheaper SPU (no interpolation, no reverb), PS1 clock 50 | no effect |
+| vsync off, no frameskip | 46-51 |
+| vsync off, frameskip | 60 |
+| `video_max_swapchain_images = 3` | 47-51 |
+| **3 swapchain images + `pcsx_rearmed_frameskip_type = auto`** | **59.6-60.1** |
+| Same, applied only through the PCSX-ReARMed override (global back at 2) | **59.6-60.0** |
+
+The emulation fits in a frame; the drawing (the core's P.E.Op.S. software GPU, its
+default on PSL1GHT because no `BUILTIN_GPU` is set) pushes heavy frames a bit past
+16.7 ms, and vsync with 2 images rounds every late frame to 33 ms. The sound stutters
+because the game runs at half speed. With 3 images the RSX driver lets the core work
+overlap the previous flip (`overlap` in `rsx_frame`; the RSX still waits for the flip
+with `gcmSetWaitFlip`, so no tearing).
+
+**Changed in the repository:**
+- `defaults/config/PCSX-ReARMed/PCSX-ReARMed.cfg`: `video_max_swapchain_images = "3"`.
+- `defaults/config/PCSX-ReARMed/PCSX-ReARMed.opt` (new): `pcsx_rearmed_frameskip_type = "auto"`.
+
+**Already set on the owner's console:** the same two values in
+`/dev_hdd0/home/00000001/retrorsx/config/PCSX-ReARMed/`. The owner's PS1 BIOS
+`psxonpsp660.bin` is in `/dev_hdd0/game/RRSX00001/USRDIR/system/` and the core loads it
+("auto JP BIOS"); the log still prints "HLE BIOS initialized" after it: check why.
+
+Open checks are in [the verification table](verification-2026-12-19.md).
+
+**To decide/fix:**
+- Existing installs keep their own `PCSX-ReARMed.cfg`/`.opt` (patch 0008 only seeds
+  missing files): add a changelog note telling players how to set both, or add a
+  one-time migration.
+- Optional, bigger win: build PCSX-ReARMed with `BUILTIN_GPU=unai` (faster software
+  renderer) so heavy games reach 60 without skipping. Check big-endian correctness
+  first (colours, textures), then measure with the same save state.

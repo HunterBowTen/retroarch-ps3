@@ -49,7 +49,7 @@ def check_tables():
     labels = {row[0] for row in inputs}
     with (DOCS / "internal/ps3-samples.tsv").open() as data:
         samples = {row["test"]: row for row in csv.DictReader(data, delimiter="\t")
-                   if row["run"] in ("final", "extra", "psx-default") and row["test"] in labels}
+                   if row["run"] in ("final", "extra", "psx-default", "recheck") and row["test"] in labels}
     measured = Counter()
     for row in samples.values():
         size, target = row["initial geometry and target"].split(" @ ")
@@ -73,10 +73,10 @@ def check_tables():
             near = abs(float(rate.split("–")[0]) / float(target) - 1) <= 0.03
             check(near == (speed == "Near target"), f"Check rate for {core}")
     check(not any(measured.values()), f"Unmatched measurements: {+measured}")
-    check(results == {("Content", "Near target"): 27, ("Startup", "Near target"): 5,
-                      ("Startup", "Below target"): 1, ("Missing files", "Unknown"): 2,
+    check(results == {("Content", "Near target"): 27, ("Content", "Below target"): 1,
+                      ("Startup", "Near target"): 6, ("Missing files", "Unknown"): 1,
                       ("Untested", "Unknown"): 10}, f"Review README totals: {results}")
-    for label in ("27 content tests", "6 startup screens", "2 stopped", "10 untested"):
+    for label in ("27 content tests", "1 slower game", "6 startup screens", "1 stopped", "10 untested"):
         check("| " + label in README, f"Review README summary: {label}")
     check(len(re.findall(r"^\| `", (DOCS / "bios.md").read_text().split(MARK)[-1], re.M)) == 43,
           "Expected 43 BIOS reference rows")

@@ -4,9 +4,11 @@ RetroRSX is a PS3 release of RetroArch: this repository holds the patches, the b
 settings and the docs; RetroArch itself is pinned in `versions.env`.
 
 - Build: `scripts/build.sh` (see `docs/building.md`). Check docs and packages with `scripts/check-docs.py`
-  and `scripts/ci/check-packages.py`.
+  and `scripts/ci/check-packages.py`. After a change to `src/usb-drives/` (NTFS and exFAT drives), run
+  `scripts/usb-drives-test.sh`: synthetic drive tests on disk images, in Docker on a Mac. After a change
+  to the start-up of the game lists (patches 0013, 0030, 0032), run `scripts/playlists-test.sh`.
 - **Testing on the PS3 or in RPCS3: read [docs/internal/ps3-testing.md](docs/internal/ps3-testing.md) first.**
   The test PS3 runs a DEX (debug) kernel with webMAN MOD; an agent can start and quit RetroRSX, press buttons,
   move files, read logs, measure FPS and drive the menu over the network with `scripts/ps3-test/ps3.py`.
-- The current state and open work: the newest `docs/internal/handover-*.md`.
+- The current state and open work: [docs/internal/verification-2026-12-19.md](docs/internal/verification-2026-12-19.md).
 - The owner commits, pushes and publishes releases. Leave changes uncommitted and list the files you touched.

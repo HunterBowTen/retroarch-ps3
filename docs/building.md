@@ -19,7 +19,7 @@ downloads and temporary files. Use a path without spaces.
    brew install make libelf gmp openssl@3 pkgconf
    git clone https://github.com/HunterBowTen/retroarch-ps3.git
    cd retroarch-ps3
-   command -v git zip perl shasum gmake
+   command -v git zip unzip curl perl shasum gmake
    ```
 
 3. From the repository root, run the block below in a fresh SDK directory.
@@ -72,11 +72,12 @@ Build the 2048 smoke test to check the toolchain:
 scripts/build.sh
 ```
 
-On the test Mac, a fresh smoke build with a rebuilt SDK and locally cached
-Git repositories took 7 minutes 30 seconds. This excludes SDK setup and
-network downloads. Most of that time was spent compiling RetroArch after
-the script printed `linking RetroArch`. Check `build/logs/link-2048.log`
-for progress. A full build takes longer.
+Most of a build's time is compiling RetroArch, which the build cuts into 8 parts
+compiled side by side (`scripts/split-griffin.py`). On the test Mac (10 cores,
+5 jobs) the portable package took 2 minutes 36 seconds from scratch, about a minute
+after a change to one RetroArch file, and 18 seconds when RetroArch's code had not
+changed. The last two need [ccache](https://ccache.dev/) (`brew install ccache`).
+Check `build/logs/link-2048.log` for progress. A full build takes longer.
 
 Look for `dist/retrorsx-0.1.0-smoke-test.pkg` and an `ok` row for
 2048 in `dist/results.tsv`. This package shares the application ID with full
@@ -95,11 +96,13 @@ scripts/build.sh --all --portable
 ```
 
 Use `scripts/build.sh --portable` to build only the package without emulation cores.
-Set `USE_CCACHE=1` to compile RetroArch through [ccache](https://ccache.dev/), as the
-[release workflow](releasing.md#compile-cache) does. A local build already reuses
-its compiled RetroArch and cores while their pins and patches stay the same.
-Run `scripts/build.sh --help` for options. Set `JOBS` to limit parallel compilation,
-for example `JOBS=4 scripts/build.sh nes`.
+The build compiles RetroArch through ccache whenever it is installed, as the
+[release workflow](releasing.md#compile-cache) does; `USE_CCACHE=0` turns it off.
+After a patch changes, only the parts holding changed files recompile. A local build
+also reuses its compiled RetroArch and cores while their pins and patches stay the same.
+Run `scripts/build.sh --help` for options. `JOBS` sets parallel compilation (default:
+half the CPU cores), for example `JOBS=4 scripts/build.sh nes`. `GRIFFIN_PARTS=1`
+compiles RetroArch as one file, as before.
 
 ## Output
 
@@ -149,7 +152,16 @@ release packages.
 
 ## Verify or troubleshoot
 
+Every push to a pull request runs these checks on GitHub by itself (the
+[ci workflow](../.github/workflows/ci.yml)): the docs and scripts, the NTFS and exFAT
+drive tests, and the smoke-test build. Releases are built by hand (see [releasing](releasing.md)).
+
 Run `python3 scripts/check-docs.py` from a checkout with Python 3.9 or later.
+
+After a change to the NTFS and exFAT code in `src/usb-drives/`, run `scripts/usb-drives-test.sh`. It runs
+that code on disk images instead of USB drives, in about 20 seconds: on Linux directly, on a Mac in Docker.
+It fetches libntfs_ext and FatFs itself the first time (`scripts/fetch-usb-drives.sh`). See
+[the drive tests](internal/usb-drives.md#synthetic-drive-tests).
 After `scripts/build.sh --all --portable`, add `--build` to compare the staged
 files, ZIPs and [BIOS reference](bios.md). Use `--write-bios` only when you
 want to regenerate the firmware table. Review the diff before committing.
@@ -174,11 +186,12 @@ fetched at pinned commits during the build.
 
 | Path | Purpose |
 | --- | --- |
-| [versions.env](../versions.env) | RetroArch, toolchain, PSL1GHT, and core-info pins; package name, version, and IDs |
+| [versions.env](../versions.env) | RetroArch, toolchain, PSL1GHT, core-info, libntfs_ext and FatFs pins; package name, version, and IDs |
 | [cores.txt](../cores.txt) | Systems, core preference order, source repositories, pinned commits, and build arguments |
 | [patches/retroarch/](../patches/retroarch/) | Local RetroArch patches |
 | [patches/cores/](../patches/cores/) | Local core patches, grouped by source repository |
 | [scripts/build.sh](../scripts/build.sh) | Fetch, patch, compile, link, and package |
+| [src/usb-drives/](../src/usb-drives/) | RetroRSX's own code for NTFS and exFAT USB drives, built with libntfs_ext and FatFs (pinned in versions.env) |
 
 On the PS3, each core is a separate executable linked with RetroArch. The launcher
 (`EBOOT.BIN`) starts the last core used, falling back to the first executable in

@@ -32,18 +32,14 @@ difference. The installer only seeds missing override files.
 
 ## The menu after updating
 
-New installations start in the XMB menu with a dark purple theme. An update keeps
+New installations start in the Ozone menu. An update keeps
 your saved settings, so an older installation stays on its previous menu. To switch,
-quit RetroRSX and set these lines in `/dev_hdd0/home/<user>/retrorsx/retroarch.cfg`:
+open **Settings → Drivers → Menu**, or **Quick Menu → Menu** in a game, and pick `ozone`. The
+menu changes at once. RGUI, the plain text menu, is no longer included: if it was your menu,
+RetroRSX starts in Ozone.
 
-```text
-menu_driver = "xmb"
-menu_shader_pipeline = "0"
-xmb_menu_color_theme = "1"
-menu_wallpaper = ""
-```
-
-The last line removes any wallpaper image: on a PS3 one halves the menu's frame rate.
+Ozone runs at about 30 FPS on a PS3. For a menu near 60 FPS pick `xmb` instead, without a
+wallpaper: an image halves its frame rate.
 
 ## Add a core to portable
 
@@ -65,7 +61,7 @@ Otherwise use ZIPs from the same build, as below.
    ```
 
 3. Merge any supplied `system/` folder too, especially for blueMSX. Restart
-   RetroRSX and choose **Load Core → Mr.Boom → Start Core**.
+   RetroRSX and choose **Load Core → Mr.Boom (Bomberman) → Start Core**.
 
 ## Restore or remove
 

@@ -82,6 +82,17 @@ case "${1:-}" in
       -f x11grab -framerate 60 -video_size 1280x720 -i :1 -t "$3" -c:v libx264 -preset ultrafast \
       -crf 14 -pix_fmt yuv420p "/tmp/$(basename "$2")"
     echo "recording $3 s" ;;
+  audio)
+    # audio [SECS]: records what RPCS3 plays (the PulseAudio sink's monitor) and prints its level:
+    # peak and RMS of the 16-bit samples. Silence is a peak near 0.
+    secs="${2:-3}"
+    ux sh -c 'export XDG_RUNTIME_DIR=/config/.XDG; m=$(pactl get-default-sink).monitor
+      timeout '"$secs"' parec -d "$m" --format=s16le --channels=2 --rate=48000 --raw > /tmp/ra-audio.raw 2>/dev/null; true'
+    docker exec "$C" python3 -c '
+import array, math
+a = array.array("h", open("/tmp/ra-audio.raw", "rb").read())
+n = len(a) or 1
+print(f"audio: {len(a) // 2 / 48000:.1f} s, peak {max(map(abs, a), default=0)}, rms {math.sqrt(sum(x * x for x in a) / n):.0f}")' ;;
   rec-get) mkdir -p "$(dirname "$2")"; docker cp -q "$C:/tmp/$(basename "$2")" "$2" && echo "$2" ;;
   hold)
     # hold SECS BUTTON [TAP...]: holds BUTTON for SECS while tapping the others in turn.
@@ -122,7 +133,7 @@ for c in sys.argv[1:]:
   *) cat >&2 <<EOF
 usage: rpcs3.sh install STAGE | boot | core CORE NAME [CONTENT] [WAIT] | stop | running | shot [FILE]
                 multiman STUB CORE CONTENT [WAIT] | multiman-log | multiman-remove
-                keys BUTTON[*N]... | cmd TEXT... | cfg KEY=VALUE... | log [N] | ralog [N] | grep RE [N]
+                keys BUTTON[*N]... | cmd TEXT... | cfg KEY=VALUE... | log [N] | ralog [N] | grep RE [N] | audio [SECS]
 EOF
      exit 2 ;;
 esac

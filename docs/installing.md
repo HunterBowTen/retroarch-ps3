@@ -9,10 +9,12 @@ You need a PS3 that installs homebrew packages (CFW; HEN is untested).
 
 | Package | Size | Choose it when |
 | --- | --- | --- |
-| `retrorsx-0.1.0-full.pkg` | ~240 MB | You want all 43 cores at once. Works offline. |
-| `retrorsx-0.1.0-portable.pkg` | ~7 MB | You want the menu alone and will add cores yourself. |
+| `retrorsx-0.1.0-full.pkg` | ~250 MB | You want all 43 cores at once. Works offline, except bezels, box art and the online features. |
+| `retrorsx-0.1.0-portable.pkg` | ~10 MB | You want the menu alone and will add cores yourself. |
 
-1. Copy the package to the root of a [FAT32 USB drive](usb-drives.md#drive-format).
+1. Copy the package to the root of a [FAT32 USB drive](usb-drives.md#drive-format). The PS3's
+   installer reads only FAT32. Your games can also be on an
+   [NTFS or exFAT drive](usb-drives.md#ntfs-and-exfat-drives).
 2. On the XMB, open **Game → Package Manager → Install Package Files → Standard**
    and select it.
 3. Launch **RetroRSX**. To check the install, choose **Load Core → Mr.Boom
@@ -53,7 +55,9 @@ once it's there. File names per core, and what's required or optional:
 
 ## 4. Games
 
-Put your games in one folder per system under `ROMS` at the root of the USB drive:
+Put your games in one folder per system under `ROMS` at the root of the USB drive. On an
+[NTFS or exFAT drive](usb-drives.md#ntfs-and-exfat-drives), the root is `/ntfs0a:/` or
+`/exfat0:/` instead of `/dev_usb000/`:
 
 ```
 /dev_usb000/
@@ -102,7 +106,7 @@ Replace `<user>` with the PS3 user's folder, for example `00000001`.
 | --- | --- |
 | Cores | `/dev_hdd0/game/RRSX00001/USRDIR/cores/` |
 | BIOS files | `/dev_hdd0/game/RRSX00001/USRDIR/system/` |
-| Games | `/dev_usb000/ROMS/` or `/dev_hdd0/ROMS/` |
+| Games | `/dev_usb000/ROMS/` (`/ntfs0a:/ROMS/` or `/exfat0:/ROMS/` on NTFS and exFAT) or `/dev_hdd0/ROMS/` |
 | Settings | `/dev_hdd0/home/<user>/retrorsx/retroarch.cfg` |
 | Saves and save states | `/dev_hdd0/home/<user>/retrorsx/savefiles/` and `savestates/` |
 

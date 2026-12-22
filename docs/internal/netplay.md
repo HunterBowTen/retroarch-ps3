@@ -2,7 +2,9 @@
 
 Linked from [the feature research](feature-research.md#6-netplay).
 
-Research only, 18 December 2026. Nothing here was run on a PS3. Source references are to
+Research of 18 December 2026, before any test. **Since then it has run on a PS3:** see the
+[test of 21 December](features-test-note.md#netplay-21-december-ps3-and-rpcs3-both-ways). Where this page
+says "unverified" or "nobody has tested", that note is newer. Source references are to
 RetroArch at the pin `677d663` (read with `git show 677d663:<path>`), and to the core
 sources at their pins under `build/src/cores/`. **Unverified** marks what needs a test.
 
@@ -24,7 +26,7 @@ sources at their pins under `build/src/cores/`. **Unverified** marks what needs 
 - On a home network (LAN) you type the host's IP address. Over the internet, the libretro
   **lobby** lists open games, and a **relay** server can connect players when ports
   are blocked.
-- Netplay is already compiled into RetroRSX. Nobody has tested it on a PS3.
+- Netplay is already compiled into RetroRSX, and works between a PS3 and RPCS3.
 - Best case: two PS3s on one LAN with 8-bit and 16-bit games and Mr.Boom. Playing a PS3
   against a PC may fail, because the PS3 stores numbers in a different byte order.
 - Verdict: worth a cheap test (size S). Not worth big work until that test passes.
@@ -195,7 +197,7 @@ save states, so it costs almost nothing. It may tolerate different core versions
 | Network start | PS3 path loads the net module and waits up to 5 s for an IP | `libretro-common/net/net_compat.c:490-520` |
 | TCP and UDP sockets | PS3 paths for non-blocking, close and select | `libretro-common/net/net_socket.c:191, 221, 233` |
 | IPv6 | Off (`HAVE_SOCKET_LEGACY`): IPv4 only | `Makefile.psl1ght:109`; `libretro-common/include/net/net_compat.h:298-300` |
-| TCP_NODELAY | **Not set on the PS3.** PSL1GHT has no `netinet/tcp.h` and defines no `TCP_NODELAY`, so `SET_TCP_NODELAY` does nothing | `netplay_frontend.c:98-107`; `net_compat.h:262-264`; searched the ps3toolchain headers |
+| TCP_NODELAY | **Set since patch 0017.** Before it: PSL1GHT has no `netinet/tcp.h` and defines no `TCP_NODELAY`, so `SET_TCP_NODELAY` does nothing | `netplay_frontend.c:98-107`; `net_compat.h:262-264`; searched the ps3toolchain headers |
 | LAN host list | Not built: `HAVE_NETPLAYDISCOVERY` is not set for the PS3 | `Makefile.psl1ght` (absent); `Makefile.common:114-115` |
 | UPnP port mapping | Built. Without `HAVE_IFINFO` it finds the local address with a UDP connect | `network/natt.c:36-100`; `tasks/task_netplay_nat_traversal.c:134-158` |
 | Lobby and relay | Plain HTTP and TCP; the lobby answers over HTTP today | `file_path_special.h:55`; `netplay_frontend.c:9962, 10128`; checked 18 December 2026 |

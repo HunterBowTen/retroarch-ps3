@@ -19,6 +19,7 @@ from pathlib import Path
 #  search subfolders, look inside zip and 7z archives). Subfolders are searched for
 #  every system but the arcade sets and Doom, whose folders may hold BIOS, sample or
 #  add-on files that are not games: on a PS3, games in subfolders were missed.
+# The menu's order of the systems is in patch 0036: add a new playlist's name there too.
 PLAYLISTS = [
     ("Nintendo - Nintendo Entertainment System", "nes", "nes", "nes|unf|unif", True, True),
     ("Nintendo - Family Computer Disk System", "nes", "nes", "fds", True, True),
