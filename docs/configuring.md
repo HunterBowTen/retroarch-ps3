@@ -35,7 +35,7 @@ it off. **Display Statistics** in the same list adds frame times.
 
 ## Saving
 
-**Resume where you left off** is already on for 18 console and handheld cores:
+**Resume where you left off** is already on for 17 console and handheld cores:
 close a game and it continues there next time. For a fresh start, choose
 **Quick Menu → Reset**. To change it for a core, set `savestate_auto_save` and
 `savestate_auto_load` in `config/<core>/<core>.cfg`.
@@ -104,9 +104,10 @@ Only for light cores (NES, Game Boy, Master System). [More](online.md#run-ahead)
 1. Create an account on retroachievements.org.
 2. Open **Settings → Achievements**, turn **Achievements** on, and enter your
    user name and password.
+3. On NES, play with FCEUmm: RetroAchievements doesn't support Nestopia, the default.
 
 Hardcore mode is on by default and turns off save states, resume and rewind.
-[More](online.md#retroachievements).
+[More, and the core for each system](online.md#retroachievements).
 
 **Cheats**
 

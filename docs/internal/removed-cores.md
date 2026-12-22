@@ -24,6 +24,38 @@ a new core or a faster renderer.
 | VICE x64sc (`vice_x64sc`) | Commodore 64 (alternate) | BASIC screen | 27.3 FPS | 50 | The cycle-exact C64 model. The C64 keeps VICE x64, which runs at 51.6 FPS in round 2. |
 | VICE x128 (`vice_x128`) | Commodore 128 | BASIC screen | 29.8 FPS | 50 | The only C128 core, and VICE has no faster C128 model. |
 
+## Ruled out by estimate: Nintendo DS (21 December 2026)
+
+DeSmuME 2015 (`desmume2015`, pin 422b688) has never run on a real PS3, so these are
+**estimates, not measurements**. It was ported in a throwaway build and run in RPCS3 with
+fast-forward on and no frame limit. RPCS3 does not model the PS3's speed, so its FPS were
+divided by how much faster RPCS3 ran two cores already measured on the console:
+
+| Calibration core | RPCS3 | PS3 | Ratio |
+|---|---|---|---|
+| PCSX-ReARMed, interpreter (240p Test Suite) | 106–116 FPS | 20.0 FPS | about 5.5 |
+| PUAE (AROS screen) | 195–209 FPS | 41–45 FPS | 4.5–4.9 |
+
+| DS test (own small ROMs, no games) | RPCS3 | Estimate for a PS3 | Full speed |
+|---|---|---|---|
+| Both CPUs busy | 77 FPS | 14–17 FPS | 60 |
+| 768 shaded triangles a frame and some CPU work | 120 FPS | 22–27 FPS | 60 |
+| Idle | 673 FPS | full speed | 60 |
+
+- **Why it is slow:** the core has recompilers for x86 and ARM only, so the PS3 runs the
+  interpreter for both DS CPUs, and 3D is drawn in software on the same processor.
+- **Build:** the pinned core still fails to build here. The port needed PSL1GHT's headers in
+  `wifi.cpp`, no second `struct _reent` in `libfat_pc.h`, `-DMSB_FIRST`, and
+  `libretro-common` left out (RetroArch links its own).
+- **Correctness:** the CPU self-checks (byte order, unaligned loads, long multiply, hardware
+  divider) passed. The colours and the lower screen were wrong, probably big-endian bugs in
+  the graphics code; not fixed.
+- **Limits:** other work ran on the Mac during the test, and real games add textures and sound.
+- **Try again only with** a PowerPC recompiler for the ARM9 and ARM7, and probably 3D on the
+  SPUs or RSX.
+
+Its row stays active in `cores.txt`; the build fails and leaves it out of the package.
+
 ## Rescued by tuning
 
 These are tuning runs. The [sample log](ps3-samples.tsv) distinguishes

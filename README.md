@@ -52,7 +52,7 @@ settings and saves. The package includes a game, Mr.Boom, so you can play before
   exFAT only on disk images so far. [How it works](docs/usb-drives.md#ntfs-and-exfat-drives).
 - **A library, not a file browser.** Put games in `ROMS/<system>/` on a USB drive and each system appears
   in the menu, with box art and title screens downloaded as you browse.
-- **Resume where you left off.** 18 console and handheld cores save when you close a game and load when
+- **Resume where you left off.** 17 console and handheld cores save when you close a game and load when
   you start it again.
 - **Rewind.** Made a mistake? Hold a button and play it backwards. Turn it on per core and bind a button.
 - **Cloud Sync.** Keep saves and save states on your own WebDAV server, so the same game continues on
@@ -68,7 +68,9 @@ settings and saves. The package includes a game, Mr.Boom, so you can play before
 **Online and extras**
 
 - **Netplay.** Host or join from the menu, PS3 to PS3. Mr.Boom takes up to 8 players without a game file.
-- **RetroAchievements and cheats** over HTTPS, which the PS3's own network software can no longer do.
+- **RetroAchievements**, with Hardcore mode. Log in from the menu, over HTTPS, and earn achievements as you
+  play. Unlocking one is not yet confirmed on a real PS3. [Set-up and which cores to use](docs/online.md#retroachievements).
+- **Cheats.** Download libretro's cheat collection from the menu.
 - **Run-Ahead** for less input lag on light cores, and optional **menu sounds**.
 - **Back to multiMAN** when you quit a game started from its Retro column (experimental).
 

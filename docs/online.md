@@ -100,17 +100,18 @@ Images go to `/dev_hdd0/game/RRSX00001/USRDIR/thumbnails/`.
 
 For these cores RetroRSX saves a state when you leave a game (Close Content,
 Quit, or the PS button's Quit Game) and loads it when you start the game again:
-Nestopia, FCEUmm, Snes9x, Snes9x 2010, Gearboy, Gambatte, mGBA, gpSP,
+Nestopia, FCEUmm, Snes9x, Snes9x 2010, Gearboy, Gambatte, gpSP,
 Genesis Plus GX, PicoDrive, Beetle PCE Fast, Beetle SuperGrafx, Beetle NeoPop,
 Beetle WonderSwan, Stella 2014, ProSystem, Handy and VecX.
 
 On a PS3, 15 of them saved on exit and loaded on start at full speed. ProSystem
-and Handy were checked in RPCS3 only, and mGBA has the state-loading problem in
-[Features](features.md#playing).
+and Handy were checked in RPCS3 only.
 
 - It's off for PlayStation, DOS, computers, arcade and game engines: their states
   are large or unreliable. It's also off for Beetle VB (Virtual Boy): with its
   threaded video, loading a state as the game started hung RetroRSX on a PS3.
+- It's off for mGBA too: loading any save state hangs RetroRSX on a PS3. Use the
+  game's own saves, or play with gpSP, where resume works.
 - For a cold start, choose **Quick Menu → Reset**.
 - The setting comes from a file per core in your `config/<core>/` folder, copied on
   first use; a file you already have keeps your settings. To turn it on or off
@@ -129,10 +130,29 @@ and Handy were checked in RPCS3 only, and mGBA has the state-loading problem in
 3. Start a game. A notice shows the game's achievements.
 
 The login goes over HTTPS. After it, RetroArch keeps a login token in
-`retroarch.cfg`: don't share that file. **Hardcore mode** (on by default) turns off
-save states, so resume and rewind don't work in it; turn Hardcore off in the same
-menu to keep them. Which cores support achievements: see
-[RetroAchievements' list](https://docs.retroachievements.org/general/emulator-support-and-issues.html).
+`retroarch.cfg`: don't share that file.
+
+**Hardcore mode** is on by default. It turns off save states, resume and
+rewind, and using a cheat pauses it. To keep them, turn Hardcore off in the same
+menu: you still earn achievements, but they count as softcore.
+
+**Which core to use.** RetroAchievements supports
+[only some cores](https://docs.retroachievements.org/general/emulator-support-and-issues.html);
+others may miss achievements. Among RetroRSX's:
+
+| System | Core for achievements |
+| --- | --- |
+| NES | FCEUmm. Nestopia, the default, is not on the list |
+| SNES | Snes9x, not the 2002, 2005 or 2010 versions |
+| Game Boy, Game Boy Color | Gambatte or Gearboy |
+| Game Boy Advance | mGBA |
+| Mega Drive, Master System, Game Gear, Sega CD | Genesis Plus GX |
+| 32X | PicoDrive; some games have problems |
+| PlayStation | None: PCSX-ReARMed is not on the list |
+
+**Not yet confirmed on a real PS3:** unlocking an achievement, in Hardcore or
+softcore. If one doesn't unlock, report the game, the core and whether Hardcore
+was on.
 
 ## Cheats
 

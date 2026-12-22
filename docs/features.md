@@ -13,7 +13,7 @@ To set one up, see [configure the main features](configuring.md).
 | 43 cores | Consoles, handhelds, arcade, computers and game engines | PS3: 35 of 45 system and core pairs | [Systems and cores](cores.md) |
 | PlayStation at full speed | PCSX-ReARMed with a working recompiler: Tekken 3 at 60 FPS | PS3 | [Choosing a core](playing-games.md#choosing-a-core) |
 | Save states | Save and load anywhere, with a small screenshot | PS3 (loading hung in mGBA and Beetle VB on 19 December; not seen again on the 21st, cause unknown) | [Save and resume](playing-games.md#save-and-resume) |
-| Resume where you left off | 18 cores save on exit and load on start | PS3 for 15 cores; mGBA (see Save states), ProSystem and Handy in RPCS3 only | [Resume](online.md#resume-where-you-left-off) |
+| Resume where you left off | 17 cores save on exit and load on start | PS3 for 15 cores; ProSystem and Handy in RPCS3 only | [Resume](online.md#resume-where-you-left-off) |
 | Rewind | Hold a button to play backwards | PS3: full speed on NES, SNES, Mega Drive and Game Boy | [Rewind](online.md#rewind) |
 | Run-Ahead | Less input lag on light cores | PS3 (NES, 1 frame, full speed) | [Run-Ahead](online.md#run-ahead) |
 | Cheats | libretro's cheat collection | PS3 (the download takes about 16 minutes to unpack) | [Cheats](online.md#cheats) |

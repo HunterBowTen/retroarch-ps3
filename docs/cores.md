@@ -92,7 +92,9 @@ lists Genesis Plus GX under Mega Drive and Master System, which covers Game Gear
   any of them near full speed.
 - **Set aside as rarely used** (17 December 2026): Pokémon Mini, Game & Watch, Odyssey², Fairchild Channel F, LowRes NX, Commodore VIC-20, Plus/4, PET and CBM-II, ZX81, Thomson, NEC PC-88 and PC-98, Sharp X1, Elektronika BK, Palm OS, TI-83 and Rick Dangerous. Most of them built and ran on a PS3. They can return in a later release.
 - **Alternates set aside** (17 December 2026): MAME 2003, Gearsystem, Beetle Lynx, fMSX and CrocoDS. Each duplicates a good default: MAME 2003-Plus, Genesis Plus GX, Handy, blueMSX and Caprice32.
-- **Nintendo DS:** its core doesn’t build yet.
+- **Nintendo DS:** too slow. In an RPCS3 experiment, DeSmuME 2015 came out at an estimated
+  14–27 FPS of 60 on a PS3 under load, with picture errors. It has no fast mode (recompiler)
+  for the PS3’s processor. Not measured on a PS3.
 - **PSP, PS2 and later systems:** too heavy for RetroArch on the PS3.
 
 ## Measurement details
