@@ -76,6 +76,46 @@ jobs:
           print("shards=" + json.dumps([{"id": i + 1, "systems": g} for i, g in enumerate(groups) if g]))
           EOF
 
+  # The draft is made first, empty: GitHub refuses it (HTTP 403) once a merge has changed
+  # .github/workflows on master, which can happen while the cores build.
+  # Without a draft the job still runs and does nothing: skipping it would skip the build.
+  draft:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    outputs:
+      id: ${{ steps.create.outputs.id }}
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Empty draft release v${{ env.VERSION }}
+        id: create
+        if: inputs.draft_release && github.ref == 'refs/heads/master'
+        run: |
+          # A failed run leaves its empty draft: replace it. Anything else is kept.
+          old="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" \
+            --jq ".[] | select(.tag_name == \"v$VERSION\") | \"\(.id) \(.draft) \(.assets | length)\"")"
+          if [[ "$old" =~ ^[0-9]+\ true\ 0$ ]]; then
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/${old%% *}"
+          elif [ -n "$old" ]; then
+            echo "::error::A release v$VERSION exists already (maybe a draft): delete it or raise VERSION"
+            exit 1
+          fi
+          cp "changelog/$VERSION.md" notes.md
+          printf '\n### Checksums and source\n\nSHA-256 checksums are in `SHA256SUMS`. The source of these packages is the tag [v%s](%s/%s/tree/v%s) (GPL-3.0); RetroArch and each core are built from the commits pinned in `versions.env` and `cores.txt`, with the patches in `patches/`.\n' \
+            "$VERSION" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$VERSION" >> notes.md
+          id="$(gh api "repos/$GITHUB_REPOSITORY/releases" -f tag_name="v$VERSION" -f target_commitish="$GITHUB_SHA" \
+            -f name="RetroRSX $VERSION" -F body=@notes.md -F draft=true --jq .id)" || {
+            echo "::error::Could not make the draft. HTTP 403 means .github/workflows changed on master since this run started: start a new run"
+            exit 1
+          }
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
   drive-tests:
     # The NTFS and exFAT code (src/usb-drives) on disk images instead of USB drives: no PS3 toolchain,
     # about a minute. See docs/internal/usb-drives.md.
@@ -95,7 +135,7 @@ jobs:
         run: scripts/usb-drives-test.sh
 
   toolchain:
-    needs: prepare
+    needs: [prepare, draft]
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -255,9 +295,10 @@ jobs:
           path: build/logs/
           retention-days: 14
 
+  # Uploads the files into the draft made at the start of the run.
   release:
-    needs: [prepare, package]
-    if: inputs.draft_release && github.ref == 'refs/heads/master'
+    needs: [prepare, draft, package]
+    if: needs.draft.outputs.id != ''
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -265,29 +306,11 @@ jobs:
       VERSION: ${{ needs.prepare.outputs.version }}
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
       - uses: actions/download-artifact@v7
         with:
           name: retrorsx-${{ env.VERSION }}
           path: release
-      - name: Draft release v${{ env.VERSION }}
+      - name: Upload to the draft release v${{ env.VERSION }}
         run: |
-          if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            echo "::error::A release v$VERSION exists already (maybe a draft): delete it or raise VERSION"
-            exit 1
-          fi
-          cp "changelog/$VERSION.md" notes.md
-          printf '\n### Checksums and source\n\nSHA-256 checksums are in `SHA256SUMS`. The source of these packages is the tag [v%s](%s/%s/tree/v%s) (GPL-3.0); RetroArch and each core are built from the commits pinned in `versions.env` and `cores.txt`, with the patches in `patches/`.\n' \
-            "$VERSION" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$VERSION" >> notes.md
-          gh release create "v$VERSION" release/* \
-            --repo "$GITHUB_REPOSITORY" \
-            --draft \
-            --target "$GITHUB_SHA" \
-            --title "RetroRSX $VERSION" \
-            --notes-file notes.md || {
-            echo "::error::Could not make the draft. HTTP 403 usually means .github/workflows changed on master during this run: start a new run"
-            exit 1
-          }
+          gh release upload "v$VERSION" release/* --repo "$GITHUB_REPOSITORY" --clobber
           echo "### Draft release v$VERSION is ready: check it on a PS3, then publish it under Releases" >> "$GITHUB_STEP_SUMMARY"

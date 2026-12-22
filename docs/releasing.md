@@ -16,8 +16,8 @@ Nothing from a local build goes into a release.
    passes. `master` is protected: GitHub rejects direct pushes.
 4. On GitHub, open **Actions → release → Run workflow** on `master`. Leave
    **Make the draft GitHub release** ticked. Untick it to build and check only.
-   Don't merge changes to `.github/workflows` while it runs: GitHub then refuses to
-   make the draft (HTTP 403), and you have to start a new run.
+   The draft appears at once, empty, and gets its files at the end: don't publish it
+   before the run has finished. Merging into `master` meanwhile is fine.
 5. When the run finishes, open **Releases** and find the draft `v<VERSION>`.
    Download both packages and test them on a PS3 with the
    [PS3 test checklist](ps3-test-checklist.md).
@@ -30,10 +30,11 @@ Nothing from a local build goes into a release.
 | Job | What it does |
 | --- | --- |
 | prepare | Reads the version, checks the release notes exist and the tag is free, runs the docs and script checks, and splits the systems into 8 groups |
+| draft | Makes the draft release, still empty. Done first because GitHub refuses it once a merge has changed `.github/workflows`. Stops the run if `v<VERSION>` exists with files; replaces the empty draft of a failed run |
 | toolchain | Downloads the pinned ps3toolchain release for Linux, checks its SHA-256, builds PSL1GHT at its pin and caches the result |
 | cores 1–8 | Each builds the cores of one group in parallel and uploads one zip per core |
 | package | Packs the full and portable packages from those zips with `PREBUILT=prebuilt scripts/build.sh --all --portable`, then tests them |
-| release | Makes the draft release with both packages, every core zip, the Core Downloader's `index-extended` and `*.SELF.zip` files, the build results and `SHA256SUMS` |
+| release | Uploads into the draft both packages, every core zip, the Core Downloader's `index-extended` and `*.SELF.zip` files, the build results and `SHA256SUMS` |
 
 The package job's tests fail the run when:
 
