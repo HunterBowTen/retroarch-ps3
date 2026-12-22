@@ -106,6 +106,26 @@ title screen, and nothing was pressed on the host). Public room list (**Refresh 
 RPCS3: 26 rooms. Not tested: the list on the PS3, joining a public room, a PC, two PS3s. The console's
 previous FCEUmm is back and compared.
 
+## Netplay, 21 December (PS3 and RPCS3, both ways)
+
+The same SELFs on both sides (MD5 compared), the same Spacegulls file, the PS3 on Wi-Fi, UPnP off for the test.
+Buttons were sent with `SET_INPUT`, and both screens were captured at about the same time.
+
+| Test | Result |
+| --- | --- |
+| FCEUmm + Spacegulls, PS3 hosts | RPCS3 joined as player 2 (ping about 117 ms). Presses crossed both ways, both birds moved the same on both screens. 59.9 FPS on the PS3 during 30 s of presses from both sides; no resync logged in about 4 minutes |
+| FCEUmm + Spacegulls, RPCS3 hosts, PS3 joins | Joined as player 2 (ping about 250 ms, through a TCP relay on the computer, because the container's port isn't published). Presses crossed both ways, 59.9 FPS |
+| Mr.Boom, PS3 hosts | Joined (ping about 45 ms), presses crossed both ways, 59.9 FPS. **Then the two games drifted apart** (different names on the join screen). RPCS3 logged "CRCs differ from the host's right after its state was loaded; desync checks are off for this core" |
+
+- **Mr.Boom, not solved:** its saved state doesn't give the same checksum on both sides, though its info file says
+  `deterministic`, so RetroArch uses rollback and then can't notice the drift. Next to try:
+  `netplay_lockstep = "true"` in its core override, as Genesis Plus GX and PCSX-ReARMed have.
+- **Start Core again:** a core without a game file restarts into the menu when it hosts or joins; the session begins after
+  **Start Core**. With a game file nothing more is needed.
+- A guest must have the game running before **Connect to Netplay Host**, or the menu says "Content must be loaded
+  before starting netplay".
+- Not tested: two PS3s, the internet, the relay servers, other cores.
+
 ## Crossplay PS3 ↔ Mac, 19 December (PS3 hosts FCEUmm + Spacegulls, earlier build on the console)
 
 RetroArch for macOS from libretro's buildbot, with its nightly FCEUmm core; the same ROM file.

@@ -118,24 +118,24 @@ a particular game has been tested. See the [PS3 results](cores.md) for coverage.
 
 | Folder | System | Cores | Files |
 | --- | --- | --- | --- |
-| `nes/` | NES / Famicom | Nestopia, FCEUmm | nes, fds |
+| `psx/` | PlayStation | PCSX-ReARMed | cue + bin, chd, pbp |
 | `snes/` | SNES / Super Famicom | Snes9x, Snes9x 2010 | sfc, smc |
-| `gb/` | Game Boy / Game Boy Color | Gearboy, Gambatte | gb, gbc |
-| `gba/` | Game Boy Advance | mGBA, gpSP | gba |
-| `virtualboy/` | Virtual Boy | Beetle VB | vb |
+| `nes/` | NES / Famicom | Nestopia, FCEUmm | nes, fds |
 | `megadrive/` | Mega Drive / Genesis | Genesis Plus GX, PicoDrive | md, bin, gen, smd |
+| `gba/` | Game Boy Advance | mGBA, gpSP | gba |
+| `gb/` | Game Boy / Game Boy Color | Gearboy, Gambatte | gb, gbc |
 | `mastersystem/` | Master System | Genesis Plus GX | sms |
 | `gamegear/` | Game Gear | Genesis Plus GX | gg |
-| `sega32x/` | 32X | PicoDrive | 32x |
-| `psx/` | PlayStation | PCSX-ReARMed | cue + bin, chd, pbp |
 | `pcengine/` | PC Engine / TurboGrafx-16 | Beetle PCE Fast | pce, cue + bin (CD) |
-| `supergrafx/` | SuperGrafx | Beetle SuperGrafx | sgx, pce |
+| `atari2600/` | Atari 2600 | Stella 2014 | a26, bin |
+| `sega32x/` | 32X | PicoDrive | 32x |
 | `ngp/` | Neo Geo Pocket / Color | Beetle NeoPop | ngp, ngc |
 | `neogeocd/` | Neo Geo CD | NeoCD | cue + bin, chd |
 | `wonderswan/` | WonderSwan / Color | Beetle WonderSwan | ws, wsc |
-| `atari2600/` | Atari 2600 | Stella 2014 | a26, bin |
-| `atari7800/` | Atari 7800 | ProSystem | a78 |
+| `virtualboy/` | Virtual Boy | Beetle VB | vb |
 | `atarilynx/` | Atari Lynx | Handy | lnx |
+| `atari7800/` | Atari 7800 | ProSystem | a78 |
+| `supergrafx/` | SuperGrafx | Beetle SuperGrafx | sgx, pce |
 | `intellivision/` | Intellivision | FreeIntv | int, rom, bin |
 | `vectrex/` | Vectrex | vecx | vec, bin |
 
@@ -161,13 +161,13 @@ three archives in one folder — the clone, its parent and `neogeo.zip`.
 
 | Folder | System | Cores | Files |
 | --- | --- | --- | --- |
-| `amiga/` | Amiga | PUAE | adf, hdf, lha |
-| `c64/` | Commodore 64 | VICE x64 | d64, t64, prg, crt |
-| `zxspectrum/` | ZX Spectrum | Fuse | tzx, tap, z80 |
-| `amstradcpc/` | Amstrad CPC | Caprice32 | dsk, cdt |
-| `msx/` | MSX / MSX2 | blueMSX | rom, dsk |
-| `atari800/` | Atari 8-bit | Atari800 | atr, xex, car |
 | `dos/` | DOS | DOSBox-SVN | one folder per game; load its .exe |
+| `c64/` | Commodore 64 | VICE x64 | d64, t64, prg, crt |
+| `amiga/` | Amiga | PUAE | adf, hdf, lha |
+| `zxspectrum/` | ZX Spectrum | Fuse | tzx, tap, z80 |
+| `msx/` | MSX / MSX2 | blueMSX | rom, dsk |
+| `amstradcpc/` | Amstrad CPC | Caprice32 | dsk, cdt |
+| `atari800/` | Atari 8-bit | Atari800 | atr, xex, car |
 
 ### Game engines (ports)
 

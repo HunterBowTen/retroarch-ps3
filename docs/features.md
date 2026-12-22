@@ -10,7 +10,7 @@ To set one up, see [configure the main features](configuring.md).
 
 | Feature | What you get | Checked on | More |
 | --- | --- | --- | --- |
-| 43 cores | Consoles, handhelds, arcade, computers and game engines | PS3: 35 of 45 system and core pairs | [Systems and cores](cores.md) |
+| 43 cores | Consoles, handhelds, arcade, computers and game engines | PS3: 34 of 45 system and core pairs | [Systems and cores](cores.md) |
 | PlayStation at full speed | PCSX-ReARMed with a working recompiler: Tekken 3 at 60 FPS | PS3 | [Choosing a core](playing-games.md#choosing-a-core) |
 | Save states | Save and load anywhere, with a small screenshot | PS3 (loading hung in mGBA and Beetle VB on 19 December; not seen again on the 21st, cause unknown) | [Save and resume](playing-games.md#save-and-resume) |
 | Resume where you left off | 17 cores save on exit and load on start | PS3 for 15 cores; ProSystem and Handy in RPCS3 only | [Resume](online.md#resume-where-you-left-off) |
@@ -27,7 +27,7 @@ To set one up, see [configure the main features](configuring.md).
 | Ozone menu | RetroArch's modern menu, in Basic Black or one of its colour themes; Cross confirms as on the PS3 | RPCS3 (picture); PS3 on 18 December: about 30 FPS | [Menu style](../README.md#what-retrorsx-adds) |
 | XMB menu | The PS3-style menu, near 60 FPS: **Settings → Drivers → Menu → xmb**, then restart. The portable package fetches XMB's font and icons from the release the first time | PS3 | [Playing games](playing-games.md) |
 | CRT filter | Scanlines or a CRT mask from the PS3's graphics chip | PS3 (speed), RPCS3 (picture) | [CRT filter](online.md#crt-filter) |
-| Bezels | Console artwork in the black bars, for 21 cores, downloaded on first use | PS3 (NES at full speed), RPCS3 (picture) | [Bezels](online.md#bezels) |
+| Bezels | Console artwork in the black bars, for 15 systems, downloaded on first use | PS3 (NES at full speed), RPCS3 (picture) | [Bezels](online.md#bezels) |
 | Menu languages | 36 languages, downloaded on first use | PS3 (Ukrainian) | [Menu language](online.md#menu-language) |
 | Menu sounds | Sounds for OK, Cancel and scrolling | PS3 (stable; not heard yet) | [Menu sounds](online.md#menu-sounds) |
 | Wallpaper | RetroRSX's own menu background | PS3 (halves the menu's frame rate) | [Wallpaper](online.md#wallpaper) |
@@ -47,7 +47,7 @@ All of these need the PS3 connected to the internet.
 | --- | --- | --- | --- |
 | Core Downloader | Add cores to the portable package from the menu | RPCS3 | [Core Downloader](online.md#core-downloader) |
 | BIOS Downloader | Lists and fetches the BIOS files your cores lack | PS3 | [BIOS files](bios.md#download-missing-files-from-the-menu) |
-| Netplay | Two or more players over the network, PS3 to PS3 | RPCS3 | [Netplay](online.md#play-together-netplay) |
+| Netplay | Two or more players over the network, PS3 to PS3 | PS3 with RPCS3 (NES); two PS3s not tested | [Netplay](online.md#play-together-netplay) |
 | RetroAchievements | Achievements for 8-bit and 16-bit games, over HTTPS | RPCS3 | [RetroAchievements](online.md#retroachievements) |
 | Cloud Sync | Saves and states on your own WebDAV server | RPCS3 (upload only) | [Cloud Sync](online.md#cloud-sync) |
 
@@ -61,7 +61,7 @@ All of these need the PS3 connected to the internet.
 ## Not supported
 
 - **RetroArch shaders and video or audio filters.** The PS3 driver has no shader
-  interface, and filters are loadable modules the PS3 build can't use. The
+  interface, and this build has no filters. The
   [CRT filter](online.md#crt-filter) is RetroRSX's own replacement.
 - **Cores too slow for a PS3**: see [not included](cores.md#not-included).
 - **HEN** is untested.

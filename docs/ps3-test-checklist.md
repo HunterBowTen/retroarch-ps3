@@ -100,7 +100,7 @@ To show FPS: *Settings → User Interface → On-Screen Notifications → Notifi
 
 | Core | Expected |
 |---|---|
-| FreeIntv + `intellivision/4-Tris.rom` | "put GROM/EXEC" message |
+| FreeIntv + `intellivision/4-Tris.rom`, without its BIOS files | "put GROM/EXEC" message |
 | Cannonball without OutRun data | Requests the original ROM files |
 
 ## 3. PS1 fast mode (dynarec)

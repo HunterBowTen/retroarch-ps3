@@ -8,12 +8,12 @@
 [Cloud Sync](#cloud-sync) · [Menu sounds](#menu-sounds) ·
 [Language, rewind, Cloud Sync and more](#language-rewind-cloud-sync-and-more)
 
-These features come from patches 0010 to 0024 in [patches](patches.md) and from
+Most of these features come from RetroRSX's [patches](patches.md) or from
 RetroArch features that RetroRSX's build switches on.
 The online features need the PS3 connected to the internet. RetroRSX talks HTTPS
 through RetroArch's own TLS client, with the certificate list built into RetroRSX:
-the PS3 firmware's TLS is too old for GitHub. The [BIOS Downloader](bios.md#download-missing-files-from-the-menu) and the CRT
-filter's speed are tested on a PS3; the rest is tested in the RPCS3 emulator.
+the PS3 firmware's TLS is too old for GitHub. [Features](features.md) lists what was tested on a real PS3
+and what only in the RPCS3 emulator.
 
 ## Core Downloader
 
@@ -57,24 +57,34 @@ a system. Lists already in your `playlists` folder are never replaced.
 
 | Folder | Lists |
 | --- | --- |
-| `nes/` | Nintendo Entertainment System (`.nes`), Famicom Disk System (`.fds`) |
-| `snes/`, `gba/`, `virtualboy/` | Super Nintendo, Game Boy Advance, Virtual Boy |
-| `gb/` | Game Boy (`.gb`), Game Boy Color (`.gbc`) |
-| `megadrive/`, `mastersystem/`, `gamegear/`, `sega32x/` | Mega Drive, Master System, Game Gear, 32X |
 | `psx/` | PlayStation: `.cue`, `.chd`, `.pbp`, `.m3u` |
-| `pcengine/` | PC Engine (`.pce`), PC Engine CD (`.cue`, `.chd`) |
-| `supergrafx/`, `neogeocd/` | SuperGrafx, Neo Geo CD |
-| `ngp/`, `wonderswan/` | Neo Geo Pocket and Color, WonderSwan and Color |
-| `atari2600/`, `atari7800/`, `atarilynx/`, `atari800/` | Atari 2600, 7800, Lynx, 8-bit |
-| `intellivision/`, `vectrex/` | Intellivision, Vectrex |
+| `snes/` | Super Nintendo |
+| `nes/` | Nintendo Entertainment System (`.nes`), Famicom Disk System (`.fds`) |
+| `megadrive/`, `gba/` | Mega Drive, Game Boy Advance |
+| `gb/` | Game Boy (`.gb`), Game Boy Color (`.gbc`) |
 | `arcade/`, `neogeo/`, `cps/` | MAME 2003-Plus, Neo Geo, CPS-1 and CPS-2 (ZIP sets) |
-| `amiga/`, `c64/`, `zxspectrum/`, `amstradcpc/`, `msx/` | Amiga, C64, ZX Spectrum, Amstrad CPC, MSX |
+| `mastersystem/`, `gamegear/` | Master System, Game Gear |
+| `pcengine/` | PC Engine (`.pce`), PC Engine CD (`.cue`, `.chd`) |
 | `ports/doom/` | Doom (`.wad`) |
+| `atari2600/`, `sega32x/` | Atari 2600, 32X |
+| `ngp/`, `neogeocd/` | Neo Geo Pocket Color and Neo Geo Pocket, Neo Geo CD |
+| `c64/`, `amiga/`, `zxspectrum/`, `msx/`, `amstradcpc/` | C64, Amiga, ZX Spectrum, MSX, Amstrad CPC |
+| `wonderswan/`, `virtualboy/` | WonderSwan Color and WonderSwan, Virtual Boy |
+| `atarilynx/`, `atari7800/`, `supergrafx/`, `atari800/` | Atari Lynx, Atari 7800, SuperGrafx, Atari 8-bit |
+| `intellivision/`, `vectrex/` | Intellivision, Vectrex |
 
 Games may sit in subfolders (one folder per game is fine), except in `arcade/`, `neogeo/`,
 `cps/` and `ports/doom/`, where only the top of the folder is read.
 
 DOS and the other game engines have no list: start them with **Load Content**.
+
+### Order of the systems
+
+The menu lists systems by popularity, not by name: PlayStation, SNES, NES, Mega Drive,
+Game Boy Advance, Game Boy Color, Game Boy, arcade, Neo Geo and CPS come first, then the
+less common consoles, handhelds and computers. The order is our own choice, fixed in
+[patch 0036](../patches/retroarch/0036-ps3-systems-by-popularity.patch). Playlists you
+make yourself follow in alphabetical order.
 
 ## Box art
 
@@ -110,8 +120,9 @@ and Handy were checked in RPCS3 only.
 - It's off for PlayStation, DOS, computers, arcade and game engines: their states
   are large or unreliable. It's also off for Beetle VB (Virtual Boy): with its
   threaded video, loading a state as the game started hung RetroRSX on a PS3.
-- It's off for mGBA too: loading any save state hangs RetroRSX on a PS3. Use the
-  game's own saves, or play with gpSP, where resume works.
+- It's off for mGBA too: on 19 December 2026 loading a save state froze RetroRSX on a PS3.
+  Repeated tries on 21 December worked, for mGBA and Beetle VB, but the cause is unknown.
+  Rely on the game's own saves, or play with gpSP, where resume works.
 - For a cold start, choose **Quick Menu → Reset**.
 - The setting comes from a file per core in your `config/<core>/` folder, copied on
   first use; a file you already have keeps your settings. To turn it on or off
@@ -142,13 +153,13 @@ others may miss achievements. Among RetroRSX's:
 
 | System | Core for achievements |
 | --- | --- |
-| NES | FCEUmm. Nestopia, the default, is not on the list |
-| SNES | Snes9x, not the 2002, 2005 or 2010 versions |
-| Game Boy, Game Boy Color | Gambatte or Gearboy |
-| Game Boy Advance | mGBA |
-| Mega Drive, Master System, Game Gear, Sega CD | Genesis Plus GX |
-| 32X | PicoDrive; some games have problems |
 | PlayStation | None: PCSX-ReARMed is not on the list |
+| SNES | Snes9x, not the 2002, 2005 or 2010 versions |
+| NES | FCEUmm. Nestopia, the default, is not on the list |
+| Mega Drive, Master System, Game Gear, Sega CD | Genesis Plus GX |
+| Game Boy Advance | mGBA |
+| Game Boy, Game Boy Color | Gambatte or Gearboy |
+| 32X | PicoDrive; some games have problems |
 
 **Not yet confirmed on a real PS3:** unlocking an achievement, in Hardcore or
 softcore. If one doesn't unlock, report the game, the core and whether Hardcore
@@ -191,8 +202,11 @@ sides run the same game.
 - **Public lobby:** rooms stay off libretro's public list unless you turn on
   **Settings → Network → Publicly Announce Netplay** (off by default). For play
   over the internet through the list, turn it on before hosting.
-- Tested in RPCS3. The CPU-heavy cores (SNES with Snes9x, GBA, PlayStation) may
-  drop frames in netplay.
+- **Tested on 21 December 2026** between a PS3 and the RPCS3 emulator, not yet between two
+  PS3s: a two-player NES game in FCEUmm stayed in step at full speed, with the PS3 as host and
+  as guest. The CPU-heavy cores (SNES with Snes9x, GBA, PlayStation) may drop frames.
+- **Mr.Boom can drift apart:** players join and their buttons arrive, but in the test the two
+  screens stopped showing the same thing.
 
 ## CRT filter
 
@@ -212,7 +226,7 @@ the game's own frame.
 ## Bezels
 
 A bezel is artwork that fills the black bars beside a 4:3 game on a 16:9 TV. RetroRSX
-has one per system for 21 cores: NES, SNES, Game Boy, Genesis, PlayStation,
+has one for each of 15 systems: NES, SNES, Game Boy, Genesis, PlayStation,
 PC Engine, SuperGrafx, Atari 2600, 7800 and Lynx, Neo Geo Pocket, WonderSwan,
 Virtual Boy, Vectrex and Amiga. They're off by default. To turn them on, choose
 **Settings → User Interface → On-Screen Overlay → Display Overlay**; the same
@@ -253,8 +267,7 @@ in `retroarch.cfg`. Set it back to empty to remove it.
 ## Language, rewind, Cloud Sync and more
 
 These are RetroArch's own features, switched on in RetroRSX's build. All are off
-until you turn them on. They are tested in the RPCS3 emulator, and the menu paths below are RetroArch's
-usual ones.
+until you turn them on. [Features](features.md) lists where each was tested.
 
 | Feature | Where | Notes |
 | --- | --- | --- |

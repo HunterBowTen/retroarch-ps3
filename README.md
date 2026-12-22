@@ -11,7 +11,7 @@ of 16 December 2026, with our [PS3 patches](docs/patches.md) on top.
 
 - **PlayStation games at full speed:** Tekken 3 runs at 60 FPS.
 - **A modern menu:** Ozone, with systems, box art and 36 languages.
-- **Measured on a real PS3:** 35 system and core pairs ran on the console, with frame rates recorded.
+- **Measured on a real PS3:** 34 system and core pairs ran on the console, with frame rates recorded.
 - **No computer needed after install:** cores and BIOS files download from the menu.
 
 **[Download RetroRSX 0.1.0][pkg]** · [Release notes][app_latest] · [Features](docs/features.md) ·
@@ -67,7 +67,9 @@ settings and saves. The package includes a game, Mr.Boom, so you can play before
 
 **Online and extras**
 
-- **Netplay.** Host or join from the menu, PS3 to PS3. Mr.Boom takes up to 8 players without a game file.
+- **Netplay.** Host or join from the menu, PS3 to PS3. All players need the same cores (the same RetroRSX
+  version) and the same game file. Tested between a PS3 and
+  the RPCS3 emulator with a NES game. [How to play together](docs/online.md#play-together-netplay).
 - **RetroAchievements**, with Hardcore mode. Log in from the menu, over HTTPS, and earn achievements as you
   play. Unlocking one is not yet confirmed on a real PS3. [Set-up and which cores to use](docs/online.md#retroachievements).
 - **Cheats.** Download libretro's cheat collection from the menu.
@@ -92,10 +94,10 @@ The full list with test status: [features](docs/features.md). How to turn each o
 
 | | Systems |
 | --- | --- |
-| Consoles | NES, SNES, Mega Drive, Master System, 32X, PlayStation, PC Engine, SuperGrafx, Neo Geo CD, Atari 2600 and 7800, Intellivision, Vectrex |
-| Handhelds | Game Boy, Game Boy Color, Game Boy Advance, Game Gear, Virtual Boy, Atari Lynx, Neo Geo Pocket, WonderSwan |
-| Arcade | Neo Geo, CPS-1 and CPS-2, FB Alpha 2012, MAME 2003-Plus, Midway |
-| Computers | Amiga, Commodore 64, ZX Spectrum, Amstrad CPC, MSX, Atari 8-bit, DOS |
+| Consoles | PlayStation, SNES, NES, Mega Drive, Master System, PC Engine, Atari 2600, 32X, Neo Geo CD, Atari 7800, SuperGrafx, Intellivision, Vectrex |
+| Handhelds | Game Boy Advance, Game Boy Color, Game Boy, Game Gear, Neo Geo Pocket, WonderSwan, Virtual Boy, Atari Lynx |
+| Arcade | MAME 2003-Plus, Neo Geo, CPS-1 and CPS-2, FB Alpha 2012, Midway |
+| Computers | DOS, Commodore 64, Amiga, ZX Spectrum, MSX, Amstrad CPC, Atari 8-bit |
 | Game engines | Doom, Quake, Quake II, Wolfenstein 3D, Cave Story, OutRun, Mr.Boom |
 
 | Mr.Boom | NES · Spacegulls, CRT filter | PlayStation · 240p Test Suite | Quake II demo |
@@ -129,21 +131,22 @@ Updating? [Back up your saves](docs/updating.md#back-up-first) first.
 
 Based on RetroArch's development branch at commit
 [`677d663`](https://github.com/libretro/RetroArch/commit/677d663b1c7cf982018f75ad91edba1102614a90)
-(16 December 2026, newer than the 1.22.2 release), with [24 patches](docs/patches.md). We plan to
-send 14 of them upstream; the rest are RetroRSX's own defaults and workarounds. Built with the open-source PSL1GHT SDK.
+(16 December 2026, newer than the 1.22.2 release), with [36 patches](docs/patches.md). We plan to
+send the generally useful ones upstream; the rest are RetroRSX's own defaults and workarounds. Built with the open-source PSL1GHT SDK.
 
 We ran each core on a PS3 with firmware 4.93 and Cobra 8.5 and measured its frame rate. Of 45 system
-and core combinations, 35 ran on the console:
+and core combinations, 34 ran on the console:
 
 | Result | What the test showed |
 | --- | --- |
 | 27 content tests | Games, demos and test programs ran near full speed in short samples. |
-| 6 startup screens | 5 ran near full speed. Amiga reached 41–45 of 50 FPS. |
-| 2 stopped for missing files | FreeIntv asked for BIOS files, Cannonball for OutRun ROMs. |
+| 1 slower game | Quake II ran at 53–60 FPS, depending on the scene. |
+| 6 startup screens | The computers' own start screens ran near full speed; no game was tried. |
+| 1 stopped for missing files | Cannonball asked for OutRun ROMs. |
 | 10 untested | Waiting for a suitable test game or firmware. |
 
-The newest features (netplay, bezels, rewind, Cloud Sync, Run-Ahead, menu languages and menu sounds) are
-tested in the RPCS3 emulator; console testing follows the [test checklist](docs/ps3-test-checklist.md).
+Bezels, rewind, Run-Ahead and menu languages ran on the console too. The Core Downloader and Cloud Sync
+have only been tried in the RPCS3 emulator. Where each feature was checked: [features](docs/features.md).
 
 ## Where files live
 

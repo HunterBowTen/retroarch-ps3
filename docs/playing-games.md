@@ -38,13 +38,13 @@ controller, check Port 2 and try a two-player game such as Mr.Boom.
 
 | System | Try first | Alternative |
 | --- | --- | --- |
-| NES | Nestopia | FCEUmm, used for Spacegulls |
 | SNES | Snes9x | Snes9x 2010 |
-| Game Boy / Color | Gearboy | Gambatte |
-| Game Boy Advance | mGBA | gpSP |
+| NES | Nestopia | FCEUmm, used for Spacegulls |
 | Mega Drive | Genesis Plus GX | PicoDrive |
-| Master System / Game Gear | Genesis Plus GX | — |
+| Game Boy Advance | mGBA | gpSP |
+| Game Boy / Color | Gearboy | Gambatte |
 | Arcade | Match the archive to the emulator | Alien Arena ran with MAME 2003-Plus |
+| Master System / Game Gear | Genesis Plus GX | — |
 
 These are starting points from the [build list](../cores.txt) and [hardware tests](cores.md).
 For 32X use PicoDrive. Its Mega Drive result doesn’t establish 32X performance.

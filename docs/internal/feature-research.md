@@ -2,6 +2,8 @@
 
 The feature list as planned, then the research.
 
+The next features, chosen on 21 December 2026, are in [the plan for 0.2.0](plan-0.2.0.md).
+
 ## The feature list (18 December 2026)
 
 What the PS3 build can and can't do today, from its compile flags (`Makefile.psl1ght` at
@@ -41,7 +43,7 @@ was run on the PS3. Anything marked **unverified** was not checked against code 
 | 3 | Rewind | Settings only, per core | S (plus speed tests) | Medium |
 | 4 | Bezels | Works, but probably costs the same as the wallpaper | S after #11 | Medium |
 | 5 | Cheats | Works; files must be copied | S | Medium |
-| 6 | Netplay | Compiled in, untested on PS3 | M to test | Low |
+| 6 | Netplay | Works between a PS3 and RPCS3 (21 December 2026); two PS3s untested | M to test | Low |
 | 7 | HTTPS | Needs a build change; measured TOC cost +832 bytes | M | Lets 8 use GitHub releases |
 | 8 | Core downloader | Needs a build change (+16 TOC bytes); plain HTTP or HTTPS | M | High for the portable package |
 | 9 | RetroAchievements | Settings only, over plain HTTP | S to test | Medium |
@@ -267,7 +269,7 @@ share-alike for the files.
 
 **What the user gets:** Two players over the network, one hosting.
 
-**Status: compiled in, untested.** `HAVE_NETWORKING` brings in `netplay_frontend.c`,
+**Status: works between a PS3 and RPCS3** ([test of 21 December 2026](features-test-note.md#netplay-21-december-ps3-and-rpcs3-both-ways)); two PS3s untested. `HAVE_NETWORKING` brings in `netplay_frontend.c`,
 LAN scan and NAT traversal (`griffin/griffin.c:1876-1898`). Sockets work on the PS3
 (`net_socket.c` and `net_compat.c` have PS3 paths), `HAVE_THREADS` is set, and patch 0002
 keeps the `-H`/`-C` netplay arguments untouched. The lobby and the relay servers use plain

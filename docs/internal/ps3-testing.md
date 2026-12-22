@@ -120,7 +120,9 @@ game. This is how the CRT filter (`video_rsx_crt` 0, 1, 2) was measured per core
 (`EBOOT.BIN`) and `USRDIR/cores/`. Delete SELFs the build no longer has: the launcher picks old ones up.
 
 **Netplay:** the PS3 hosts (`NETPLAY_HOST_TOGGLE` with a game running) and RPCS3 joins through its menu
-(`rpcs3.sh cmd "MENU ..."` with `type` for the address). RPCS3's command line refuses extra arguments such
+(`rpcs3.sh cmd "MENU ..."` with `type` for the address), with the same game already running. Press buttons
+with `SET_INPUT 1 a 1` and `RELEASE_INPUT 1`: they count as that machine's own player and cross the link.
+webMAN's pad is a second controller, which netplay doesn't send. RPCS3's command line refuses extra arguments such
 as `-C`, so a join can't be started from there.
 
 **A wider check:** `PS3_IP=... scripts/ps3-test/ps3test.sh` runs the matrix; compare its FPS with
