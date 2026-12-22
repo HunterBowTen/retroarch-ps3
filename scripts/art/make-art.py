@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws RetroRSX's art: the XMB icon and background (assets/ICON0.PNG, assets/PIC1.PNG) and the
+"""Draws RetroRSX's art: the XMB icon and overlay (assets/ICON0.PNG, assets/PIC1.PNG) and the
 menu wallpaper (assets/menu-wallpaper.png), in the silver and grey of the PS3's own XMB icons.
 
 The logo is RetroArch's invader (media/retroarch-vector_invader-only.svg in RetroArch) over the
@@ -280,17 +280,37 @@ def icon0(path):
     invader(img, w, h, ox, oy, size)
     write_png(path, w, h, img)
 
-# --- PIC1: a grid, a striped sun and the logo, in greys -------------------------------------------------
+def scanlines(img, w, h):
+    # Darken the artwork without changing transparency, including at the edges.
+    for y in range(0, h, 4):
+        for i in range(y * w * 4, (y + 1) * w * 4, 4):
+            for k in range(i, i + 3):
+                img[k] = round(img[k] * 215 / 255)
 
-def pic1(path, logo=True, vx=1380, sun_r=230, horizon=700, grid_alpha=1.0, dim=0):
-    """The XMB background. The menu wallpaper is the same scene with no logo, a smaller sun,
-    a fainter grid and a darker overall tone (dim, 0-255), so menu text stays readable."""
+
+def pic1(path):
+    """Leave the system XMB visible around the upper-right logo."""
     w, h = 1920, 1080
     img = bytearray(w * h * 4)
+    cells, cw, _ = logo_cells()
+    size = 12
+    ox = 1380 - (cw + 3) * size // 2 + size
+    oy = 155  # Clear the XMB clock bar at the top right.
+    blit_cells(img, w, h, outlined(cells), ox, oy, size)
+    invader(img, w, h, ox, oy, size)
+    scanlines(img, w, h)
+    write_png(path, w, h, img)
+
+
+def menu_wallpaper(path):
+    """The darker grid and striped sun inside RetroRSX."""
+    w, h = 1920, 1080
+    img = bytearray(w * h * 4)
+    vx, sun_r, horizon, grid_alpha, dim = 1560, 150, 760, 0.45, 70
     sky_top, sky_mid, sky_low = hexc("060607"), hexc("17171a"), hexc("34343a")
     floor_far, floor_near = hexc("141416"), hexc("050506")
     grid = hexc("a0a0a8")
-    # vx: the vanishing point, under the logo.
+    # vx: the vanishing point under the sun.
 
     for y in range(h):
         if y < horizon:
@@ -365,30 +385,11 @@ def pic1(path, logo=True, vx=1380, sun_r=230, horizon=700, grid_alpha=1.0, dim=0
                 if 0 <= x + dx < w:
                     blend(img, w, x + dx, y, grid[:3] + (a,))
 
-    # The logo, centred on the sun.
-    if logo:
-        cells, cw, ch = logo_cells()
-        art = outlined(cells)
-        size = 12
-        aw = (cw + 3) * size
-        ox = vx - aw // 2 + size
-        oy = 95
-        blit_cells(img, w, h, art, ox, oy, size)
-        invader(img, w, h, ox, oy, size)
-
-    if dim:
-        for y in range(h):
-            for x in range(w):
-                blend(img, w, x, y, (4, 4, 5, dim))
-
-    # Scanlines over everything.
-    for y in range(0, h, 4):
+    for y in range(h):
         for x in range(w):
-            blend(img, w, x, y, (0, 0, 0, 40))
+            blend(img, w, x, y, (4, 4, 5, dim))
 
-    # No transparency in a background.
-    for i in range(3, len(img), 4):
-        img[i] = 255
+    scanlines(img, w, h)
     write_png(path, w, h, img)
 
 
@@ -397,7 +398,5 @@ if __name__ == "__main__":
     os.makedirs(out, exist_ok=True)
     icon0(os.path.join(out, "ICON0.PNG"))
     pic1(os.path.join(out, "PIC1.PNG"))
-    # The menu's wallpaper (RetroArch's XMB menu): the XMB scene without the logo, quieter.
-    pic1(os.path.join(out, "menu-wallpaper.png"), logo=False, vx=1560, sun_r=150, horizon=760,
-         grid_alpha=0.45, dim=70)
+    menu_wallpaper(os.path.join(out, "menu-wallpaper.png"))
     print("wrote ICON0.PNG, PIC1.PNG and menu-wallpaper.png in", os.path.abspath(out))
