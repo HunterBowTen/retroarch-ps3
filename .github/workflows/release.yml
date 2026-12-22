@@ -76,43 +76,6 @@ jobs:
           print("shards=" + json.dumps([{"id": i + 1, "systems": g} for i, g in enumerate(groups) if g]))
           EOF
 
-  # The release is a draft until its files are in. It is made first, empty: GitHub refuses it (HTTP 403) once a merge has changed
-  # .github/workflows on master, which can happen while the cores build.
-  # With publishing off the job still runs and does nothing: skipping it would skip the build.
-  draft:
-    needs: prepare
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    outputs:
-      id: ${{ steps.create.outputs.id }}
-    env:
-      VERSION: ${{ needs.prepare.outputs.version }}
-      GH_TOKEN: ${{ github.token }}
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - name: Empty draft release v${{ env.VERSION }}
-        id: create
-        if: inputs.publish && github.ref == 'refs/heads/master'
-        run: |
-          # A failed run leaves its empty draft: replace it. Anything else is kept.
-          old="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" \
-            --jq ".[] | select(.tag_name == \"v$VERSION\") | \"\(.id) \(.draft) \(.assets | length)\"")"
-          if [[ "$old" =~ ^[0-9]+\ true\ 0$ ]]; then
-            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/${old%% *}"
-          elif [ -n "$old" ]; then
-            echo "::error::A release v$VERSION exists already (maybe a draft): delete it or raise VERSION"
-            exit 1
-          fi
-          id="$(gh api "repos/$GITHUB_REPOSITORY/releases" -f tag_name="v$VERSION" -f target_commitish="$GITHUB_SHA" \
-            -f name="RetroRSX $VERSION" -F body="@changelog/$VERSION.md" -F draft=true --jq .id)" || {
-            echo "::error::Could not make the draft. HTTP 403 means .github/workflows changed on master since this run started: start a new run"
-            exit 1
-          }
-          echo "id=$id" >> "$GITHUB_OUTPUT"
-
   drive-tests:
     # The NTFS and exFAT code (src/usb-drives) on disk images instead of USB drives: no PS3 toolchain,
     # about a minute. See docs/internal/usb-drives.md.
@@ -132,7 +95,7 @@ jobs:
         run: scripts/usb-drives-test.sh
 
   toolchain:
-    needs: [prepare, draft]
+    needs: prepare
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -298,8 +261,8 @@ jobs:
 
   # Puts the files the menu downloads on GitHub Pages, before the release that needs them.
   downloads:
-    needs: [prepare, draft, package]
-    if: needs.draft.outputs.id != ''
+    needs: [prepare, package]
+    if: inputs.publish && github.ref == 'refs/heads/master'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -333,35 +296,42 @@ jobs:
           echo "::error::$DOWNLOADS_SITE/v$VERSION/ does not serve this build's files"
           exit 1
 
-  # Uploads the files into the draft made at the start of the run, then publishes it.
+  # The last step makes the release, public at once: there are never drafts. It becomes the latest
+  # one, which the README's download links follow, when both packages are in it.
   release:
-    needs: [prepare, draft, downloads]
-    if: needs.draft.outputs.id != ''
+    needs: [prepare, downloads]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     env:
       VERSION: ${{ needs.prepare.outputs.version }}
       GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
     steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v7
         with:
           name: retrorsx-${{ env.VERSION }}
           path: release
-      - name: Upload the files of v${{ env.VERSION }}
-        run: gh release upload "v$VERSION" release/* --repo "$GITHUB_REPOSITORY" --clobber
       - name: Publish v${{ env.VERSION }}
-        env:
-          RELEASE: repos/${{ github.repository }}/releases/${{ needs.draft.outputs.id }}
         run: |
+          # Made already when this job is run again after a failed upload
+          if ! gh api "repos/$GH_REPO/releases/tags/v$VERSION" --silent 2> /dev/null; then
+            gh api "repos/$GH_REPO/releases" -f tag_name="v$VERSION" -f target_commitish="$GITHUB_SHA" \
+              -f name="RetroRSX $VERSION" -F body="@changelog/$VERSION.md" -F draft=false -f make_latest=false --silent || {
+              echo "::error::Could not make the release. HTTP 403 means .github/workflows changed on master since this run started: start a new run"
+              exit 1
+            }
+          fi
+          gh release upload "v$VERSION" release/* --clobber
+          IFS=$'\t' read -r id url have < <(gh api "repos/$GH_REPO/releases/tags/v$VERSION" \
+            --jq '[.id, .html_url, ([.assets[] | select(.state == "uploaded")] | length)] | @tsv')
           want="$(find release -type f | wc -l)"
-          have="$(gh api --paginate "$RELEASE/assets?per_page=100" --jq '.[] | select(.state == "uploaded") | .name' | wc -l)"
           if [ "$have" -ne "$want" ]; then
-            echo "::error::Not published: $have of $want files are in the draft. Re-run the failed job"
+            echo "::error::$have of $want files are in the release: re-run this job"
             exit 1
           fi
-          url="$(gh api -X PATCH "$RELEASE" -F draft=false -f make_latest=true --jq .html_url)" || {
-            echo "::error::The draft v$VERSION is complete, but GitHub refused to publish it: publish it by hand under Releases"
-            exit 1
-          }
+          gh api -X PATCH "repos/$GH_REPO/releases/$id" -f make_latest=true --silent
           echo "### Published: [RetroRSX $VERSION]($url)" >> "$GITHUB_STEP_SUMMARY"

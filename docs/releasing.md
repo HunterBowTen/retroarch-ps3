@@ -22,10 +22,9 @@ Nothing from a local build goes into a release.
    default. When the run finishes, the release is public, marked as the latest, and
    the tag `v<VERSION>` is on the commit the workflow built.
 
-While the run builds, **Releases** shows an empty draft to people with write access.
-Leave it alone: the workflow fills and publishes it. If the run says that the draft
-is complete but GitHub refused to publish it, open the draft and choose **Publish
-release**. That can happen when a merge changed `.github/workflows` meanwhile.
+There are no drafts: the last job makes the release, already public. Don't merge changes to
+`.github/workflows` while a run builds: GitHub then refuses the release (HTTP 403) and
+the run has to start again.
 
 A release holds only the two packages. The repository needs **Settings → Pages →
 Source: GitHub Actions**, set once.
@@ -35,12 +34,11 @@ Source: GitHub Actions**, set once.
 | Job | What it does |
 | --- | --- |
 | prepare | Reads the version, checks the release notes exist and the tag is free, runs the docs and script checks, and splits the systems into 8 groups |
-| draft | Makes the release as a draft, still empty. Done first because GitHub refuses it once a merge has changed `.github/workflows`. Stops the run if `v<VERSION>` exists with files; replaces the empty draft of a failed run |
 | toolchain | Downloads the pinned ps3toolchain release for Linux, checks its SHA-256, builds PSL1GHT at its pin and caches the result |
 | cores 1–8 | Each builds the cores of one group in parallel and uploads one zip per core |
 | package | Packs the full and portable packages from those zips with `PREBUILT=prebuilt scripts/build.sh --all --portable`, then tests them |
 | downloads | Puts the files the menu downloads (cores, languages, icons, bezels) on [GitHub Pages](https://pages.github.com/) with `scripts/ci/downloads-site.sh`, under `v<VERSION>/`, and checks that the site serves them. The two versions before stay available |
-| release | Uploads the full and portable packages into the draft, checks that both are there, and publishes it |
+| release | Makes the public release with the full and portable packages, checks that both are there, and marks it as the latest |
 
 The package job's tests fail the run when:
 
