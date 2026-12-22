@@ -39,7 +39,7 @@ jobs:
       shards: ${{ steps.shards.outputs.shards }}
       toolchain_key: ${{ steps.v.outputs.toolchain_key }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
       - name: Version and release notes
@@ -83,7 +83,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
       - name: Disk tools
@@ -99,10 +99,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/cache@v4
+      - uses: actions/cache@v5
         id: cache
         with:
           path: ${{ env.TOOLCHAIN_DIR }}
@@ -124,26 +124,26 @@ jobs:
       matrix:
         shard: ${{ fromJSON(needs.prepare.outputs.shards) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
       - name: Host tools
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends $APT_PACKAGES
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@v5
         with:
           path: ${{ env.TOOLCHAIN_DIR }}
           key: ${{ needs.prepare.outputs.toolchain_key }}
           fail-on-cache-miss: true
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@v5
         with:
           path: ${{ env.CCACHE_DIR }}
           key: ccache-cores-${{ matrix.shard.id }}-${{ github.run_id }}
           restore-keys: ccache-cores-${{ matrix.shard.id }}-
       # The built cores of earlier runs. build.sh rebuilds a core whose pin, patches or
       # arguments changed, by its .a.key. See docs/releasing.md.
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@v5
         with:
           path: |
             build/out/*.a
@@ -152,12 +152,12 @@ jobs:
           restore-keys: cores-${{ needs.prepare.outputs.toolchain_key }}-${{ matrix.shard.systems }}-
       - name: Build ${{ matrix.shard.systems }}
         run: ccache -z && scripts/build.sh ${{ matrix.shard.systems }}
-      - uses: actions/cache/save@v4
+      - uses: actions/cache/save@v5
         if: always()
         with:
           path: ${{ env.CCACHE_DIR }}
           key: ccache-cores-${{ matrix.shard.id }}-${{ github.run_id }}
-      - uses: actions/cache/save@v4
+      - uses: actions/cache/save@v5
         if: always()
         with:
           path: |
@@ -171,13 +171,13 @@ jobs:
           [ -f dist/results.tsv ] || exit 0
           { echo "### Cores ${{ matrix.shard.id }}"; echo; echo '```'; column -t -s $'\t' dist/results.tsv; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           cp dist/results.tsv "dist/results-${{ matrix.shard.id }}.tsv"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: cores-${{ matrix.shard.id }}
           path: dist/cores/*.zip
           if-no-files-found: error
           retention-days: 7
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: logs-cores-${{ matrix.shard.id }}
@@ -193,24 +193,24 @@ jobs:
     env:
       VERSION: ${{ needs.prepare.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
       - name: Host tools
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends $APT_PACKAGES
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@v5
         with:
           path: ${{ env.TOOLCHAIN_DIR }}
           key: ${{ needs.prepare.outputs.toolchain_key }}
           fail-on-cache-miss: true
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           pattern: cores-*
           path: prebuilt
           merge-multiple: true
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@v5
         with:
           path: ${{ env.CCACHE_DIR }}
           key: ccache-package-${{ github.run_id }}
@@ -220,7 +220,7 @@ jobs:
           ccache -z
           PREBUILT=prebuilt scripts/build.sh --all --portable
           { echo "### Compile cache"; echo; echo '```'; ccache -s; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/cache/save@v4
+      - uses: actions/cache/save@v5
         if: always()
         with:
           path: ${{ env.CCACHE_DIR }}
@@ -243,12 +243,12 @@ jobs:
             echo
             ls -l release/*.pkg | awk '{print "- " $9 ": " $5 " bytes"}'
           } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: retrorsx-${{ env.VERSION }}
           path: release/
           retention-days: 14
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: logs-package
@@ -265,10 +265,10 @@ jobs:
       VERSION: ${{ needs.prepare.outputs.version }}
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: retrorsx-${{ env.VERSION }}
           path: release
