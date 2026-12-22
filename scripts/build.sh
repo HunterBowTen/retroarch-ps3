@@ -180,6 +180,13 @@ build_core() {
   pdir="$ROOT/patches/cores/$(basename "$url" .git)"
   key="$commit $args $(patch_id "$pdir") $TOOLCHAIN_ID"
   if [ -f "$OUT/$core.a" ] && [ "$(cat "$OUT/$core.a.key" 2>/dev/null)" = "$key" ]; then
+    # The library may come from another run's cache, without its source, which holds the
+    # system files that ship_system_files copies.
+    if grep -v '^#' "$ROOT/system-files.txt" | cut -f1 | grep -qxF "$core"; then
+      prepare "$url" "$commit" "$tree" "$pdir" > "$log" 2>&1 < /dev/null ||
+        { echo "fetch or patch failed" > "$RUN/$core"; show_tail "$log"; return 1; }
+    fi
+    say "core $core: built before, unchanged"
     return 0
   fi
   rm -f "$OUT/$core.a" "$OUT/$core.a.key"

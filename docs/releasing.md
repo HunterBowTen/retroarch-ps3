@@ -38,19 +38,26 @@ The package job's tests fail the run when:
 - a core that should build is missing, or the zips and packages disagree (`scripts/check-docs.py --build`);
 - a package has the wrong title, title ID or version in `PARAM.SFO`, lacks the XMB art or the launcher, or has the wrong executables (`scripts/ci/check-packages.py`).
 
-### Compile cache
+### Caches
 
 RetroArch for the PS3 compiles as one large file on a single CPU core, which takes
 about 9 minutes in every job. Each job keeps compiled RetroArch with
 [ccache](https://ccache.dev/) between runs (`USE_CCACHE=1` in
 [build.sh](../scripts/build.sh)), so RetroArch is only recompiled after a new
 pin, patch or flag. The first run, and the first after such a change, take the
-full time. Cores are compiled in full every run: their makefiles choose their
-compilers in different ways, and they compile in parallel anyway. Each job's
-summary shows the cache's hits and misses.
+full time. Each job's summary shows the cache's hits and misses.
+
+Built cores are kept between runs too, about 75 MB for all of them. A core is
+compiled again only when its pin or make arguments in `cores.txt`, its patches or
+the toolchain change; the log says `built before, unchanged` for the others.
+Every core is still linked with the current RetroArch.
+
+To build everything from scratch, delete the `cores-` caches under
+**Actions → Caches** before the run.
 
 The cache makes the menu's build date the date of the first compile, not of the
-package. GitHub deletes caches unused for 7 days.
+package. GitHub deletes caches unused for 7 days, so the first release after a
+longer pause takes the full time.
 
 ### Logs and results
 
