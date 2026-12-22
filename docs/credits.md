@@ -1,0 +1,14 @@
+# Credits
+
+- [RetroArch](https://github.com/libretro/RetroArch) and the libretro cores, by their authors.
+- [PSL1GHT](https://github.com/ps3dev/PSL1GHT) and [ps3toolchain](https://github.com/ps3dev/ps3toolchain):
+  the open-source PS3 SDK and toolchain.
+- Menu icons and fonts from [retroarch-assets](https://github.com/libretro/retroarch-assets) (Ozone and the
+  XMB Monochrome theme, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); M+ and Inter UI fonts). The packages include its
+  licence in `USRDIR/assets/COPYING`.
+- Bezels from [overlay-borders](https://github.com/libretro/overlay-borders) (the "NyNy77 1080 Bezel" set,
+  MIT), downloaded on first use; the download includes its licence in `overlays/bezels/LICENSE`.
+- Box art from [libretro-thumbnails](https://github.com/libretro-thumbnails).
+- NTFS drives through Estwald's [libntfs_ext](https://github.com/Estwald/libntfs_ext) (GPL v2 or later; the
+  copy in [ManaGunZ](https://github.com/Zarh/ManaGunZ)), exFAT drives through ChaN's
+  [FatFs](https://elm-chan.org/fsw/ff/) (BSD-style licence).

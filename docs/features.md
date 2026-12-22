@@ -24,7 +24,7 @@ To set one up, see [configure the main features](configuring.md).
 
 | Feature | What you get | Checked on | More |
 | --- | --- | --- | --- |
-| Ozone menu | RetroArch's modern menu, in Basic Black or one of its colour themes; Cross confirms as on the PS3 | RPCS3 (picture); PS3 on 18 December: about 30 FPS | [Menu style](../README.md#what-retrorsx-adds) |
+| Ozone menu | RetroArch's modern menu, in Basic Black or one of its colour themes; Cross confirms as on the PS3 | RPCS3 (picture); PS3 on 18 December: about 30 FPS | [Menu style](#menu-style) |
 | XMB menu | The PS3-style menu, near 60 FPS: **Quick Menu → Menu → xmb** in a game, or **Settings → Drivers → Menu**; it changes at once. The portable package fetches XMB's font and icons from the downloads site the first time | PS3; the switch without a restart: RPCS3 only | [Playing games](playing-games.md) |
 | CRT filter | Scanlines or a CRT mask from the PS3's graphics chip | PS3 (speed), RPCS3 (picture) | [CRT filter](online.md#crt-filter) |
 | Bezels | Console artwork in the black bars, for 15 systems, downloaded on first use | PS3 (NES at full speed), RPCS3 (picture) | [Bezels](online.md#bezels) |
@@ -65,3 +65,29 @@ All of these need the PS3 connected to the internet.
   [CRT filter](online.md#crt-filter) is RetroRSX's own replacement.
 - **Cores too slow for a PS3**: see [not included](cores.md#not-included).
 - **HEN** is untested.
+
+## Menu style
+
+To switch between Ozone and XMB while playing, open **Quick Menu → Menu** and select
+`xmb` or `ozone`. The game stays open. You can also use **Settings → Drivers → Menu**.
+
+To change Ozone’s default Basic Black theme, open
+**Settings → User Interface → Appearance → Color Theme**.
+
+## Screenshots
+
+![A system's game list with box art and a title screen](screenshots/library-box-art.png)
+
+![The same picture with the CRT filter off, with scanlines and with the CRT mask](screenshots/crt-filter.png)
+
+*CRT filter off, scanlines and CRT mask. Captured in RPCS3 at 720p.*
+
+![Spacegulls framed by NES artwork, drawn with the CRT filter](screenshots/bezel-nes-crt.png)
+
+*A bezel and the CRT filter around an NES game. Captured in RPCS3 at 720p.*
+
+| Mr.Boom | NES · Spacegulls, CRT filter | PlayStation · 240p Test Suite | Quake II demo |
+| --- | --- | --- | --- |
+| ![Mr.Boom player selection](screenshots/mrboom.png) | ![Spacegulls on the NES core with the CRT filter](screenshots/nes-fceumm-crt.png) | ![PlayStation test patterns](screenshots/psx-pcsx.png) | ![Quake II demo on PS3](screenshots/quake2-vitaquake2.png) |
+
+*Captured on a PS3 with Cobra CFW.*

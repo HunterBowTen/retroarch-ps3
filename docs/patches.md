@@ -1,5 +1,9 @@
 # Patches and upstream work
 
+RetroRSX 0.1.0 is based on RetroArch commit
+[`677d663`](https://github.com/libretro/RetroArch/commit/677d663b1c7cf982018f75ad91edba1102614a90)
+from 16 December 2026.
+
 We plan to submit reusable fixes upstream. Once a pinned revision includes
 a fix, drop the corresponding patch and rerun its hardware test. Package
 defaults can stay local.

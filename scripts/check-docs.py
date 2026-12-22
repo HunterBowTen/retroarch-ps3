@@ -75,9 +75,9 @@ def check_tables():
     check(not any(measured.values()), f"Unmatched measurements: {+measured}")
     check(results == {("Content", "Near target"): 27, ("Content", "Below target"): 1,
                       ("Startup", "Near target"): 6, ("Missing files", "Unknown"): 1,
-                      ("Untested", "Unknown"): 10}, f"Review README totals: {results}")
+                      ("Untested", "Unknown"): 10}, f"Review core totals: {results}")
     for label in ("27 content tests", "1 slower game", "6 startup screens", "1 stopped", "10 untested"):
-        check("| " + label in README, f"Review README summary: {label}")
+        check("| " + label in CORES, f"Review core summary: {label}")
     check(len(re.findall(r"^\| `", (DOCS / "bios.md").read_text().split(MARK)[-1], re.M)) == 43,
           "Expected 43 BIOS reference rows")
     for kind in ("full", "portable"):
@@ -89,7 +89,7 @@ def check_tables():
           "Compare active matrix with hardware evidence")
     tested = {row[1] for row in inputs}
     check(tested <= candidates, f"Removed matrix cores: {tested - candidates}")
-    print("45 combinations, README totals, package names and active matrix OK")
+    print("45 combinations, core totals, package names and active matrix OK")
     return tested
 
 

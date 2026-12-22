@@ -51,7 +51,7 @@ check [older overrides](updating.md#update-an-existing-installation).
 ## Missing saves
 
 Reopen the same game with the same core, filename and PS3 account. Check
-**Settings → Directory** and compare with the [default paths](../README.md#where-files-live).
+**Settings → Directory** and compare with the [default paths](installing.md#where-everything-ends-up).
 For a state, check the slot and core version. Back up existing files before
 trying to restore anything.
 

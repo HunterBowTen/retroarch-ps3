@@ -7,6 +7,18 @@ shows which game file to open and where to put firmware.
 [Consoles and handhelds](#consoles-and-handhelds) · [Arcade](#arcade) ·
 [Computers](#computers) · [Game engines](#game-engines) · [Excluded systems](#not-included)
 
+## PS3 test results
+
+We ran 34 of the 45 system and core combinations on a PS3 with firmware 4.93 and Cobra 8.5.
+
+| Result | What the test showed |
+| --- | --- |
+| 27 content tests | Games, demos and test programs ran near full speed in short samples. |
+| 1 slower game | Quake II ran at 53–60 FPS, depending on the scene. |
+| 6 startup screens | The computers' own start screens ran near full speed; no game was tried. |
+| 1 stopped for missing files | Cannonball asked for OutRun ROMs. |
+| 10 untested | Waiting for a suitable test game or firmware. |
+
 ## How to read the results
 
 **Coverage** describes what started. **Speed** describes the 10-second frame
