@@ -29,9 +29,9 @@ For the portable package, add the ones you want:
 
 - **From the menu (PS3 online):** **Main Menu → Online Updater → Core Downloader**,
   then pick a core. [Details](online.md#core-downloader).
-- **By hand (no internet):** unpack a `<core>_libretro_psl1ght.zip` from the same
-  release into `/dev_hdd0/game/RRSX00001/USRDIR/`, merging the folders.
-  [Step by step](updating.md#add-a-core-to-portable).
+- **No internet on the PS3:** install the full package. If you
+  [build RetroRSX yourself](building.md), you can also
+  [add single cores by hand](updating.md#add-a-core-to-portable).
 
 A core only works with the RetroRSX version it was built for. Which core plays
 which system, and how fast: [systems and cores](cores.md).

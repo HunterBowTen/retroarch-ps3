@@ -22,14 +22,15 @@ and installs one with a press. It's how the portable package gets its cores
 without a computer. **Update Installed Cores** in the same menu replaces your
 cores with this release's when they differ.
 
-- The list and the cores come from this version's GitHub release
-  (`https://github.com/HunterBowTen/retroarch-ps3/releases/download/v<version>/`):
+- The list and the cores come from this version's folder on the project's downloads site
+  (`https://hunterbowten.github.io/retroarch-ps3/v<version>/`):
   `index-extended` and one `<core>_libretro_psl1ght.SELF.zip` per core.
 - Each core is a whole RetroRSX program, so a core only works with the same
   version of RetroRSX. The downloader only offers cores of your version.
 - The download holds the core only. The free system files some cores use
-  (blueMSX's databases and C-BIOS) are only in the per-core zips:
-  [add them by hand](updating.md#add-a-core-to-portable) for MSX.
+  (blueMSX's databases and C-BIOS) are not in it. For MSX, unpack
+  [blueMSX's full zip](https://hunterbowten.github.io/retroarch-ps3/v0.1.0/bluemsx_libretro_psl1ght.zip)
+  [by hand](updating.md#add-a-core-to-portable), or use the full package.
 - On the first start RetroArch may ask to download "downloadable files (menu assets,
   controller profiles, core info, databases)". RetroRSX ships what it needs:
   choose **Cancel**.
@@ -99,7 +100,7 @@ Images go to `/dev_hdd0/game/RRSX00001/USRDIR/thumbnails/`.
   still find one for most consoles and handhelds: RetroRSX reads short region tags
   (`(NA)` as `(USA)`, `(JP)` as `(Japan)`), `The X` as `X, The`, and otherwise takes the
   same title from another region. For that it fetches a list of the collection's names
-  for each system from the release, the first time it looks for that system's box art.
+  for each system from the downloads site, the first time it looks for that system's box art.
   Translations, hacks and prototypes often have no picture.
 - **Images cost menu speed on a PS3.** If the menu feels slow, turn them off under
   **Settings → User Interface → Appearance**: **Primary Thumbnail** and
@@ -233,7 +234,7 @@ Virtual Boy, Vectrex and Amiga. They're off by default. To turn them on, choose
 switch turns them off.
 
 The bezels are not in the packages: the first time a game starts with Display
-Overlay on, RetroRSX downloads them (3.2 MB, once) from the release, and the bezel
+Overlay on, RetroRSX downloads them (3.2 MB, once) from the downloads site, and the bezel
 appears when they have arrived. **Online Updater → Update Overlays** fetches them
 too, for example to have them before taking the PS3 offline.
 

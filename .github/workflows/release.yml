@@ -2,13 +2,13 @@ name: release
 
 # Releases are made by hand: Actions > release > Run workflow.
 # It builds both packages on GitHub's Linux machines with the pinned toolchain, checks them,
-# and on master makes a DRAFT release v<VERSION> from changelog/<VERSION>.md. Publish the draft
-# after the PS3 test checklist (docs/ps3-test-checklist.md). See docs/releasing.md.
+# and on master PUBLISHES release v<VERSION> with the notes in changelog/<VERSION>.md. To test
+# the packages on a PS3 first, run it with the box unticked. See docs/releasing.md.
 on:
   workflow_dispatch:
     inputs:
-      draft_release:
-        description: Make the draft GitHub release (off = build and check only)
+      publish:
+        description: Publish the release (off = build and check only)
         type: boolean
         default: true
 
@@ -76,9 +76,9 @@ jobs:
           print("shards=" + json.dumps([{"id": i + 1, "systems": g} for i, g in enumerate(groups) if g]))
           EOF
 
-  # The draft is made first, empty: GitHub refuses it (HTTP 403) once a merge has changed
+  # The release is a draft until its files are in. It is made first, empty: GitHub refuses it (HTTP 403) once a merge has changed
   # .github/workflows on master, which can happen while the cores build.
-  # Without a draft the job still runs and does nothing: skipping it would skip the build.
+  # With publishing off the job still runs and does nothing: skipping it would skip the build.
   draft:
     needs: prepare
     runs-on: ubuntu-24.04
@@ -95,7 +95,7 @@ jobs:
           persist-credentials: false
       - name: Empty draft release v${{ env.VERSION }}
         id: create
-        if: inputs.draft_release && github.ref == 'refs/heads/master'
+        if: inputs.publish && github.ref == 'refs/heads/master'
         run: |
           # A failed run leaves its empty draft: replace it. Anything else is kept.
           old="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" \
@@ -106,11 +106,8 @@ jobs:
             echo "::error::A release v$VERSION exists already (maybe a draft): delete it or raise VERSION"
             exit 1
           fi
-          cp "changelog/$VERSION.md" notes.md
-          printf '\n### Checksums and source\n\nSHA-256 checksums are in `SHA256SUMS`. The source of these packages is the tag [v%s](%s/%s/tree/v%s) (GPL-3.0); RetroArch and each core are built from the commits pinned in `versions.env` and `cores.txt`, with the patches in `patches/`.\n' \
-            "$VERSION" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$VERSION" >> notes.md
           id="$(gh api "repos/$GITHUB_REPOSITORY/releases" -f tag_name="v$VERSION" -f target_commitish="$GITHUB_SHA" \
-            -f name="RetroRSX $VERSION" -F body=@notes.md -F draft=true --jq .id)" || {
+            -f name="RetroRSX $VERSION" -F body="@changelog/$VERSION.md" -F draft=true --jq .id)" || {
             echo "::error::Could not make the draft. HTTP 403 means .github/workflows changed on master since this run started: start a new run"
             exit 1
           }
@@ -272,12 +269,11 @@ jobs:
           PATH="$PS3DEV/bin:$PATH" python3 -I scripts/ci/check-packages.py
       - name: Release files
         run: |
+          # The release: the two packages. The rest is for the menu's downloads (job downloads);
+          # MSX's zip is there too, because blueMSX needs system files besides its core.
           mkdir release
-          cp "dist/retrorsx-$VERSION-full.pkg" "dist/retrorsx-$VERSION-portable.pkg" dist/cores/*.zip release/
-          # The Core Downloader's list and cores-only zips (index-extended, *.SELF.zip)
-          cp dist/updater/index-extended dist/updater/*.SELF.zip dist/updater/lang-*.pack dist/updater/names-*.txt dist/updater/xmb-assets.zip dist/updater/bezels.zip release/
-          cp dist/results.tsv "release/retrorsx-$VERSION-cores.tsv"
-          (cd release && sha256sum -- * > SHA256SUMS && cat SHA256SUMS | head -n 3)
+          cp "dist/retrorsx-$VERSION-full.pkg" "dist/retrorsx-$VERSION-portable.pkg" release/
+          cp dist/cores/bluemsx_libretro_psl1ght.zip dist/updater/
           {
             echo "### Packages"
             echo
@@ -289,15 +285,57 @@ jobs:
           path: release/
           retention-days: 14
       - uses: actions/upload-artifact@v6
+        with:
+          name: menu-downloads
+          path: dist/updater/
+          retention-days: 14
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: logs-package
           path: build/logs/
           retention-days: 14
 
-  # Uploads the files into the draft made at the start of the run.
-  release:
+  # Puts the files the menu downloads on GitHub Pages, before the release that needs them.
+  downloads:
     needs: [prepare, draft, package]
+    if: needs.draft.outputs.id != ''
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          name: menu-downloads
+          path: menu-downloads
+      - run: scripts/ci/downloads-site.sh menu-downloads site
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - uses: actions/deploy-pages@v5
+        id: deploy
+      - name: Check the site serves this build
+        run: |
+          . ./versions.env
+          for i in $(seq 30); do
+            curl -fsSL "$DOWNLOADS_SITE/v$VERSION/files.txt?run=$GITHUB_RUN_ID-$i" -o live.txt &&
+              cmp -s live.txt "site/v$VERSION/files.txt" && exit 0
+            sleep 10
+          done
+          echo "::error::$DOWNLOADS_SITE/v$VERSION/ does not serve this build's files"
+          exit 1
+
+  # Uploads the files into the draft made at the start of the run, then publishes it.
+  release:
+    needs: [prepare, draft, downloads]
     if: needs.draft.outputs.id != ''
     runs-on: ubuntu-24.04
     permissions:
@@ -310,7 +348,20 @@ jobs:
         with:
           name: retrorsx-${{ env.VERSION }}
           path: release
-      - name: Upload to the draft release v${{ env.VERSION }}
+      - name: Upload the files of v${{ env.VERSION }}
+        run: gh release upload "v$VERSION" release/* --repo "$GITHUB_REPOSITORY" --clobber
+      - name: Publish v${{ env.VERSION }}
+        env:
+          RELEASE: repos/${{ github.repository }}/releases/${{ needs.draft.outputs.id }}
         run: |
-          gh release upload "v$VERSION" release/* --repo "$GITHUB_REPOSITORY" --clobber
-          echo "### Draft release v$VERSION is ready: check it on a PS3, then publish it under Releases" >> "$GITHUB_STEP_SUMMARY"
+          want="$(find release -type f | wc -l)"
+          have="$(gh api --paginate "$RELEASE/assets?per_page=100" --jq '.[] | select(.state == "uploaded") | .name' | wc -l)"
+          if [ "$have" -ne "$want" ]; then
+            echo "::error::Not published: $have of $want files are in the draft. Re-run the failed job"
+            exit 1
+          fi
+          url="$(gh api -X PATCH "$RELEASE" -F draft=false -f make_latest=true --jq .html_url)" || {
+            echo "::error::The draft v$VERSION is complete, but GitHub refused to publish it: publish it by hand under Releases"
+            exit 1
+          }
+          echo "### Published: [RetroRSX $VERSION]($url)" >> "$GITHUB_STEP_SUMMARY"

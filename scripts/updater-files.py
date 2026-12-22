@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes the files RetroArch's Core Downloader reads from a release.
+"""Writes the files RetroArch's Core Downloader reads from the downloads site.
 
     scripts/updater-files.py CORES_DIR DEST CORE...
 

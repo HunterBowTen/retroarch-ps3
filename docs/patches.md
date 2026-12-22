@@ -22,7 +22,7 @@ defaults can stay local.
 | [0012](../patches/retroarch/0012-ps3-online-updater.patch) | Online Updater and Core Downloader, from this release | Local default |
 | [0013](../patches/retroarch/0013-ps3-seed-system-playlists.patch) | Seed a system playlist for each `ROMS` folder that holds something; remove seeded lists still empty whose folder is empty | Shipped behavior |
 | [0014](../patches/retroarch/0014-ps3-thumbnails-and-extras-defaults.patch) | Thumbnails downloaded on demand, title screens, save state screenshots, core names in lists | Local default |
-| [0015](../patches/retroarch/0015-ps3-thumbnails-from-github.patch) | Download thumbnails from the libretro-thumbnails repositories, matching a game's name against the repository's names (`names-<system>.txt` from the release, which `scripts/thumbnail-names.py` writes): short region tags, `The X`, then the same title in another region | Local workaround |
+| [0015](../patches/retroarch/0015-ps3-thumbnails-from-github.patch) | Download thumbnails from the libretro-thumbnails repositories, matching a game's name against the repository's names (`names-<system>.txt` from the downloads site, which `scripts/thumbnail-names.py` writes): short region tags, `The X`, then the same title in another region | Local workaround |
 | [0016](../patches/retroarch/0016-rsx-crt-filter.patch) | RSX driver: CRT Filter setting (Off, Scanlines, CRT) with built-in fragment programs | Upstream candidate |
 | [0017](../patches/retroarch/0017-psl1ght-netplay-tcp-nodelay.patch) | Netplay sockets get `TCP_NODELAY` on PSL1GHT | Upstream candidate |
 | [0018](../patches/retroarch/0018-psl1ght-toc-room.patch) | Compiles `sinc_resampler.c` outside griffin, so its `fast-math` pragma no longer turns `-fmerge-constants` back on for all of RetroArch; links with `--no-toc-sort`. With build.sh's `-fno-data-sections -fno-merge-constants`, griffin.o uses about a quarter of the 64 KiB TOC instead of 96% ([details](internal/toc-limit.md)) | Upstream candidate |
@@ -32,9 +32,9 @@ defaults can stay local.
 | [0022](../patches/retroarch/0022-rsx-read-viewport-screenshots.patch) | RSX driver: `read_viewport`, so screenshots show the whole screen, the menu and the CRT filter included (with **GPU Screenshot** on) | Upstream candidate |
 | [0023](../patches/retroarch/0023-ps3-picture-and-menu-defaults.patch) | Games in the core's own aspect ratio instead of 16:9; no Images tab; Import Content in the Main Menu | Local default |
 | [0024](../patches/retroarch/0024-ps3-bios-downloader.patch) | Core System Files Downloader lists the BIOS files of `bios-sources.txt` that `system/` lacks and fetches them from the RetroBIOS repository ([how](bios.md#download-missing-files-from-the-menu)); `scripts/bios-sources.py` writes the list | Local only |
-| [0025](../patches/retroarch/0025-ps3-language-packs.patch) | Menu languages as downloadable packs: only English is compiled in, and **Settings → User Interface → Language** fetches `lang-<number>.pack` from the release ([how](online.md#menu-language)); `scripts/lang-packs.py` builds the packs | Local only |
-| [0026](../patches/retroarch/0026-ps3-xmb-assets-download.patch) | The XMB menu's font and menu icons are a download: XMB fetches `xmb-assets.zip` from the release when it starts without its font (the PS3 build has no **Update Assets**); `scripts/xmb-assets.py split` cuts them out of the portable package | Local only |
-| [0027](../patches/retroarch/0027-ps3-bezels-download.patch) | The bezels are a download: a game with Display Overlay on whose bezel is missing fetches `bezels.zip` from the release and loads the bezel when it arrives, and **Online Updater → Update Overlays** fetches the same zip; the packages keep only each core's setting that names its bezel | Local only |
+| [0025](../patches/retroarch/0025-ps3-language-packs.patch) | Menu languages as downloadable packs: only English is compiled in, and **Settings → User Interface → Language** fetches `lang-<number>.pack` from the downloads site ([how](online.md#menu-language)); `scripts/lang-packs.py` builds the packs | Local only |
+| [0026](../patches/retroarch/0026-ps3-xmb-assets-download.patch) | The XMB menu's font and menu icons are a download: XMB fetches `xmb-assets.zip` from the downloads site when it starts without its font (the PS3 build has no **Update Assets**); `scripts/xmb-assets.py split` cuts them out of the portable package | Local only |
+| [0027](../patches/retroarch/0027-ps3-bezels-download.patch) | The bezels are a download: a game with Display Overlay on whose bezel is missing fetches `bezels.zip` from the downloads site and loads the bezel when it arrives, and **Online Updater → Update Overlays** fetches the same zip; the packages keep only each core's setting that names its bezel | Local only |
 | [0028](../patches/retroarch/0028-rsx-clip-menu-at-screen-edges.patch) | RSX driver: menu elements past the screen's edge are clipped instead of mirrored back onto it (Ozone's sidebar tabs reappeared over the system list), and the menu's scissor counts from the top (entries scrolled up showed in the header) | Upstream candidate |
 | [0029](../patches/retroarch/0029-rsx-keep-menu-clipping-around-text.patch) | RSX driver: drawing text no longer leaves the scissor on the game's viewport: the menu flickered after leaving a 4:3 game, and text ignored Ozone's clipping | Upstream candidate |
 | [0030](../patches/retroarch/0030-ps3-ntfs-exfat-usb-drives.patch) | NTFS and exFAT USB drives, read-only, as `/ntfs0a:/` and `/exfat0:/`: mounted at start, before each core runs, and when the drive list opens, through RetroRSX's [`src/usb-drives`](../src/usb-drives/) library (libntfs_ext and FatFs); the ROMS system lists look there too | Local only |
@@ -56,9 +56,10 @@ defaults can stay local.
   40 bytes instead of 860. Random numbers come from the lv2 kernel
   (`sysGetRandomNumber`) instead of the clock.
 - **Online Updater (0012):** `HAVE_ONLINE_UPDATER` and `HAVE_UPDATE_CORES`. The core
-  list URL is this version's GitHub release, passed by `scripts/build.sh` from
-  `versions.env` (`RELEASE_DOWNLOADS`, `VERSION`). GitHub renames assets whose names
-  start with a dot, so the list is `index-extended`, not `.index-extended`.
+  list URL is this version's folder on the downloads site, passed by `scripts/build.sh`
+  from `versions.env` (`DOWNLOADS_SITE`, `VERSION`). RetroArch saves that URL with the
+  settings, so after an update a saved one is replaced with the new version's. The list
+  is `index-extended`, not `.index-extended`.
 - **Playlists (0013):** `USRDIR/defaults/playlists` (from `scripts/playlists.py`) are
   copied to the user's playlists for each system whose `ROMS` folder on
   `/dev_usb000`–`007`, an NTFS or exFAT drive (patch 0030) or `/dev_hdd0` holds a file

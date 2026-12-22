@@ -25,7 +25,7 @@ To set one up, see [configure the main features](configuring.md).
 | Feature | What you get | Checked on | More |
 | --- | --- | --- | --- |
 | Ozone menu | RetroArch's modern menu, in Basic Black or one of its colour themes; Cross confirms as on the PS3 | RPCS3 (picture); PS3 on 18 December: about 30 FPS | [Menu style](../README.md#what-retrorsx-adds) |
-| XMB menu | The PS3-style menu, near 60 FPS: **Quick Menu → Menu → xmb** in a game, or **Settings → Drivers → Menu**; it changes at once. The portable package fetches XMB's font and icons from the release the first time | PS3; the switch without a restart: RPCS3 only | [Playing games](playing-games.md) |
+| XMB menu | The PS3-style menu, near 60 FPS: **Quick Menu → Menu → xmb** in a game, or **Settings → Drivers → Menu**; it changes at once. The portable package fetches XMB's font and icons from the downloads site the first time | PS3; the switch without a restart: RPCS3 only | [Playing games](playing-games.md) |
 | CRT filter | Scanlines or a CRT mask from the PS3's graphics chip | PS3 (speed), RPCS3 (picture) | [CRT filter](online.md#crt-filter) |
 | Bezels | Console artwork in the black bars, for 15 systems, downloaded on first use | PS3 (NES at full speed), RPCS3 (picture) | [Bezels](online.md#bezels) |
 | Menu languages | 36 languages, downloaded on first use | PS3 (Ukrainian) | [Menu language](online.md#menu-language) |

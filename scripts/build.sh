@@ -12,7 +12,7 @@ dist/cores/. --all builds every system but smoke-test.
 
 --portable also packs a PKG with no cores: RetroArch on its own, which starts
 in the menu; cores are added later from the per-core zips, or from the menu
-(Online Updater > Core Downloader) out of the release's dist/updater files.
+(Online Updater > Core Downloader) out of the dist/updater files.
 
 A system's cores are tried in order of preference: the first core that builds
 becomes its default, the next one its alternate. A core that fails is logged
@@ -389,9 +389,8 @@ RA_FEATURES="$RA_FEATURES -DHAVE_LANGEXTRA -DHAVE_RUNAHEAD -DHAVE_CLOUDSYNC"
 RA_FEATURES="$RA_FEATURES -DHAVE_AUDIOMIXER -DHAVE_RVORBIS -DHAVE_RWAV"
 # Only English is in the binary; the other languages are packs a user downloads (patch 0025).
 RA_FEATURES="$RA_FEATURES -DPS3_LANG_PACKS"
-# The Core Downloader's list: this version's release (patch 0012). GitHub renames an
-# asset whose name starts with a dot, so the list is "index-extended", not ".index-extended".
-UPDATER_URL="$RELEASE_DOWNLOADS/v$VERSION/"
+# The Core Downloader's list: this version's folder on the downloads site (patch 0012).
+UPDATER_URL="$DOWNLOADS_SITE/v$VERSION/"
 UPDATER_INDEX=index-extended
 RA_IDENTITY="$NAME $TITLE_ID $CONTENT_ID $USER_DIR $RA_FEATURES $UPDATER_URL $UPDATER_INDEX"
 RA_CFLAGS="-DEMULATOR_CONTENT_DIR=\\\"$TITLE_ID\\\" -DPS3_USER_DIR_NAME=\\\"$USER_DIR\\\" $RA_FEATURES"

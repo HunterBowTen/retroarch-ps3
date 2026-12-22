@@ -117,7 +117,7 @@ build leaves them alone. Existing PKGs with the same name get replaced.
 | `build/logs/` | Fetch, compile, link, and packaging logs |
 | `dist/` | Generated PKG files |
 | `dist/cores/` | Individual core ZIP files |
-| `dist/updater/` | The Core Downloader's files for the release: `index-extended` and one `<core>_libretro_psl1ght.SELF.zip` per core (written by `scripts/updater-files.py` with full) |
+| `dist/updater/` | The Core Downloader's files, which the release workflow puts on the downloads site: `index-extended` and one `<core>_libretro_psl1ght.SELF.zip` per core (written by `scripts/updater-files.py` with full) |
 | `dist/results.tsv` | Each core’s build result and selected role for the latest build with systems |
 
 Sources and objects are reused while their pinned inputs, patches, build identity,

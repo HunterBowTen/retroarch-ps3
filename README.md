@@ -24,9 +24,6 @@ of 16 December 2026, with our [PS3 patches](docs/patches.md) on top.
 It installs beside the official RetroArch under its own title ID (`RRSX00001`), with separate cores,
 settings and saves. The package includes a game, Mr.Boom, so you can play before you copy anything.
 
-> **0.1.0 is not published yet.** Until it is, the download links don't work:
-> [build the packages](docs/building.md) instead.
-
 ## What RetroRSX adds
 
 **Speed**
