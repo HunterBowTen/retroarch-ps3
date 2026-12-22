@@ -30,7 +30,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
       - name: Docs
@@ -48,7 +48,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
       - name: Disk tools
@@ -66,7 +66,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
       - name: Host tools
@@ -78,7 +78,7 @@ jobs:
         run: |
           key="$(grep -E '^(PS3TOOLCHAIN|PSL1GHT)' versions.env | cat - scripts/ci/setup-toolchain.sh | sha256sum | cut -c1-16)"
           echo "toolchain=ps3toolchain-linux-x64-$key" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
+      - uses: actions/cache@v5
         id: toolchain
         with:
           path: ${{ env.TOOLCHAIN_DIR }}
@@ -86,7 +86,7 @@ jobs:
       - name: Install the toolchain and PSL1GHT
         if: steps.toolchain.outputs.cache-hit != 'true'
         run: scripts/ci/setup-toolchain.sh "$TOOLCHAIN_DIR"
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@v5
         with:
           path: ${{ env.CCACHE_DIR }}
           key: ccache-ci-${{ github.run_id }}
@@ -95,12 +95,12 @@ jobs:
         run: ccache -z && scripts/build.sh && ccache -s
       - name: Game list tests
         run: scripts/playlists-test.sh
-      - uses: actions/cache/save@v4
+      - uses: actions/cache/save@v5
         if: always() && github.ref == 'refs/heads/master'
         with:
           path: ${{ env.CCACHE_DIR }}
           key: ccache-ci-${{ github.run_id }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: failure()
         with:
           name: build-logs

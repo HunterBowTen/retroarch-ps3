@@ -54,7 +54,20 @@ divided by how much faster RPCS3 ran two cores already measured on the console:
 - **Try again only with** a PowerPC recompiler for the ARM9 and ARM7, and probably 3D on the
   SPUs or RSX.
 
-Its row stays active in `cores.txt`; the build fails and leaves it out of the package.
+Its row in `cores.txt` is commented out since 22 December 2026 (below).
+
+## Never compiled: marked `#nobuild` (22 December 2026)
+
+These rows were tried first in every build, failed, and the build went on to the next core.
+Nothing shipped depended on them; they only cost time and put errors in the log.
+
+| Core | System | Why it fails | What ships instead |
+| --- | --- | --- | --- |
+| Stella (`stella`, pin 39a6ac6) | Atari 2600 | Uses `std::mutex`, which the toolchain's C++ library lacks (built without threads), and `std::lround` | Stella 2014, near full speed on a PS3 |
+| MAME 2010 (`mame2010`, pin 16a9093) | Arcade | `path_default_slash` isn't declared for this platform in `retromain.c`; nothing after that was looked at | MAME 2003-Plus |
+| DeSmuME 2015 (`desmume2015`, pin 422b688) | Nintendo DS | `wifi.cpp` needs `arpa/inet.h`; too slow even when ported (above) | Nothing |
+
+To try one again, delete its marker in `cores.txt`.
 
 ## Rescued by tuning
 
