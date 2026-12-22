@@ -1,0 +1,26 @@
+Subject: PS3: leave the game lists to the menu, not the launcher
+
+Upstream: RetroRSX only (follows 0013 and 0030)
+
+The launcher (salamander) also ran the start-up of the system lists
+(0013), but it is built without the NTFS and exFAT library (0030). On a
+first start with games in both /dev_hdd0/ROMS and an NTFS drive, it made
+the lists for /dev_hdd0 before the menu mounted the drive, and the menu
+never replaces a list that exists: the drive's games stayed out of them.
+Only the menu and the cores make the lists now, after the drives are
+mounted, so a USB drive comes before /dev_hdd0 as intended.
+
+--- a/frontend/drivers/platform_ps3.c
++++ b/frontend/drivers/platform_ps3.c
+@@ -378,7 +378,11 @@
+    if (!ps3_user_data_migrate(g_defaults.dirs[DEFAULT_DIR_PORT]))
+       return false;
+    ps3_user_defaults_seed(g_defaults.dirs[DEFAULT_DIR_PORT]);
++#ifndef IS_SALAMANDER
++   /* Not in the launcher: it cannot see NTFS and exFAT drives, and would
++    * point the lists at /dev_hdd0/ROMS before the menu mounts them */
+    ps3_user_playlists_seed(g_defaults.dirs[DEFAULT_DIR_PORT]);
++#endif
+    return true;
+ }
+ 

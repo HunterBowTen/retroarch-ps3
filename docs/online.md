@@ -29,7 +29,7 @@ cores with this release's when they differ.
   version of RetroRSX. The downloader only offers cores of your version.
 - The download holds the core only. The free system files some cores use
   (blueMSX's databases and C-BIOS) are not in it. For MSX, unpack
-  [blueMSX's full zip](https://hunterbowten.github.io/retroarch-ps3/v0.1.0/bluemsx_libretro_psl1ght.zip)
+  [blueMSX's full zip](https://hunterbowten.github.io/retroarch-ps3/v0.1.83/bluemsx_libretro_psl1ght.zip)
   [by hand](updating.md#add-a-core-to-portable), or use the full package.
 - On the first start RetroArch may ask to download "downloadable files (menu assets,
   controller profiles, core info, databases)". RetroRSX ships what it needs:
@@ -44,7 +44,8 @@ RetroRSX ships an empty list (playlist) for each system in the
 `ROMS/<folder>` on a USB drive (`/dev_usb000` to `/dev_usb007`, or an
 [NTFS or exFAT drive](usb-drives.md#ntfs-and-exfat-drives)) or `/dev_hdd0/ROMS`
 with something in it, it adds that system's list to the menu, with the system's icon.
-Empty folders get no list, so the menu shows only systems you have games for. To fill a list:
+Empty folders get no list, so the menu shows only systems you have games for. Each list
+covers one folder: if several drives have the system, a USB drive comes before `/dev_hdd0`. To fill a list:
 
 1. Go to **Settings → Playlists → Manage Playlists**.
 2. Choose **Refresh All Playlists**, or one system and then **Refresh Playlist**.

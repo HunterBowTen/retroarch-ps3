@@ -1,6 +1,6 @@
 # Patches and upstream work
 
-RetroRSX 0.1.0 is based on RetroArch commit
+RetroRSX 0.1.83 is based on RetroArch commit
 [`677d663`](https://github.com/libretro/RetroArch/commit/677d663b1c7cf982018f75ad91edba1102614a90)
 from 16 December 2026.
 
@@ -49,6 +49,8 @@ defaults can stay local.
 | [0035](../patches/retroarch/0035-cheevos-big-endian-word-ram.patch) | RetroAchievements read Mega Drive, Sega CD and 32X RAM in the byte order the achievements are written for; on the PS3 the two bytes of each word were the other way round | Upstream candidate |
 | [0036](../patches/retroarch/0036-ps3-systems-by-popularity.patch) | The menu lists systems by popularity, PlayStation first, instead of by a manufacturer name it doesn't show ([order](online.md#order-of-the-systems)); other playlists follow in alphabetical order | Local default |
 | [0037](../patches/retroarch/0037-ps3-switch-menus-from-the-quick-menu.patch) | **Quick Menu → Menu** switches between Ozone and XMB, and a change takes effect at once, with the game kept open. RGUI is left out of the build: the RSX driver shows a black screen instead of it (seen in RPCS3) | Local only |
+| [0038](../patches/retroarch/0038-ps3-keep-settings-changed-in-a-game.patch) | Settings changed during a game (menu, CRT filter, bezels and the rest) stay after it closes. RetroArch does not save its settings while a core has its own (0008), so they went back | Not sent yet |
+| [0039](../patches/retroarch/0039-ps3-launcher-leaves-game-lists-to-the-menu.patch) | The launcher no longer makes the system lists: it cannot see NTFS and exFAT drives, so it pointed them at `/dev_hdd0/ROMS` first | Local only |
 
 ### Network and extras (18 December 2026)
 

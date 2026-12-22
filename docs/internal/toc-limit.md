@@ -332,7 +332,7 @@ grew 92 KB (1.1%). None of this has run on hardware.
 ## Evidence
 
 Scratch files (not kept in the repository) are in
-`/private/tmp/claude-501/s/120173834849/scratchpad/toc-lab/`: `v.sh` (compiles a griffin
+a scratch folder that is gone now: `v.sh` (compiles a griffin
 variant and prints its TOC), `an.py` (classifies TOC entries and attributes them to source
 files), `groups.py` (replays the linker's grouping on a map), `opdtoc.py` (lists the `r2`
 values in an ELF's `.opd`), the objects in `out/`, the link logs, and the maps.

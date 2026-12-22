@@ -25,7 +25,7 @@ def check(condition, message):
 
 def app_ver(version):
     major, minor, patch = (int(x) for x in version.split("."))
-    return f"{major:02d}.{minor}{patch}"
+    return f"{major}{minor}.{patch:02d}"
 
 
 def sfo(path):

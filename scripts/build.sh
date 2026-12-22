@@ -400,11 +400,11 @@ BIOS_URL=https://raw.githubusercontent.com/Abdess/retrobios/main
 RA_IDENTITY="$RA_IDENTITY $BIOS_URL"
 RA_CFLAGS="$RA_CFLAGS -DPS3_BIOS_URL=\\\"$BIOS_URL\\\""
 RA_IDS=("APPID=$TITLE_ID" "CONTENTID=$CONTENT_ID" "TITLE=$NAME")
-# PARAM.SFO's APP_VER (XX.YY) from VERSION: 0.1.0 is 00.10, 1.2.3 is 01.23.
+# PARAM.SFO's APP_VER (XX.YY) from VERSION: MAJOR and MINOR, then PATCH: 0.1.83 is 01.83, 1.2.3 is 12.03.
 IFS=. read -r v_major v_minor v_patch v_rest <<< "$VERSION"
 case "$v_major $v_minor $v_patch ${v_rest:-}" in
-  [0-9]*" "[0-9]" "[0-9]" ") APP_VER="$(printf '%02d.%d%d' "$((10#$v_major))" "$v_minor" "$v_patch")" ;;
-  *) die "VERSION must be MAJOR.MINOR.PATCH with MINOR and PATCH below 10, not $VERSION" ;;
+  [0-9]" "[0-9]" "[0-9]" " | [0-9]" "[0-9]" "[1-9][0-9]" ") APP_VER="$(printf '%d%d.%02d' "$v_major" "$v_minor" "$v_patch")" ;;
+  *) die "VERSION must be MAJOR.MINOR.PATCH with MAJOR and MINOR below 10 and PATCH below 100, not $VERSION" ;;
 esac
 PKG_BASE="$DIST/$(printf '%s' "$NAME" | tr '[:upper:]' '[:lower:]')-$VERSION"
 
