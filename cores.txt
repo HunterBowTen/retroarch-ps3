@@ -16,6 +16,8 @@
 # Set aside on 2026-12-17, marked #aside below: 18 rarely used systems and 5 alternates that
 # duplicate a good default (with the next candidates behind them, PicoDrive for Master System
 # and MAME 2000). To add one back, delete its #aside marker; see docs/internal/removed-cores.md.
+# Marked #nobuild below: desmume2015, stella and mame2010 fail to compile for the PS3, so trying
+# them only cost time and put errors in every build's log. The reasons are in the same file.
 nes            1  nestopia             https://github.com/libretro/nestopia.git                    master     d071ee07c39b5501bb7de5122beae05e11649fc6  Makefile           libretro             -
 nes            2  fceumm               https://github.com/libretro/libretro-fceumm.git             master     fb919fb6fa881aaa6279b765d480220579e5c606  Makefile.libretro  .                    -
 nes            3  quicknes             https://github.com/libretro/QuickNES_Core.git               master     26bb785c9deddb66a17717b21bb4e328f03ade32  Makefile           .                    -
@@ -32,7 +34,7 @@ gba            3  vba_next             https://github.com/libretro/vba-next.git 
 virtualboy     1  mednafen_vb          https://github.com/libretro/beetle-vb-libretro.git          master     3d8052cfee21bf3987545edc684c37f150155d4f  Makefile           .                    -
 #aside pokemini       1  pokemini             https://github.com/libretro/PokeMini.git                    master     132111b76343559860532a1ccc094f93f1ed5650  Makefile           .                    -
 #aside gameandwatch   1  gw                   https://github.com/libretro/gw-libretro.git                 master     864cffd1a73acfecc79c9e9daec9f45d71b44efd  Makefile           .                    -
-nds            1  desmume2015          https://github.com/libretro/desmume2015.git                 master     422b688009ccb9f2917c086a8fe79c8cecb030ae  Makefile.libretro  desmume              -
+#nobuild nds            1  desmume2015          https://github.com/libretro/desmume2015.git                 master     422b688009ccb9f2917c086a8fe79c8cecb030ae  Makefile.libretro  desmume              -
 megadrive      1  genesis_plus_gx      https://github.com/libretro/Genesis-Plus-GX.git             master     51348f65738b0c75f4b8b4488fbc67645e3769af  Makefile.libretro  .                    -
 megadrive      2  picodrive            https://github.com/libretro/picodrive.git                   master     1890c2932234c9d30f4cd3851d02228baae8f09e  Makefile.libretro  .                    -
 mastersystem   1  genesis_plus_gx      https://github.com/libretro/Genesis-Plus-GX.git             master     51348f65738b0c75f4b8b4488fbc67645e3769af  Makefile.libretro  .                    -
@@ -53,7 +55,7 @@ supergrafx     1  mednafen_supergrafx  https://github.com/libretro/beetle-superg
 #aside pc88           1  quasi88              https://github.com/libretro/quasi88-libretro.git            master     f1a4c794db12206c8b399e95b3a4285ca3a05443  Makefile           .                    -
 #aside pc98           1  np2kai               https://github.com/libretro/NP2kai.git                      master     1ea561cd7fd62b33f4e7b3f1c2e30fc3e6089f28  Makefile.libretro  sdl                  -
 #aside pc98           2  nekop2               https://github.com/libretro/libretro-meowPC98.git           master     5fdbb2187f6b14ca7bf668dd52b36c820b989995  Makefile.libretro  libretro             -
-atari2600      1  stella               https://github.com/stella-emu/stella.git                    master     39a6ac64f67d49f86d4efd8aca8be60ca62f3d5f  Makefile           src/os/libretro      -
+#nobuild atari2600      1  stella               https://github.com/stella-emu/stella.git                    master     39a6ac64f67d49f86d4efd8aca8be60ca62f3d5f  Makefile           src/os/libretro      -
 atari2600      2  stella2014           https://github.com/libretro/stella2014-libretro.git         master     7d1361e407e63f29e52892655069e5fb4096e691  Makefile           .                    -
 atari8bit      1  atari800             https://github.com/libretro/libretro-atari800.git           master     05debffb99f6c6dd51ba5206c08614bcda280762  Makefile           .                    -
 atari7800      1  prosystem            https://github.com/libretro/prosystem-libretro.git          master     8a88014287c7a01cd568067e5a557d0a2b2a051f  Makefile           .                    -
@@ -64,7 +66,7 @@ lynx           1  handy                https://github.com/libretro/libretro-hand
 # atarist        1  hatari               https://github.com/libretro/hatari.git                      main       97182f74909036b99ac898f9fc6b6f420a6a7941  Makefile.libretro  .                                 -
 # arcade-fbneo   1  fbneo                https://github.com/libretro/FBNeo.git                       master     4985829256c84f298c481139585bbe1800470990  Makefile           src/burner/libretro  -
 arcade-fbneo   1  fbalpha2012          https://github.com/libretro/fbalpha2012.git                 master     0ce31536bef3162fe7e69ff5f555334ec4913cef  makefile.libretro  svn-current/trunk    -
-arcade-mame    1  mame2010             https://github.com/libretro/mame2010-libretro.git           master     16a9093cf0fded4895c035e7fb01e88f38eaf08d  Makefile           .                    VRENDER=soft PTR64=0
+#nobuild arcade-mame    1  mame2010             https://github.com/libretro/mame2010-libretro.git           master     16a9093cf0fded4895c035e7fb01e88f38eaf08d  Makefile           .                    VRENDER=soft PTR64=0
 arcade-mame    2  mame2003_plus        https://github.com/libretro/mame2003-plus-libretro.git      master     a2552c12945dcf45c6a85c0f322441bd3d895df3  Makefile           .                    -
 #aside arcade-mame    3  mame2003             https://github.com/libretro/mame2003-libretro.git           master     6db8b53904ec210b09f998b9e2299d650c6d7614  Makefile           .                    -
 #aside arcade-mame    4  mame2000             https://github.com/libretro/mame2000-libretro.git           master     181b42e5da0d2f0c7a2e59244f23633ed594de2e  Makefile           .                    -
