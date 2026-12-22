@@ -47,8 +47,10 @@ settings and saves. The package includes a game, Mr.Boom, so you can play before
 
 **Your games**
 
-- **A library, not a file browser.** Put games in `ROMS/<system>/` on a USB drive (FAT32, or
-  [NTFS and exFAT](docs/usb-drives.md#ntfs-and-exfat-drives), read-only) and each system appears
+- **NTFS and exFAT USB drives, not only FAT32.** Play straight from the drive you use with your PC,
+  with files over 4 GB. RetroRSX only reads these drives and never writes to them. NTFS is tested on a PS3;
+  exFAT only on disk images so far. [How it works](docs/usb-drives.md#ntfs-and-exfat-drives).
+- **A library, not a file browser.** Put games in `ROMS/<system>/` on a USB drive and each system appears
   in the menu, with box art and title screens downloaded as you browse.
 - **Resume where you left off.** 18 console and handheld cores save when you close a game and load when
   you start it again.

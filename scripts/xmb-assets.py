@@ -73,8 +73,9 @@ def copy_icons(icons, out):
     kept = 0
     for icon in sorted(icons.glob("*.png")):
         name = icon.stem.removesuffix("-content")
-        # System icons are named "Maker - System"; everything else is the menu's own.
-        if " - " not in name or name in databases:
+        # System icons are named "Maker - System"; everything else is the menu's own, and so is
+        # the gamepad of Settings > Input and Controls.
+        if " - " not in name or name in databases or name == "Libretro - Pad":
             shutil.copy2(icon, out / icon.name)
             kept += 1
     return kept

@@ -1,0 +1,32 @@
+Subject: Menu: finish loading long playlists opened from a tab
+
+Upstream: not sent yet
+
+A playlist of more than 1024 games shows its first 512 at once and builds
+the rest over the next frames, as long as its page is still open. A page
+opened from a system's tab (XMB) or the sidebar (Ozone) has no path: it is
+NULL in the menu's stack and "" in the copy the check compares it with, so
+the rest was dropped at once and the list ended in "Loading" for good. The
+same list opened through Main Menu > Playlists was complete.
+
+--- a/menu/menu_displaylist.c
++++ b/menu/menu_displaylist.c
+@@ -5190,9 +5190,15 @@
+    struct menu_state *menu_st = menu_state_get_ptr();
+    const file_list_t *stack   = menu_st->entries.list
+       ? MENU_LIST_GET(menu_st->entries.list, 0) : NULL;
+-   if (!(   stack && stack->size && stack->size == rows->depth
+-         && string_is_equal(stack->list[stack->size - 1].path, rows->stack_path)
+-         && string_is_equal(stack->list[stack->size - 1].label, rows->stack_label)))
++   const char *path;
++   const char *label;
++   if (!stack || !stack->size || stack->size != rows->depth)
++      return false;
++   /* A tab's entry has no path: NULL there, "" in the copy */
++   path  = stack->list[stack->size - 1].path;
++   label = stack->list[stack->size - 1].label;
++   if (     strcmp(path  ? path  : "", rows->stack_path)
++         || strcmp(label ? label : "", rows->stack_label))
+       return false;
+ #ifdef HAVE_LIBRETRODB
+    if (rows->kind == MENU_STAGED_ROWS_DATABASE)

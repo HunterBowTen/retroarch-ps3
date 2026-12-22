@@ -40,6 +40,8 @@ defaults can stay local.
 | [0030](../patches/retroarch/0030-ps3-ntfs-exfat-usb-drives.patch) | NTFS and exFAT USB drives, read-only, as `/ntfs0a:/` and `/exfat0:/`: mounted at start, before each core runs, and when the drive list opens, through RetroRSX's [`src/usb-drives`](../src/usb-drives/) library (libntfs_ext and FatFs); the ROMS system lists look there too | Local only |
 | [0031](../patches/retroarch/0031-rsx-font-vertex-fence-label.patch) | RSX driver: the font vertex pages fence on a label of their own (197); they shared 198 with the frame textures, so after a game text vertices could be rewritten while the RSX still drew them, the likely cause of flickering menu text on real hardware | Local only |
 | [0032](../patches/retroarch/0032-ps3-lists-follow-a-moved-drive.patch) | Game lists, history and favorites follow a drive whose path changed (another USB port, or FAT32 reformatted to NTFS or exFAT): at start, a list whose drive is gone is pointed at the drive that holds its games | Local only |
+| [0033](../patches/retroarch/0033-menu-finish-long-playlists-from-a-tab.patch) | Playlists of more than 1024 games load completely when opened from a system's tab or the sidebar; they stopped after 512 with "Loading" as the last row | Local only |
+| [0034](../patches/retroarch/0034-rsx-free-video-memory-on-restart.patch) | RSX driver: closing a game no longer loses 40 MB of video memory at 1080p, and the menu's fonts take 20 MB instead of 80; Ozone's icons went missing after a game because the memory was full | Local only |
 
 ### Network and extras (18 December 2026)
 

@@ -34,7 +34,14 @@ Read this first; the sections below hold the details. The next session continues
 - Backups of everything replaced: `~/.playwright-mcp/output/rrsx-verify-2026-12-19/` (`backup/`,
   `console-backup/`, `system-before.json`).
 
-### Open bug: Load State hangs RetroRSX on the PS3 in some cores
+### Load State hangs RetroRSX on the PS3 in some cores (19 December): not reproduced since
+
+**21 December, evening:** did not hang again, cause unknown. Save and load in a row on the PS3 with the
+build of patches 0031 to 0034: mGBA 6 of 6 (Ozone) and 2 of 2 (XMB with the FPS counter), Beetle VB 3 of 3.
+The mGBA core from before patch 0031 did not hang either (2 of 2), so 0031 is not shown to be the fix. A
+build that logged every step of mGBA's load finished each one. What was different on the 19th is not known.
+The notes below are from then.
+
 
 | Core | What happened on the PS3 |
 |---|---|
@@ -95,7 +102,8 @@ PCE Fast 60.4, SuperGrafx 60.0, WonderSwan 60.0, Beetle VB hung (resume load). S
 7. Other PS1 games with auto frameskip; the BIOS Downloader's failed-download case; CRT at 1080p on 2D cores.
 8. Later: netplay crossplay with the Mac and two PS3s, Core Downloader from the published release,
    FBNeo/ScummVM after the TOC fix.
-9. NTFS and exFAT drives (patch 0030, 21 December): never run on a PS3. Checklist in
+9. NTFS and exFAT drives (patch 0030): NTFS works on the PS3 (21 December: mounted, lists followed the drive,
+   Snes9x, Nestopia, Genesis Plus GX and PCSX-ReARMed play from it at 60 FPS). exFAT never run on a PS3. Checklist in
    [usb-drives.md](usb-drives.md#testing-on-the-ps3).
 
 Known limits found today: 0022 screenshots crop to the game's viewport (menus lose their edges, the FPS
@@ -334,7 +342,7 @@ minute.
 | Menu paths in the docs (`doc-menu-paths.py`) | RPCS3: 12 paths were wrong and are fixed: On-Screen Display is now under User Interface, Run-Ahead, Updater Settings, Screenshot: Use GPU, Load Cheat File (Replace), Netplay → Host, Quick Menu → Reset, Core Options → System, no Update Assets in the PS3 build |
 | Save configuration, game override | RPCS3: Save Current Configuration writes the change and it survives a restart; Save Game Overrides writes `config/Gambatte/<game>.cfg` |
 | Audio on the PS3 | Driver starts, no underrun or error logged in a game. Not heard |
-| NTFS and exFAT drives | Not tested: no such drive is plugged in |
+| NTFS and exFAT drives | Not tested overnight: no such drive was plugged in. NTFS tested that evening, see item 9 above |
 
 **Open:**
 - The full package has no menu-only SELF, so on a fresh install the launcher starts the menu inside the
@@ -346,6 +354,20 @@ minute.
 
 Console left: tonight's build (43 cores, launcher and the menu-only SELF, all with 0031), the owner's
 `retroarch.cfg` put back byte for byte, `retroarch-salamander.cfg` on the menu-only SELF, RetroRSX quit.
+
+## 4d. Evening round (21 December): problems the owner saw
+
+| Problem | Cause | Fix, checked on the PS3 |
+|---|---|---|
+| The SNES list ended at G with "Loading" | A list opened from a tab or the sidebar dropped everything after the first 512 games | 0033: all 2126 games |
+| Ozone's button hints and icons gone after a game | Video memory full (239 MB): 40 MB lost at each video restart, 80 MB in font vertices | 0034: 101 MB in a game instead of 163, icons back after closing it |
+| The Input entry in Settings had no icon | `xmb-assets.py` took "Libretro - Pad" for a system | Kept in the package; the icon itself not looked at yet |
+| Commander Keen (DOSBox) stood still from the NTFS drive | `st_mtime` was libntfs_ext's raw NTFS time: `localtime` took 16 s for each file | `usb_ntfs_time`: 59 FPS; test `file_dates_are_unix_time` |
+
+0034's first version hung DOSBox from the internal drive too: the driver's wait for the RSX compared a label
+with a constant, so only the first wait worked. Each wait now has its own value.
+
+The final build ran 34 of 34 matrix games from the NTFS drive at their own rate.
 
 ## 5. Console state to restore at the end
 
