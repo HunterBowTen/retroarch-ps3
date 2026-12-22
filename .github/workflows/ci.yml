@@ -92,7 +92,7 @@ jobs:
           key: ccache-ci-${{ github.run_id }}
           restore-keys: ccache-ci-
       - name: Build
-        run: ccache -z && scripts/build.sh && ccache -s
+        run: ccache -z && JOBS=$(nproc) scripts/build.sh && ccache -s
       - name: Game list tests
         run: scripts/playlists-test.sh
       - uses: actions/cache/save@v5

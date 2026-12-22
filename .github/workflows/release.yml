@@ -151,7 +151,7 @@ jobs:
           key: cores-${{ needs.prepare.outputs.toolchain_key }}-${{ matrix.shard.systems }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: cores-${{ needs.prepare.outputs.toolchain_key }}-${{ matrix.shard.systems }}-
       - name: Build ${{ matrix.shard.systems }}
-        run: ccache -z && scripts/build.sh ${{ matrix.shard.systems }}
+        run: ccache -z && JOBS=$(nproc) scripts/build.sh ${{ matrix.shard.systems }}  # not half the CPUs, its default
       - uses: actions/cache/save@v5
         if: always()
         with:
@@ -218,7 +218,7 @@ jobs:
       - name: Build the full and portable packages from the cores
         run: |
           ccache -z
-          PREBUILT=prebuilt scripts/build.sh --all --portable
+          JOBS=$(nproc) PREBUILT=prebuilt scripts/build.sh --all --portable
           { echo "### Compile cache"; echo; echo '```'; ccache -s; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/cache/save@v5
         if: always()
