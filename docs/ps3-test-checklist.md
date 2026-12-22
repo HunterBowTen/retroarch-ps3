@@ -128,6 +128,7 @@ The prompt is off by default. In RPCS3, pressing OK didn’t resume loading. Che
 - [ ] **In-game save:** in Tobu Tobu Girl (Gambatte), play until the high score is saved. Close the content, load it again, and check the score is still there.
 - [ ] **Save state:** in Spacegulls, L3+R3 → *Save States → Save State*, play on, then *Load State*. You go back to the saved spot.
 - [ ] **Persistent settings:** change a setting (for example the menu colour), quit to the XMB, start again. The change is kept.
+- [ ] **Switch menus:** in a game, *Quick Menu → Menu* → `xmb`, then back to `ozone`. The menu changes at once, and the game continues with sound and the right shape. Quit with `xmb` chosen and start again: XMB opens.
 - [ ] **Quit:** *Main Menu → Quit* returns to the XMB without freezing.
 - [ ] **Exit from a game:** PS button → *Quit Game* from inside a game also returns cleanly.
 - [ ] **Second pad:** with a second controller, both work in a two-player game (Mr.Boom).

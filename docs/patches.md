@@ -44,6 +44,7 @@ defaults can stay local.
 | [0034](../patches/retroarch/0034-rsx-free-video-memory-on-restart.patch) | RSX driver: closing a game no longer loses 40 MB of video memory at 1080p, and the menu's fonts take 20 MB instead of 80; Ozone's icons went missing after a game because the memory was full | Local only |
 | [0035](../patches/retroarch/0035-cheevos-big-endian-word-ram.patch) | RetroAchievements read Mega Drive, Sega CD and 32X RAM in the byte order the achievements are written for; on the PS3 the two bytes of each word were the other way round | Upstream candidate |
 | [0036](../patches/retroarch/0036-ps3-systems-by-popularity.patch) | The menu lists systems by popularity, PlayStation first, instead of by a manufacturer name it doesn't show ([order](online.md#order-of-the-systems)); other playlists follow in alphabetical order | Local default |
+| [0037](../patches/retroarch/0037-ps3-switch-menus-from-the-quick-menu.patch) | **Quick Menu → Menu** switches between Ozone and XMB, and a change takes effect at once, with the game kept open. RGUI is left out of the build: the RSX driver shows a black screen instead of it (seen in RPCS3) | Local only |
 
 ### Network and extras (18 December 2026)
 
@@ -83,7 +84,7 @@ defaults can stay local.
 The firmware prompt is off by default because OK didn’t resume loading in RPCS3.
 
 Ozone, in its own Basic Black colours, is the default menu (0010), chosen for its look although
-it is slower on a PS3; XMB stays one setting away. Measured on 18 December 2026 with the
+it is slower on a PS3; XMB stays one setting away, without a restart (0037). Measured on 18 December 2026 with the
 menu idle at 720p: XMB with its own background 58 FPS, Ozone without assets 43 FPS,
 Ozone with its assets 30 FPS, and XMB with any wallpaper image, 1080p or 720p, 30 FPS.
 The packages ship Ozone's fonts and icons and XMB's Monochrome icons and font, trimmed to

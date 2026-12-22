@@ -10,7 +10,8 @@ commit [`677d663`](https://github.com/libretro/RetroArch/commit/677d663b1c7cf982
 of 16 December 2026, with our [PS3 patches](docs/patches.md) on top.
 
 - **PlayStation games at full speed:** Tekken 3 runs at 60 FPS.
-- **A modern menu:** Ozone, with systems, box art and 36 languages.
+- **A modern menu:** Ozone, with systems, box art and 36 languages. Prefer the PS3's own style? Switch to
+  XMB from the Quick Menu, without leaving your game.
 - **Measured on a real PS3:** 34 system and core pairs ran on the console, with frame rates recorded.
 - **No computer needed after install:** cores and BIOS files download from the menu.
 
@@ -34,8 +35,8 @@ settings and saves. The package includes a game, Mr.Boom, so you can play before
   went from about 20 FPS to 59.9, and Tekken 3 from 30 to 60.
 - **Ozone menu.** RetroArch's modern menu, with the systems in a sidebar, and Cross
   confirms as on the PS3's own menu. Ozone runs at about 30 FPS on a PS3 for now; the PS3-style XMB menu
-  runs near 60. To switch, open **Settings → Drivers → Menu**, pick `xmb` (or `ozone` to come back) and
-  restart RetroRSX. Ozone's colour themes (Basic Black by default, Nord, Dracula, Purple Rain and
+  runs near 60. To switch, open **Quick Menu → Menu** in a game, or **Settings → Drivers → Menu**, and pick
+  `xmb` (or `ozone` to come back). It changes at once and the game stays open. Ozone's colour themes (Basic Black by default, Nord, Dracula, Purple Rain and
   more) are under **Settings → User Interface → Appearance → Color Theme**.
 
 **Picture**
@@ -131,7 +132,7 @@ Updating? [Back up your saves](docs/updating.md#back-up-first) first.
 
 Based on RetroArch's development branch at commit
 [`677d663`](https://github.com/libretro/RetroArch/commit/677d663b1c7cf982018f75ad91edba1102614a90)
-(16 December 2026, newer than the 1.22.2 release), with [36 patches](docs/patches.md). We plan to
+(16 December 2026, newer than the 1.22.2 release), with [37 patches](docs/patches.md). We plan to
 send the generally useful ones upstream; the rest are RetroRSX's own defaults and workarounds. Built with the open-source PSL1GHT SDK.
 
 We ran each core on a PS3 with firmware 4.93 and Cobra 8.5 and measured its frame rate. Of 45 system
