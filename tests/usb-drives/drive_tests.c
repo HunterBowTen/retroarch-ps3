@@ -220,6 +220,26 @@ static void ntfs_reads_the_full_set(void) {
     full_set("/ntfs0a:/");
 }
 
+// Dates as seconds since 1970: DOSBox asks localtime for each file it opens, and libntfs_ext's raw NTFS time made
+// that take 16 seconds on a PS3
+static void file_dates_are_unix_time(void) {
+    struct stat st;
+    sysFSStat fs;
+    long long now = (long long)time(NULL);
+    int fd;
+    plug(0, "ntfs-mbr.img");
+    CHECK(t_stat("/ntfs0a:/ROMS/nes/test.nes", &st) == 0 && llabs(now - (long long)st.st_mtime) < 86400);
+    CHECK(t_stat("/ntfs0a:/ROMS", &st) == 0 && llabs(now - (long long)st.st_mtime) < 86400);
+    CHECK(ps3_usb_fs_stat("/ntfs0a:/ROMS/nes/test.nes", &fs) == 0);
+    CHECK(llabs(now - (long long)fs.st_mtime) < 86400);
+    fd = t_open("/ntfs0a:/ROMS/nes/test.nes", O_RDONLY);
+    memset(&st, 0, sizeof(st));
+    CHECK(__syscalls.fstat_r(&R, fd, &st) == 0 && llabs(now - (long long)st.st_mtime) < 86400);
+    t_close(fd);
+    plug(0, "exfat-mbr.img");
+    CHECK(t_stat("/exfat0:/ROMS/nes/test.nes", &st) == 0 && st.st_mtime >= 0 && st.st_mtime < now + 86400);
+}
+
 static void ntfs_reads_past_4_gib(void) {
     struct stat st;
     long len;
@@ -549,7 +569,7 @@ static const struct {
     void (*run)(void);
 } tests[] = {
 #define T(f) {#f, f}
-    T(ntfs_mbr_mounts_with_its_label), T(ntfs_reads_the_full_set), T(ntfs_reads_past_4_gib), T(ntfs_gpt_mounts),
+    T(ntfs_mbr_mounts_with_its_label), T(ntfs_reads_the_full_set), T(ntfs_reads_past_4_gib), T(file_dates_are_unix_time), T(ntfs_gpt_mounts),
     T(ntfs_gpt_two_partitions), T(ntfs_4096_byte_sectors), T(ntfs_hibernated_still_mounts),
     T(ntfs_past_2_tib_stays_hidden), T(exfat_mbr_reads_the_full_set), T(exfat_without_partition_table),
     T(exfat_on_a_drive_over_2_tib), T(fat32_is_not_ours), T(fat32_the_system_mounted_is_left_alone),

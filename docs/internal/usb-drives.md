@@ -7,7 +7,8 @@ mounts the same drives read-write with libntfs_ext and FatFs. RetroRSX adds a ho
 the core opens the game itself.
 
 **Status:** it builds and links into every core, and passes the [synthetic drive tests](#synthetic-drive-tests)
-(`scripts/usb-drives-test.sh`: 28 tests on NTFS, exFAT and FAT32 disk images). **It has not run on a PS3 yet** (see [Testing on the PS3](#testing-on-the-ps3)). RPCS3 can't emulate a raw USB
+(`scripts/usb-drives-test.sh`: 29 tests on NTFS, exFAT and FAT32 disk images). **NTFS runs on a PS3** (21 December: four
+systems at full speed, started from the lists or by command); **exFAT has not run on one yet** (see [Testing on the PS3](#testing-on-the-ps3)). RPCS3 can't emulate a raw USB
 drive, so only a PS3 can test it.
 
 ## How it works
@@ -70,6 +71,12 @@ drive, so only a PS3 can test it.
 - Labels are shown only in the log, because the drive list shows paths.
 - A drive plugged in while a game runs appears the next time *Load Content* lists the drives. A drive
   pulled out during a game makes the game's reads fail.
+
+## File dates
+
+libntfs_ext's `st_mtime` is the time as it is on the disk: 100 ns units since 1601, little-endian.
+`usb_ntfs_time` turns it into seconds since 1970. Without that, `localtime` counts up to a year in the
+billions: 16 seconds on a PS3 for every file DOSBox opens.
 
 ## Lists follow a moved drive
 

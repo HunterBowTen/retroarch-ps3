@@ -159,6 +159,19 @@ struct usb_info
    time_t mtime;
 };
 
+/* libntfs_ext gives a file's date as it is on the disk: 100 ns units
+ * since 1601, little-endian. As a time_t that is a year in the
+ * billions, which localtime() took 16 seconds to count up to. */
+static time_t usb_ntfs_time(time_t raw)
+{
+   s64 t = (s64)raw;
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+   t = (s64)__builtin_bswap64((u64)t);
+#endif
+   t = t / 10000000 - 11644473600LL;
+   return (t < 0 || t > 0x7FFFFFFF) ? 0 : (time_t)t;
+}
+
 static bool usb_stat_path(struct usb_vol *v, const char *rest,
       struct usb_info *info)
 {
@@ -180,7 +193,7 @@ static bool usb_stat_path(struct usb_vol *v, const char *rest,
          return false;
       info->dir   = S_ISDIR(st.st_mode);
       info->size  = info->dir ? 0 : (u64)st.st_size;
-      info->mtime = st.st_mtime;
+      info->mtime = usb_ntfs_time(st.st_mtime);
    }
    return true;
 }
@@ -249,7 +262,7 @@ static int usb_dir_next(int slot, char *name, size_t len, struct usb_info *info)
          snprintf(name, len, "%s", buf);
          info->dir   = S_ISDIR(st.st_mode);
          info->size  = info->dir ? 0 : (u64)st.st_size;
-         info->mtime = st.st_mtime;
+         info->mtime = usb_ntfs_time(st.st_mtime);
       }
       if (!(name[0] == '.' && (!name[1] || (name[1] == '.' && !name[2]))))
          return 1;
@@ -495,7 +508,7 @@ static int usb_fstat_any(struct _reent *r, struct usb_file *f, struct stat *st)
          return -1;
       }
       info.size  = (u64)nst.st_size;
-      info.mtime = nst.st_mtime;
+      info.mtime = usb_ntfs_time(nst.st_mtime);
    }
    usb_fill_stat(st, &info);
    return 0;
