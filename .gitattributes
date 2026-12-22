@@ -1,0 +1,3 @@
+# Byte for byte as released (CRLF)
+third_party/fatfs/source/* -text linguist-vendored
+third_party/fatfs/LICENSE.txt -text
