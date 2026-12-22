@@ -42,6 +42,7 @@ defaults can stay local.
 | [0032](../patches/retroarch/0032-ps3-lists-follow-a-moved-drive.patch) | Game lists, history and favorites follow a drive whose path changed (another USB port, or FAT32 reformatted to NTFS or exFAT): at start, a list whose drive is gone is pointed at the drive that holds its games | Local only |
 | [0033](../patches/retroarch/0033-menu-finish-long-playlists-from-a-tab.patch) | Playlists of more than 1024 games load completely when opened from a system's tab or the sidebar; they stopped after 512 with "Loading" as the last row | Local only |
 | [0034](../patches/retroarch/0034-rsx-free-video-memory-on-restart.patch) | RSX driver: closing a game no longer loses 40 MB of video memory at 1080p, and the menu's fonts take 20 MB instead of 80; Ozone's icons went missing after a game because the memory was full | Local only |
+| [0035](../patches/retroarch/0035-cheevos-big-endian-word-ram.patch) | RetroAchievements read Mega Drive, Sega CD and 32X RAM in the byte order the achievements are written for; on the PS3 the two bytes of each word were the other way round | Upstream candidate |
 
 ### Network and extras (18 December 2026)
 

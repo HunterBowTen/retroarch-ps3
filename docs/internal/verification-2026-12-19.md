@@ -188,6 +188,7 @@ from its command line (use the launcher and `LOAD_CONTENT`).
 | Netplay PS3 ↔ RPCS3 | PS3 |
 | Netplay between two PS3s | open (needs a second console) |
 | RetroAchievements login and a game's achievement notice | owner |
+| An achievement unlocks in a Mega Drive game (0035: RAM byte order; logic tested on the Mac only) | open |
 | Update Cheats | PS3 (16 min to unpack) |
 | Sound with the separate sinc resampler (0018): a minute on two cores | owner |
 | DOSBox-SVN and MAME 2003-Plus a few minutes; save and load a state | open |
