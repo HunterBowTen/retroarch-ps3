@@ -97,7 +97,7 @@ scripts/build.sh --all --portable
 
 Use `scripts/build.sh --portable` to build only the package without emulation cores.
 The build compiles RetroArch through ccache whenever it is installed, as the
-[release workflow](releasing.md#compile-cache) does; `USE_CCACHE=0` turns it off.
+[release workflow](releasing.md#caches) does; `USE_CCACHE=0` turns it off.
 After a patch changes, only the parts holding changed files recompile. A local build
 also reuses its compiled RetroArch and cores while their pins and patches stay the same.
 Run `scripts/build.sh --help` for options. `JOBS` sets parallel compilation (default:

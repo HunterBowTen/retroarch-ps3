@@ -141,6 +141,15 @@ jobs:
           path: ${{ env.CCACHE_DIR }}
           key: ccache-cores-${{ matrix.shard.id }}-${{ github.run_id }}
           restore-keys: ccache-cores-${{ matrix.shard.id }}-
+      # The built cores of earlier runs. build.sh rebuilds a core whose pin, patches or
+      # arguments changed, by its .a.key. See docs/releasing.md.
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            build/out/*.a
+            build/out/*.a.key
+          key: cores-${{ needs.prepare.outputs.toolchain_key }}-${{ matrix.shard.systems }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: cores-${{ needs.prepare.outputs.toolchain_key }}-${{ matrix.shard.systems }}-
       - name: Build ${{ matrix.shard.systems }}
         run: ccache -z && scripts/build.sh ${{ matrix.shard.systems }}
       - uses: actions/cache/save@v4
@@ -148,6 +157,13 @@ jobs:
         with:
           path: ${{ env.CCACHE_DIR }}
           key: ccache-cores-${{ matrix.shard.id }}-${{ github.run_id }}
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: |
+            build/out/*.a
+            build/out/*.a.key
+          key: cores-${{ needs.prepare.outputs.toolchain_key }}-${{ matrix.shard.systems }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Results
         if: always()
         run: |
