@@ -1,6 +1,6 @@
 # Patches and upstream work
 
-RetroRSX 0.1.83 is based on RetroArch commit
+RetroRSX 0.1.84 is based on RetroArch commit
 [`677d663`](https://github.com/libretro/RetroArch/commit/677d663b1c7cf982018f75ad91edba1102614a90)
 from 16 December 2026.
 
@@ -51,6 +51,9 @@ defaults can stay local.
 | [0037](../patches/retroarch/0037-ps3-switch-menus-from-the-quick-menu.patch) | **Quick Menu → Menu** switches between Ozone and XMB, and a change takes effect at once, with the game kept open. RGUI is left out of the build: the RSX driver shows a black screen instead of it (seen in RPCS3) | Local only |
 | [0038](../patches/retroarch/0038-ps3-keep-settings-changed-in-a-game.patch) | Settings changed during a game (menu, CRT filter, bezels and the rest) stay after it closes. RetroArch does not save its settings while a core has its own (0008), so they went back | Not sent yet |
 | [0039](../patches/retroarch/0039-ps3-launcher-leaves-game-lists-to-the-menu.patch) | The launcher no longer makes the system lists: it cannot see NTFS and exFAT drives, so it pointed them at `/dev_hdd0/ROMS` first | Local only |
+| [0040](../patches/retroarch/0040-menu-drop-freed-system-icons.patch) | The menu no longer draws a system icon that a list refresh has freed, which could freeze the console at the end of a scan | Local only |
+| [0041](../patches/retroarch/0041-ps3-tell-about-a-new-version.patch) | At a start into the menu, looks for a newer RetroRSX in the background and shows what is new, with Remind Me Later and Skip This Version; Settings > Core > Updater Settings turns it off | Local only |
+| [0042](../patches/retroarch/0042-rsx-menu-text-in-its-own-width.patch) | RSX driver: letters in the lists and boxes of Ozone and XMB are no longer stretched by a third, and text stays inside its box | Not sent yet |
 
 ### Network and extras (18 December 2026)
 
@@ -95,7 +98,8 @@ it is slower on a PS3; XMB stays one setting away, without a restart (0037). Mea
 menu idle at 720p: XMB with its own background 58 FPS, Ozone without assets 43 FPS,
 Ozone with its assets 30 FPS, and XMB with any wallpaper image, 1080p or 720p, 30 FPS.
 The packages ship Ozone's fonts and icons and XMB's Monochrome icons and font, trimmed to
-the systems in `cores.txt` by `scripts/xmb-assets.py` (Ozone adds about 6.5 MB).
+the systems in `cores.txt` by `scripts/xmb-assets.py` (Ozone adds about 6.5 MB). The icons beside
+the games come in colour in both menus, from [`assets/game-icons`](../assets/game-icons/README.md): files, not a patch.
 Cores may still show their own missing-file messages.
 
 ### Fixes from hardware testing

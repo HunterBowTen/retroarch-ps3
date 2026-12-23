@@ -44,6 +44,10 @@ running, someone may be playing, so don't quit it. Then take the lock: `mkdir ~/
 | `/cpursx.ps3` | CPU and RSX temperatures, fan |
 | `/restart.ps3` | reboot. Only when the console is hung and FTP still answers; it takes up to 4 minutes |
 
+webMAN's FTP takes about two transfers at a time (`421` beyond that), and a dropped transfer holds its place
+for a while: move files over one connection. A crash leaves `ps3core-*.log` (the reason) and `ps3core-*.elf`
+(300 MB and more) in `/dev_hdd0/packages`, not in `crash_report`; not every hang leaves one.
+
 ### RetroArch network commands
 
 Send one command per UDP packet to port 55355; commands that report something reply to the sender.

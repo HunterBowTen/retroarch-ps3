@@ -1,6 +1,6 @@
 # Online features and extras
 
-[Core Downloader](#core-downloader) · [Systems in the menu](#systems-in-the-menu) ·
+[New versions](#new-versions) · [Core Downloader](#core-downloader) · [Systems in the menu](#systems-in-the-menu) ·
 [Box art](#box-art) · [Resume where you left off](#resume-where-you-left-off) ·
 [RetroAchievements](#retroachievements) · [Cheats](#cheats) · [Play together](#play-together-netplay) ·
 [CRT filter](#crt-filter) · [Bezels](#bezels) · [Wallpaper](#wallpaper) ·
@@ -14,6 +14,19 @@ The online features need the PS3 connected to the internet. RetroRSX talks HTTPS
 through RetroArch's own TLS client, with the certificate list built into RetroRSX:
 the PS3 firmware's TLS is too old for GitHub. [Features](features.md) lists what was tested on a real PS3
 and what only in the RPCS3 emulator.
+
+## New versions
+
+When RetroRSX starts into its menu, it looks in the background for a newer version on the project's
+downloads site (`latest.txt`: the version and one line on what is new). If there is one, a box shows it:
+
+- **Remind Me Later** closes the box; it comes back at the next start.
+- **Skip This Version** hides this version for good; the one after it is shown again.
+
+Nothing is downloaded or installed: get the package from the
+[releases](https://github.com/HunterBowTen/retroarch-ps3/releases) and
+[update as usual](updating.md). Without internet, or when a launcher starts a game directly, there is no
+check. To turn it off: **Settings → Core → Updater Settings → Tell Me About New Versions**.
 
 ## Core Downloader
 
@@ -29,7 +42,7 @@ cores with this release's when they differ.
   version of RetroRSX. The downloader only offers cores of your version.
 - The download holds the core only. The free system files some cores use
   (blueMSX's databases and C-BIOS) are not in it. For MSX, unpack
-  [blueMSX's full zip](https://hunterbowten.github.io/retroarch-ps3/v0.1.83/bluemsx_libretro_psl1ght.zip)
+  [blueMSX's full zip](https://hunterbowten.github.io/retroarch-ps3/v0.1.84/bluemsx_libretro_psl1ght.zip)
   [by hand](updating.md#add-a-core-to-portable), or use the full package.
 - On the first start RetroArch may ask to download "downloadable files (menu assets,
   controller profiles, core info, databases)". RetroRSX ships what it needs:

@@ -6,6 +6,10 @@
 - Menu icons and fonts from [retroarch-assets](https://github.com/libretro/retroarch-assets) (Ozone and the
   XMB Monochrome theme, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); M+ and Inter UI fonts). The packages include its
   licence in `USRDIR/assets/COPYING`.
+- Colour game icons from the same repository: the XMB Dot-art theme (most by
+  [Yoshi-kun](http://yspixel.jpn.org/icon/index.html), others by Tatsuya79 and other artists) and the
+  Systematic theme by [baxysquare](https://github.com/baxysquare/baxy-retroarch-themes). Which icon comes
+  from where: [assets/game-icons](../assets/game-icons/README.md).
 - Bezels from [overlay-borders](https://github.com/libretro/overlay-borders) (the "NyNy77 1080 Bezel" set,
   MIT), downloaded on first use; the download includes its licence in `overlays/bezels/LICENSE`.
 - Box art from [libretro-thumbnails](https://github.com/libretro-thumbnails).

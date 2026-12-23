@@ -90,6 +90,16 @@ for name in ("font.ttf", "README.md"):
 ozone_src, ozone = src / "ozone", dest / "ozone"
 shutil.copytree(ozone_src / "png", ozone / "png", ignore=shutil.ignore_patterns("icons"))
 ozone_kept = copy_icons(ozone_src / "png" / "icons", ozone / "png" / "icons")
+# Colour icons beside the games, over the white ones of both menus (assets/game-icons/README.md).
+game_icons = Path(__file__).resolve().parent.parent / "assets" / "game-icons"
+coloured = 0
+for menu, icons in (("ozone", ozone / "png" / "icons"), ("xmb", out / "png")):
+    for icon in sorted((game_icons / menu).glob("*.png")):
+        target = icons / f"{icon.stem}-content.png"
+        if target.exists():
+            shutil.copy2(icon, target)
+            coloured += 1
+shutil.copy2(game_icons / "README.md", dest / "GAME-ICONS.md")
 for name in ("regular.ttf", "bold.ttf", "README.md"):
     shutil.copy2(ozone_src / name, ozone / name)
 shutil.copy2(src / "COPYING", dest / "COPYING")
@@ -98,4 +108,4 @@ shutil.copy2(src / "COPYING", dest / "COPYING")
 for sound in sorted((src / "sounds").iterdir()):
     if sound.name != "bgm.ogg":
         shutil.copy2(sound, dest / "sounds" / sound.name)
-print(f"XMB Monochrome: {kept} icons, Ozone: {ozone_kept} icons, for {len(databases)} system databases")
+print(f"XMB Monochrome: {kept} icons, Ozone: {ozone_kept} icons, {coloured} in colour, for {len(databases)} system databases")

@@ -21,6 +21,11 @@ cp "$files"/* "$site/v$VERSION/"
 ( cd "$site/v$VERSION" && sums -- * ) > "$site.sums"
 mv "$site.sums" "$site/v$VERSION/files.txt"
 printf '%s\n' "$VERSION" > "$site/versions.txt"
+# What the menu tells players of older versions (patch 0041): the version, then the changelog's
+# first line as plain text.
+news="$(head -n 1 "changelog/$VERSION.md" | tr -d '*`')"
+[ -n "$news" ] && [ "${#news}" -le 600 ] || { echo "changelog/$VERSION.md: the first line must say what is new, in 600 characters at most" >&2; exit 1; }
+printf '%s\n%s\n' "$VERSION" "$news" > "$site/latest.txt"
 
 code="$(curl -sL --retry 3 -o "$site/old.txt" -w '%{http_code}' "$base/versions.txt")"
 case "$code" in

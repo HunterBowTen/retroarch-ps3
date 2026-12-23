@@ -1,0 +1,401 @@
+Subject: PS3: tell about a new version in the menu
+
+Upstream: local only
+
+Started to show the menu, RetroRSX reads latest.txt from the downloads
+site (the newest version, then what is new in it) in the background, once
+a run. A newer version than its own brings up a box with Remind Me Later
+and Skip This Version, on the named buttons the Security Warning uses; the
+version skipped is kept beside the configuration file. Settings, Core,
+Updater Settings turns the check off. A start into a game, no network or no answer
+shows nothing.
+
+--- a/config.def.h
++++ b/config.def.h
+@@ -1958,6 +1958,9 @@
+ /* Sort all playlists (apart from histories) alphabetically */
+ #define DEFAULT_PLAYLIST_SORT_ALPHABETICAL true
+ 
++/* Tell in the menu when a newer version of RetroRSX is out */
++#define DEFAULT_NEW_VERSION_NOTIFY true
++
+ /* File format to use when writing playlists to disk */
+ #define DEFAULT_PLAYLIST_USE_OLD_FORMAT false
+ 
+--- a/configuration.h
++++ b/configuration.h
+@@ -1133,6 +1133,7 @@
+       bool network_on_demand_thumbnails;
+       bool core_updater_auto_backup;
+       bool core_updater_auto_backup_compress;
++      bool new_version_notify;
+ 
+       /* UI */
+       bool ui_menubar_enable;
+--- a/frontend/drivers/platform_ps3.c
++++ b/frontend/drivers/platform_ps3.c
+@@ -145,7 +145,15 @@
+  * kept the salamander config's core, and a netplay fork restarted into
+  * that core instead of this one. */
+ static char ps3_self_path[PATH_MAX_LENGTH];
++#ifndef IS_SALAMANDER
++static bool ps3_content_start = false;
+ 
++bool frontend_ps3_started_with_content(void)
++{
++   return ps3_content_start;
++}
++#endif
++
+ static void frontend_ps3_shutdown(bool unused)
+ {
+    sysProcessExit(0);
+@@ -491,6 +499,7 @@
+ #endif
+          )
+       {
++         ps3_content_start     = true;
+          params->content_path  = content;
+          params->sram_path     = NULL;
+          params->state_path    = NULL;
+--- a/frontend/drivers/platform_ps3.h
++++ b/frontend/drivers/platform_ps3.h
+@@ -15,6 +15,7 @@
+ #ifndef RARCH_PLATFORM_PS3_H
+ #define RARCH_PLATFORM_PS3_H
+ 
++#include <boolean.h>
+ #include <retro_common_api.h>
+ 
+ RETRO_BEGIN_DECLS
+@@ -26,6 +27,11 @@
+ void frontend_ps3_sysutil_pump(void);
+ #endif
+ 
++#ifndef IS_SALAMANDER
++/* Started to run a game, not to show the menu */
++bool frontend_ps3_started_with_content(void);
++#endif
++
+ RETRO_END_DECLS
+ 
+ #endif
+--- a/intl/msg_hash_us.h
++++ b/intl/msg_hash_us.h
+@@ -34840,8 +34840,24 @@
+ MSG_HASH(
+    MSG_FIRST_RUN_DOWNLOAD_PROMPT,
+    "Some of RetroArch's downloadable files (menu assets, controller profiles, core info, databases) are missing.\n\nDownload them now? This needs an internet connection.\n\nThey can be updated later from the Online Updater."
++   )
++MSG_HASH(
++   MSG_NEW_VERSION_OUT,
++   "RetroRSX %s is out"
++   )
++MSG_HASH(
++   MSG_NEW_VERSION_GET,
++   "You have %s. Get the new version at:\ngithub.com/HunterBowTen/retroarch-ps3/releases"
++   )
++MSG_HASH(
++   MSG_NEW_VERSION_LATER,
++   "Remind Me Later"
+    )
+ MSG_HASH(
++   MSG_NEW_VERSION_SKIP,
++   "Skip This Version"
++   )
++MSG_HASH(
+    MSG_CORE_SIGNING_TEST_KEY,
+    "This build trusts a test signing key: cores anyone can sign will run. Not for everyday use."
+    )
+--- a/menu/cbs/menu_cbs_sublabel.c
++++ b/menu/cbs/menu_cbs_sublabel.c
+@@ -3126,6 +3126,7 @@
+       { MENU_ENUM_LABEL_CORE_UPDATER_AUTO_EXTRACT_ARCHIVE, MENU_ENUM_SUBLABEL_CORE_UPDATER_AUTO_EXTRACT_ARCHIVE },
+       { MENU_ENUM_LABEL_CORE_UPDATER_SHOW_EXPERIMENTAL_CORES, MENU_ENUM_SUBLABEL_CORE_UPDATER_SHOW_EXPERIMENTAL_CORES },
+       { MENU_ENUM_LABEL_CORE_UPDATER_AUTO_BACKUP, MENU_ENUM_SUBLABEL_CORE_UPDATER_AUTO_BACKUP },
++      { MENU_ENUM_LABEL_NEW_VERSION_NOTIFY, MENU_ENUM_SUBLABEL_NEW_VERSION_NOTIFY },
+       { MENU_ENUM_LABEL_CORE_UPDATER_AUTO_BACKUP_COMPRESS, MENU_ENUM_SUBLABEL_CORE_UPDATER_AUTO_BACKUP_COMPRESS },
+       { MENU_ENUM_LABEL_CORE_UPDATER_AUTO_BACKUP_HISTORY_SIZE, MENU_ENUM_SUBLABEL_CORE_UPDATER_AUTO_BACKUP_HISTORY_SIZE },
+       { MENU_ENUM_LABEL_CORE_UPDATER_BUILDBOT_URL, MENU_ENUM_SUBLABEL_CORE_UPDATER_BUILDBOT_URL },
+--- a/menu/menu_displaylist.c
++++ b/menu/menu_displaylist.c
+@@ -16502,6 +16502,9 @@
+       case DISPLAYLIST_UPDATER_SETTINGS_LIST:
+          {
+             static const menu_displaylist_build_info_t build_list[] = {
++#ifdef __PS3__
++               {MENU_ENUM_LABEL_NEW_VERSION_NOTIFY,                    PARSE_ONLY_BOOL},
++#endif
+                {MENU_ENUM_LABEL_CORE_UPDATER_BUILDBOT_URL,             PARSE_ONLY_STRING},
+                {MENU_ENUM_LABEL_BUILDBOT_ASSETS_URL,                   PARSE_ONLY_STRING},
+                {MENU_ENUM_LABEL_CORE_UPDATER_AUTO_EXTRACT_ARCHIVE,     PARSE_ONLY_BOOL},
+--- a/menu/menu_driver.c
++++ b/menu/menu_driver.c
+@@ -76,6 +76,9 @@
+ #include "../verbosity.h"
+ 
+ #include "../frontend/frontend_driver.h"
++#ifdef __PS3__
++#include "../frontend/drivers/platform_ps3.h"
++#endif
+ 
+ #ifdef HAVE_LANGEXTRA
+ /* This file has a UTF8 BOM, we assume HAVE_LANGEXTRA
+@@ -451,6 +454,25 @@
+ }
+ 
+ static void menu_dialog_press(struct menu_state *menu_st, int idx);
++
++#if defined(__PS3__) && defined(HAVE_NETWORKING) && defined(PS3_BUILDBOT_URL)
++enum menu_new_version_state
++{
++   MENU_NEW_VERSION_NONE = 0,
++   MENU_NEW_VERSION_ASKED,
++   MENU_NEW_VERSION_FOUND,
++   MENU_NEW_VERSION_DONE
++};
++
++typedef struct
++{
++   char reply[1024]; /* latest.txt, cut after the version */
++   char text[1536];  /* the box's, which borrows it */
++   enum menu_new_version_state state;
++} menu_new_version_t;
++
++static menu_new_version_t menu_new_version;
++#endif
+ #ifdef HAVE_CORE_SIGNATURES
+ static const char *menu_core_warning_text(void);
+ #endif
+@@ -10979,10 +11001,7 @@
+    return !string_is_equal(ident, "null");
+ }
+ 
+-#ifdef HAVE_CORE_SIGNATURES
+-/* core_warning_serial() of the request the box went up for, 0 for none */
+-static unsigned menu_core_warning_shown = 0;
+-
++#if defined(HAVE_CORE_SIGNATURES) || (defined(__PS3__) && defined(HAVE_NETWORKING) && defined(PS3_BUILDBOT_URL))
+ /* Named buttons, the first highlighted */
+ static void menu_dialog_buttons_set(struct menu_state *menu_st,
+       const unsigned *labels, unsigned count)
+@@ -11004,7 +11023,12 @@
+    d->heading            = false;
+    d->button_epoch++;
+ }
++#endif
+ 
++#ifdef HAVE_CORE_SIGNATURES
++/* core_warning_serial() of the request the box went up for, 0 for none */
++static unsigned menu_core_warning_shown = 0;
++
+ static unsigned menu_core_warning_label(enum core_warning_choice choice)
+ {
+    switch (choice)
+@@ -11161,8 +11185,151 @@
+ }
+ #endif
+ 
++#if defined(__PS3__) && defined(HAVE_NETWORKING) && defined(PS3_BUILDBOT_URL)
++/* The version last skipped, beside the configuration file: that file
++ * may be a game's own, and is saved on exit only */
++static void menu_new_version_skip_path(char *s, size_t len)
++{
++   fill_pathname_basedir(s, path_get(RARCH_PATH_CONFIG), len);
++   fill_pathname_join(s, s, "skipped-version.txt", len);
++}
++
++/* A version as one number, 0 when @s does not begin with one */
++static unsigned menu_new_version_number(const char *s)
++{
++   unsigned major, minor, patch;
++   if (sscanf(s, "%3u.%3u.%3u", &major, &minor, &patch) != 3)
++      return 0;
++   return major * 1000000 + minor * 1000 + patch;
++}
++
++/* latest.txt: the newest version on a line, then what is new in it */
++static void cb_menu_new_version(retro_task_t *task, void *task_data,
++      void *user_data, const char *err)
++{
++   char skipped[16];
++   char path[PATH_MAX_LENGTH];
++   size_t _len;
++   RFILE *file;
++   char *news;
++   http_transfer_data_t *data = (http_transfer_data_t*)task_data;
++   const char *own            = strstr(PS3_BUILDBOT_URL, "/v") + 2;
++   menu_new_version_t *nv     = &menu_new_version;
++   char current[16];
++
++   nv->state = MENU_NEW_VERSION_DONE;
++   if (     (err && *err) || !data || !data->data || data->status != 200
++         || !data->len || data->len >= sizeof(nv->reply))
++      return;
++   memcpy(nv->reply, data->data, data->len);
++   nv->reply[data->len] = '\0';
++   if (!(news = strchr(nv->reply, '\n')) || news - nv->reply > 11)
++      return;
++   *news++ = '\0';
++   string_trim_whitespace_right(news);
++
++   if (menu_new_version_number(nv->reply) <= menu_new_version_number(own))
++      return;
++
++   skipped[0] = '\0';
++   menu_new_version_skip_path(path, sizeof(path));
++   if ((file = filestream_open(path, RETRO_VFS_FILE_ACCESS_READ,
++               RETRO_VFS_FILE_ACCESS_HINT_NONE)))
++   {
++      int64_t got = filestream_read(file, skipped, sizeof(skipped) - 1);
++      skipped[got > 0 ? got : 0] = '\0';
++      filestream_close(file);
++   }
++   if (!strcmp(skipped, nv->reply))
++      return;
++
++   strlcpy(current, own, sizeof(current));
++   current[strcspn(current, "/")] = '\0';
++   _len  = snprintf(nv->text, sizeof(nv->text),
++         msg_hash_to_str(MSG_NEW_VERSION_OUT), nv->reply);
++   _len += snprintf(nv->text + _len, sizeof(nv->text) - _len,
++         "\n\n%s\n\n", news);
++   snprintf(nv->text + _len, sizeof(nv->text) - _len,
++         msg_hash_to_str(MSG_NEW_VERSION_GET), current);
++   nv->state = MENU_NEW_VERSION_FOUND;
++   RARCH_LOG("[Update] Version %s is out, this is %s.\n",
++         nv->reply, current);
++}
++
++static void menu_new_version_start(void)
++{
++   char url[NAME_MAX_LENGTH];
++   char *end;
++   settings_t *settings = config_get_ptr();
++
++   menu_new_version.state = MENU_NEW_VERSION_DONE;
++   if (     !settings->bools.new_version_notify
++         || frontend_ps3_started_with_content())
++      return;
++   /* <site>/v<version>/ is this version's folder on the site */
++   strlcpy(url, settings->paths.network_buildbot_url, sizeof(url));
++   end = url;
++   while ((end = strstr(end, "/v")) && !menu_new_version_number(end + 2))
++      end += 2;
++   if (!end)
++      return;
++   strlcpy(end, "/latest.txt", sizeof(url) - (end - url));
++
++   command_event(CMD_EVENT_NETWORK_INIT, NULL);
++   if (task_push_http_transfer(url, true, NULL, cb_menu_new_version, NULL))
++      menu_new_version.state = MENU_NEW_VERSION_ASKED;
++}
++
++bool menu_new_version_iterate(struct menu_state *menu_st)
++{
++   static const unsigned labels[] = {
++      MSG_NEW_VERSION_LATER, MSG_NEW_VERSION_SKIP };
++   menu_dialog_t *d = &menu_st->dialog_st;
++
++   if (menu_new_version.state == MENU_NEW_VERSION_NONE)
++      menu_new_version_start();
++   /* It waits for what the user is already answering */
++   if (     menu_new_version.state != MENU_NEW_VERSION_FOUND
++         || !menu_st->driver_data
++         || d->current_type != MENU_DIALOG_NONE
++         || d->confirm_cmd
++         || d->button_count
++         || d->pending_cmd != CMD_EVENT_NONE
++         || input_entry_capture_running()
++         || (menu_st->flags & MENU_ST_FLAG_INP_DLG_KB_DISPLAY))
++      return false;
++
++   menu_new_version.state   = MENU_NEW_VERSION_DONE;
++   menu_dialog_buttons_set(menu_st, labels, ARRAY_SIZE(labels));
++   d->confirm_text          = menu_new_version.text;
++   d->heading               = true;
++   menu_event_starts_afresh = true;
++   input_driver_hold_held_input();
++   return true;
++}
++
++static void menu_new_version_press(struct menu_state *menu_st, int idx)
++{
++   menu_dialog_confirm_clear(menu_st);
++   if (idx == 1)
++   {
++      char path[PATH_MAX_LENGTH];
++      menu_new_version_skip_path(path, sizeof(path));
++      filestream_write_file(path, menu_new_version.reply,
++            strlen(menu_new_version.reply));
++   }
++}
++#endif
++
+ static void menu_dialog_press(struct menu_state *menu_st, int idx)
+ {
++#if defined(__PS3__) && defined(HAVE_NETWORKING) && defined(PS3_BUILDBOT_URL)
++   if (menu_st->dialog_st.confirm_text == menu_new_version.text)
++   {
++      menu_new_version_press(menu_st, idx);
++      return;
++   }
++#endif
+ #ifdef HAVE_CORE_SIGNATURES
+    menu_core_warning_press(menu_st, idx);
+ #else
+--- a/menu/menu_driver.h
++++ b/menu/menu_driver.h
+@@ -1104,6 +1104,12 @@
+ /* Raises the Security Warning's box for the request pending, or takes
+  * it down when none is; true on the frame it went up */
+ bool menu_core_warning_iterate(struct menu_state *menu_st);
++#endif
++
++#if defined(__PS3__) && defined(HAVE_NETWORKING) && defined(PS3_BUILDBOT_URL)
++/* Looks once a run for a newer version and raises its box; true on the
++ * frame it went up */
++bool menu_new_version_iterate(struct menu_state *menu_st);
+ #endif
+ 
+ #if defined(HAVE_ONLINE_UPDATER) && defined(HAVE_NETWORKING) && defined(HAVE_COMPRESSION) && defined(HAVE_CONFIGFILE)
+--- a/msg_hash.h
++++ b/msg_hash.h
+@@ -648,6 +648,10 @@
+    MSG_PRESS_AGAIN_TO_CLOSE_CONTENT,
+    MSG_PRESS_AGAIN_TO_RESET,
+    MSG_FIRST_RUN_DOWNLOAD_PROMPT,
++   MSG_NEW_VERSION_OUT,
++   MSG_NEW_VERSION_GET,
++   MSG_NEW_VERSION_LATER,
++   MSG_NEW_VERSION_SKIP,
+    MSG_CORE_SIGNING_TEST_KEY,
+    MSG_CORE_TRUST_SEEDED,
+    MSG_CORE_WARNING_UNSIGNED,
+--- a/runloop.c
++++ b/runloop.c
+@@ -9950,6 +9950,11 @@
+             && menu_core_warning_iterate(menu_st))
+          return RUNLOOP_STATE_POLLED_AND_CONTINUE;
+ #endif
++#if defined(__PS3__) && defined(HAVE_NETWORKING) && defined(PS3_BUILDBOT_URL)
++      if (     !runloop_st->content_switching
++            && menu_new_version_iterate(menu_st))
++         return RUNLOOP_STATE_POLLED_AND_CONTINUE;
++#endif
+ 
+       if (focused || !(runloop_st->flags & RUNLOOP_FLAG_IDLE))
+       {
+--- a/settings/settings_def_updater_backup.h
++++ b/settings/settings_def_updater_backup.h
+@@ -20,3 +20,10 @@
+       "Compress Automatic Core Backups",
+       "Store the backup an online update takes of a core compressed, at about half the core's size. When disabled, the replaced core is moved into the backups as it is: updating takes no time compressing it, but each backup takes about twice the space.")
+ #endif
++#if defined(__PS3__) && defined(HAVE_NETWORKING) || defined(SETTINGS_DEF_STRINGS_PASS)
++S_BOOL(new_version_notify, NEW_VERSION_NOTIFY,
++      "new_version_notify",
++      DEFAULT_NEW_VERSION_NOTIFY, SD_FLAG_NONE, 0, 0,
++      "Tell Me About New Versions",
++      "Look for a newer version of RetroRSX when it starts, and show what is new. Nothing is downloaded or installed.")
++#endif

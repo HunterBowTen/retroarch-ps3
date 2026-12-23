@@ -65,6 +65,11 @@ for kind, stage in (("full", "stage"), ("portable", "stage-portable")):
     else:
         check((theme / "font.ttf").is_file() and icons > 100 and (stage / "USRDIR/assets/COPYING").is_file(),
               f"{kind}: the XMB menu's font, icons ({icons}) or licence is missing")
+    for menu, folder in (("ozone", "ozone/png/icons"), ("xmb", "xmb/monochrome/png")):
+        game_icons = list((ROOT / "assets/game-icons" / menu).glob("*.png"))
+        targets = [(i, stage / "USRDIR/assets" / folder / f"{i.stem}-content.png") for i in game_icons]
+        packed = sum(t.is_file() and t.read_bytes() == i.read_bytes() for i, t in targets)
+        check(packed == len(game_icons) >= 30, f"{kind}: {packed} of {len(game_icons)} colour game icons in {menu}")
     names = sorted((ROOT / "dist/updater").glob("names-*.txt"))
     check(len(names) >= 20 and not (stage / "USRDIR/thumbnails").exists(),
           f"{kind}: {len(names)} box art name lists in dist/updater, or thumbnails in the package")

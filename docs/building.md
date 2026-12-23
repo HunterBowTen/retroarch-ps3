@@ -79,7 +79,7 @@ after a change to one RetroArch file, and 18 seconds when RetroArch's code had n
 changed. The last two need [ccache](https://ccache.dev/) (`brew install ccache`).
 Check `build/logs/link-2048.log` for progress. A full build takes longer.
 
-Look for `dist/retrorsx-0.1.83-smoke-test.pkg` and an `ok` row for
+Look for `dist/retrorsx-0.1.84-smoke-test.pkg` and an `ok` row for
 2048 in `dist/results.tsv`. This package shares the application ID with full
 and portable. Use a separate test installation if you plan to run it.
 
@@ -133,7 +133,7 @@ The build script tries them in that order:
 2. The next core that builds and links becomes the alternate.
 3. Remaining candidates are skipped. A system with no successful core is omitted.
 
-A core can serve more than one system. For 0.1.83, the full build
+A core can serve more than one system. For 0.1.84, the full build
 selected 38 defaults and 7 alternates. Genesis Plus GX and PicoDrive each
 appear twice, leaving 43 distinct executables. To check a new full build,
 run these commands before building a smaller selection:
