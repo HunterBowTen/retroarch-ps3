@@ -17,6 +17,7 @@ drops whatever costs game speed.
 | 4 | [Netplay on the home network](#4-find-netplay-games-on-the-home-network) | The list of hosts on the LAN | — | S | Do, after netplay itself passes |
 | 5 | [Replay](#5-replay) | Record inputs, play them back | Checkpoints, rewinding a replay | M | Later, only if asked for |
 | 6 | [On-screen translation](#6-on-screen-translation) | — | A built-in online service | M | Later, only if asked for |
+| 7 | [240p on a CRT TV](#7-240p-on-a-crt-tv) | Exact lines on SD screens, then the switch to 240p | HEN, firmware other than 4.93, 240p over HDMI | S, then M to L | Do the picture; the switch only with its author's permission |
 
 Sound filters come before video filters because they are likely cheaper, and the video job is already
 partly done: the [CRT filter](../online.md#crt-filter) runs on the graphics chip and cost no measurable speed.
@@ -185,6 +186,24 @@ would pause for it.
 - no server address is preset, and the docs say that screenshots leave the console;
 - it is tested with a server on the home network first.
 
+## 7. 240p on a CRT TV
+
+**For the user:** real 240p on a CRT TV through the AV Multi Out, without flicker, and in the end without a second app.
+
+**What is there:** [CRT Toolset](https://github.com/Gabarsolon/ps3-240p) (custom firmware 4.93, not HEN) puts the
+output into 240p or 288p by changing the hypervisor's timing table in memory. How it works, the risks and the test
+list: [crt-240p.md](crt-240p.md).
+
+| Step | What | Done when |
+| --- | --- | --- |
+| 7a | Picture: a setting that draws each game line on exactly two rows. A prototype is written and passed in RPCS3 with one Game Boy game; it is parked in [crt-240p/](crt-240p/) | It is in the build, and other systems pass in RPCS3 |
+| 7b | 7a on a PS3 with a CRT TV, in 480i and with CRT Toolset's 240p on | No flicker, right shape |
+| 7c | **Gate:** ask CRT Toolset's author for a GPLv3-compatible licence; the repository has none | A yes in writing. No: stop at 7b |
+| 7d | The switch inside RetroRSX: off by default, 4.93 only, refuses unknown bytes, undoes itself after 15 s without a button press, restores the output on exit | 240p on and off, across core changes, with no hang |
+
+7a costs no CPU time: the graphics chip draws the same single quad. 7d writes to the hypervisor's memory, and a mistake
+can hang the console until a restart.
+
 ## Order of work
 
 1. Release 0.1.0. None of this goes into it.
@@ -193,6 +212,7 @@ would pause for it.
 4. Network games, steps 1a to 1d, then decide on the rest.
 5. Sound filters (2) and the video filter measurement (3a, 3b). They share the build change.
 6. Netplay search (4b, 4c).
+7. 240p: the picture (7a, 7b) fits in anywhere, once a PS3 with a CRT TV is at hand. The switch (7d) comes last.
 
 If time is short, do 1a to 1d and stop. Cartridge games from a shared folder are the most useful part.
 
