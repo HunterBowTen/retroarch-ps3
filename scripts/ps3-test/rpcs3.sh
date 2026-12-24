@@ -103,7 +103,7 @@ print(f"audio: {len(a) // 2 / 48000:.1f} s, peak {max(map(abs, a), default=0)}, 
       while [ "$(date +%s)" -lt "$end" ]; do
         for k in "$@"; do xdotool keydown "$k"; sleep 0.25; xdotool keyup "$k"; sleep 0.5; done
         [ $# -eq 0 ] && sleep 0.5
-      done; xdotool keyup "$held"' hold "$held" "$secs" "${taps[@]}" ;;
+      done; xdotool keyup "$held"' hold "$held" "$secs" ${taps[@]+"${taps[@]}"} ;;
   keys)
     shift; list=()
     for k in "$@"; do
