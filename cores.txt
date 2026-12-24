@@ -10,9 +10,9 @@
 # (wasm3 needs tail calls the PPU cannot do).
 # scummvm, commented out: patches/cores/scummvm fixes its PS3 build, but RetroArch with it needs
 # more than one 64 KiB TOC group, and the linker fails relocations at the group boundary.
-# fbneo (full), commented out: with 64-bit pointers its TOC needs several groups, and the linker
-# fails one relocation at a group boundary. Its SUBSET builds need REGEN_HEADERS=1 (Perl) to
-# regenerate the driver list from the subset's own drivers.
+# fbneo (full), commented out: it links since RetroArch's --no-toc-sort, but takes about 192 MB of the
+# 209 MB a program gets before it loads a game (docs/internal/fbneo-system32.md). Its SUBSET
+# builds need REGEN_HEADERS=1 (Perl) to regenerate the driver list from the subset's own drivers.
 # Set aside on 2026-12-17, marked #aside below: 18 rarely used systems and 5 alternates that
 # duplicate a good default (with the next candidates behind them, PicoDrive for Master System
 # and MAME 2000). To add one back, delete its #aside marker; see docs/internal/removed-cores.md.
@@ -70,6 +70,9 @@ arcade-fbneo   1  fbalpha2012          https://github.com/libretro/fbalpha2012.g
 arcade-mame    2  mame2003_plus        https://github.com/libretro/mame2003-plus-libretro.git      master     a2552c12945dcf45c6a85c0f322441bd3d895df3  Makefile           .                    -
 #aside arcade-mame    3  mame2003             https://github.com/libretro/mame2003-libretro.git           master     6db8b53904ec210b09f998b9e2299d650c6d7614  Makefile           .                    -
 #aside arcade-mame    4  mame2000             https://github.com/libretro/mame2000-libretro.git           master     181b42e5da0d2f0c7a2e59244f23633ed594de2e  Makefile           .                    -
+# fbneo_segas32 (Sega System 32 and Multi 32 only), commented out until a game has run on a PS3:
+# the speed is not measured yet. See docs/internal/fbneo-system32.md.
+# arcade-segas32 1  fbneo_segas32        https://github.com/libretro/FBNeo.git                       master     4985829256c84f298c481139585bbe1800470990  Makefile           src/burner/libretro  SUBSET=segas32 REGEN_HEADERS=1
 arcade-midway  1  mame2003_midway      https://github.com/libretro/mame2003_midway.git             master     fb5fb047d0efd9fdc9d56e50fa377f5e47569d35  Makefile           .                    -
 psx            1  pcsx_rearmed         https://github.com/libretro/pcsx_rearmed.git                master     e18c57469424764a191275868fa292da5899cb42  Makefile.libretro  .                    -
 wonderswan     1  mednafen_wswan       https://github.com/libretro/beetle-wswan-libretro.git       master     4b01295838ea89e3f1355bbe4cb5cf98aa6108cd  Makefile           .                    -

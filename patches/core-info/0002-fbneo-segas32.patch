@@ -1,0 +1,50 @@
+Subject: Info file for FinalBurn Neo's System 32 subset
+
+Upstream: not sent (the subset is ours: patches/cores/FBNeo/0003)
+---
+diff --git a/fbneo_segas32_libretro.info b/fbneo_segas32_libretro.info
+new file mode 100644
+index 0000000..364e650
+--- /dev/null
++++ b/fbneo_segas32_libretro.info
+@@ -0,0 +1,40 @@
++# Software Information
++display_name = "Arcade (FinalBurn Neo) (Sega System 32)"
++authors = "Team FBNeo"
++supported_extensions = "zip|7z"
++corename = "FinalBurn Neo (segas32 subset)"
++license = "Non-commercial"
++permissions = ""
++display_version = "v1.0.0.03"
++categories = "Emulator"
++
++# Hardware Information
++manufacturer = "Sega"
++systemname = "Sega System 32"
++systemid = "fb_alpha"
++
++# Libretro Features
++savestate = "true"
++savestate_features = "deterministic"
++cheats = "true"
++input_descriptors = "true"
++memory_descriptors = "true"
++libretro_saves = "false"
++core_options = "true"
++core_options_version = "2.0"
++load_subsystem = "true"
++supports_no_game = "false"
++hw_render = "false"
++needs_fullpath = "false"
++disk_control = "false"
++database_match_archive_member = "false"
++database = "FBNeo - Arcade Games"
++
++# BIOS / Firmware
++firmware_count = 1
++firmware0_desc = "fbneo/hiscore.dat (High Score support database)"
++firmware0_path = "fbneo/hiscore.dat"
++firmware0_opt = "true"
++notes = "(!) Homepage : https://neo-source.com/"
++
++description = "Based on the latest up-to-date source, 'FinalBurn Neo' is compatible with FinalBurn Neo latest ROM sets. This core variant only supports Sega System 32 and Multi 32 games. It exists solely for use with platforms that do not have the capability to use the standard FBNeo core."
