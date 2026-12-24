@@ -30,6 +30,11 @@ on the drive, for example `ROMS/nes/Example.nes`. Then select
 **Settings → Playlists → Manage Playlists → Refresh All Playlists**.
 Some systems also need [BIOS files](docs/bios.md).
 
+### Notes
+
+- For real 240p on a CRT TV, install [CRT Toolset](https://github.com/Gabarsolon/ps3-240p/releases/latest) (custom firmware 4.93 only)
+  and turn 240p on there before you start RetroRSX. [How to set it up](docs/online.md#crt-tv-240p)
+
 ## Guides
 
 - [Installation and file locations](docs/installing.md) · [USB drives](docs/usb-drives.md) · [Updates and backups](docs/updating.md)

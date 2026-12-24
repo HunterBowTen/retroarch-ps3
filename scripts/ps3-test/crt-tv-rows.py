@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """crt-tv-rows.py SHOT.png...: does each game line fill exactly two rows, from an even one?
 
-For the CRT TV Picture (patch 0043). Takes whole-screen screenshots of a 480 or 576 row output
+For the CRT TV Picture. Takes whole-screen screenshots of a 480 or 576 row output
 (video_gpu_screenshot on) and prints the picture's box and how many even/odd row pairs differ:
 the rows the TV's two fields get at the same place. 0 differing pairs is a steady picture."""
 import struct

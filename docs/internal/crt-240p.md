@@ -1,32 +1,32 @@
 # 240p on a CRT TV
 
 Researched 23 December 2026, from [Gabarsolon/ps3-240p](https://github.com/Gabarsolon/ps3-240p)
-(CRT Toolset v1.6.1): its docs and source. Backlog: [plan for 0.2.0, section 7](plan-0.2.0.md#7-240p-on-a-crt-tv). Not in any
-build, and nothing here has run on a PS3 with a CRT TV.
+(CRT Toolset v1.6.1): its docs and source. Backlog: [plan for 0.2.0, section 7](plan-0.2.0.md#7-240p-on-a-crt-tv).
+Nothing here has run on a PS3 with a CRT TV.
 
 ## In short
 
 | Part | State |
 | --- | --- |
-| **Picture:** each game line on exactly two rows (a setting, **CRT TV Picture (240p)**) | Prototype, parked in [crt-240p/](crt-240p/). For 480i/576i and for CRT Toolset's 240p/288p |
+| **Picture:** each game line on exactly two rows (a setting, **CRT TV Picture (240p)**) | Built, checked in RPCS3. For 480i/576i and for CRT Toolset's 240p/288p |
 | **Switch:** RetroRSX puts the TV output into 240p itself | Not started: needs the author's permission, and a console with a CRT |
 
 With the picture part alone, a player turns 240p on with CRT Toolset and then starts RetroRSX.
 
-## The parked prototype
+## The picture part
 
-A build holds every commit of the fork's `retrorsx` branch, so the prototype is kept out of it. To take it up,
-move these to:
+Built on 23 December 2026 as a commit for the fork's `retrorsx` branch. For players: [CRT TV](../online.md#crt-tv-240p).
 
-| In `crt-240p/` | Goes to |
+| Where | What |
 | --- | --- |
-| `rsx-crt-tv-picture.patch` | `git apply` in the RetroArch clone, on a branch from `retrorsx` ([how](../building.md#change-retroarch)) |
-| `crt-tv-test.sh` | `scripts/` (tests the placement on the computer) |
-| `crt-tv-test.c` | `tests/crt-tv/test.c` |
-| `crt-tv-rows.py` | `scripts/ps3-test/` (counts differing row pairs in a screenshot) |
+| `retrorsx/crt_tv.h` | where the game goes, with no PS3 headers |
+| `retrorsx/shaders/crt_tv.fpa` | the fragment program: smooth across, never a mix of two lines |
+| `rsx_crt_tv_viewport` in `gfx/drivers/rsx_gfx.c` | puts it in place every frame, as a game can change its line count |
+| `scripts/crt-tv-test.sh` | tests the placement of every line count on the computer |
+| `scripts/ps3-test/crt-tv-rows.py` | counts differing row pairs in a screenshot |
 
-It applied on top of patches 0001 to 0042 on 23 December 2026. Then document the setting in `online.md`,
-`features.md` and `patches.md`.
+The prototype kept its place when a game changed to a line count that doesn't fit, such as 240 to 256. The build
+goes back to the usual place then. No test game does this, so it is checked by reading the code only.
 
 ## How CRT Toolset makes 240p
 
@@ -67,14 +67,26 @@ Off by default, shown only when the firmware check passes and the output is 480i
 - A game over 240 lines (over 288 on 576i) and under two thirds of the screen, such as a 256 line arcade
   game on 480i, gets the usual scaling and will flicker.
 - The menu is drawn for 480 rows, so in 240p thin lines and small text lose half their rows per field.
-- Bezels are drawn for 16:9 and don't suit it.
+- Bezels are drawn for 16:9: at 4:3 they cover the sides of the game.
 
 ## Checked in RPCS3
 
-23 December 2026, 720×480 output, Gambatte (144 lines), whole-screen captures compared with
-`crt-tv-rows.py`. Off (Integer Scale, 3x): 480×432, 31 to 39 of 240 row pairs differ between the fields. On:
-360×288 from row 96, none differ. Switched on and off from the menu with the game running. Other line counts are
-checked only by `scripts/crt-tv-test.sh`.
+23 and 24 December 2026, 720×480 output at 4:3, no bezel, whole-screen captures compared with `crt-tv-rows.py`.
+Off is Integer Scale. The figure is how many of the 240 row pairs differ between the TV's two fields.
+
+| System (core) | Off | On |
+| --- | --- | --- |
+| Game Boy (Gambatte) | 480×432, 39 differ | 360×288, 0 differ |
+| Game Boy Advance (mGBA) | 34 differ | 0 differ |
+| NES (Nestopia) | 586 wide, 0 differ | 658 wide, 0 differ |
+| SNES (Snes9x) | 598 wide, 0 differ | 672 wide, 0 differ |
+| Mega Drive (Genesis Plus GX) | 586 wide, 0 differ | 658 wide, 0 differ |
+| PlayStation (PCSX-ReARMed) | 640 wide, 0 differ | 720 wide, 0 differ |
+
+So the flicker fix matters most for the handhelds. For the consoles the gain is the shape: without the setting the
+picture is about a tenth too narrow on an SD screen. Switched on and off from the menu with a PlayStation game running, it
+returns to exactly the picture from before. At 1280×720 the picture is the same with it on and off. Other line counts are checked only by
+`scripts/crt-tv-test.sh`.
 
 ## To check on a PS3 with a CRT TV
 

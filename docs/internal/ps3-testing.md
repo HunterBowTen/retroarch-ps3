@@ -80,6 +80,7 @@ Not available at our pin: `GET_LOG` (needs `HAVE_MCP`), and most keys of `GET_CO
 | `scripts/ps3-test/fetch-test-roms.py` | copies `matrix.tsv`'s games from the PS3's SSD to `~/.cache/retrorsx-test-roms`, for RPCS3 |
 | `scripts/ps3-test/rpcs3-matrix.sh` | `matrix.tsv` in RPCS3: plays, FPS, sound level, screenshot, log errors per row |
 | `scripts/ps3-test/menu-tour.py` | opens every Settings page two deep over `MENU` commands and flags pages that fail or come up empty; changes nothing |
+| `scripts/ps3-test/crt-tv-rows.py` | counts the row pairs that differ between a CRT TV's two fields, in a whole-screen screenshot of a 480 or 576 row output |
 | `scripts/ps3-test/doc-menu-paths.py` | walks every **A → B → C** menu path in the docs (`--quick` for Quick Menu paths, with a game running) |
 
 Outputs go to `~/.playwright-mcp/output/<topic>-<date>/`, never into the repository.

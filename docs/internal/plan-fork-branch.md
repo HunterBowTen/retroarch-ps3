@@ -191,4 +191,4 @@ keeps each move small.
 | Release from the fork? This replaces the decision of 16 December 2026 to use it only for pull requests | Yes |
 | Do it before the 0.2.0 features? | Yes, steps 1 to 3 |
 | When to do step 4? | Right after the switch, the three files above first; new features follow the rules from the start |
-| `docs/internal/crt-240p/rsx-crt-tv-picture.patch`, not in the build yet | Leave it out of the move; it becomes a commit when 240p is built |
+| The 240p picture prototype, not in the build then | Left out of the move; built on 23 December 2026 with its own code in `retrorsx/` |

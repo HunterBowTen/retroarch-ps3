@@ -1,6 +1,6 @@
-/* Checks where the CRT TV Picture (patch 0043) puts games: scripts/crt-tv-test.sh */
+/* Checks where the CRT TV Picture puts games: scripts/crt-tv-test.sh */
 #include <stdio.h>
-#include "rsx_crt_tv.h"
+#include "crt_tv.h"
 
 static int failures;
 #define CHECK(c, ...) do { if (!(c)) { failures++; printf("FAIL: " __VA_ARGS__); printf("\n"); } } while (0)

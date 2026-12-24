@@ -59,6 +59,7 @@ of the commit's title. Newer commits have no number.
 | [0040](https://github.com/HunterBowTen/RetroArch/commit/a855ca0e752e14431f383121e1ca9392b7392184) | menu | The menu no longer draws a system icon that a list refresh has freed, which could freeze the console at the end of a scan |
 | [0041](https://github.com/HunterBowTen/RetroArch/commit/e674af36e1011eadc62a361beaa62fe6a8ffda16) | net | At a start into the menu, looks for a newer RetroRSX in the background and shows what is new, with Remind Me Later and Skip This Version; Settings > Core > Updater Settings turns it off |
 | [0042](https://github.com/HunterBowTen/RetroArch/commit/2a5594120059513391fc8ae07263d90e64b4e340) | rsx | RSX driver: letters in the lists and boxes of Ozone and XMB are no longer stretched by a third, and text stays inside its box |
+| none | rsx | CRT TV Picture (240p): on a 480 or 576 row screen each game line fills exactly two rows, so both fields of a CRT TV match |
 
 ### Network and extras (18 December 2026)
 

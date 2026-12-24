@@ -238,6 +238,25 @@ To keep a picture of it, turn on **Settings → Saving → Screenshot: Use GPU**
 screenshots then show what the TV shows, CRT filter included, instead of only
 the game's own frame.
 
+## CRT TV (240p)
+
+For a real CRT TV on the PS3's AV Multi Out, turn on **Settings → Video → Scaling →
+CRT TV Picture (240p)**. Every line of the game then fills exactly two rows of the screen, so the
+TV's two fields show the same picture and it doesn't flicker. While it's in use, **Integer Scale** and
+the **CRT Filter** do nothing. It's off by default, and does nothing at 720p or 1080p.
+
+**For real 240p, the CRT Toolset app must be installed**: RetroRSX can't switch the TV to 240p itself. Without
+the app RetroRSX works as usual, in the PS3's own modes.
+
+- **480i or 576i** (the PS3's own SD modes): turn the setting on. The picture is steady, but the TV still
+  alternates its two fields.
+- **Real 240p or 288p:** install [CRT Toolset](https://github.com/Gabarsolon/ps3-240p/releases/latest)
+  (custom firmware 4.93 only, not HEN), turn 240p on there, then start RetroRSX. A restart of the PS3 turns 240p off again.
+
+Games with more lines than fit twice (over 240, or over 288 in 576i) can still flicker, and thin lines in the
+menu lose detail in 240p. Bezels are drawn for widescreen TVs: turn them off. This has been tested in the RPCS3
+emulator only, not on a CRT TV yet.
+
 ## Bezels
 
 A bezel is artwork that fills the black bars beside a 4:3 game on a 16:9 TV. RetroRSX
