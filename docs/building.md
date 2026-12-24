@@ -196,8 +196,8 @@ Our changes are on the `retrorsx` branch of [HunterBowTen/RetroArch](https://git
 5. When a release is out, tag the commit it used `retrorsx-<version>` in the fork, and never move or delete that tag.
    Don't use `v<version>`: RetroArch has a workflow for such tags.
 
-To keep changes from conflicting, put new code in files of our own and add only short calls to RetroArch's
-files, never rewrite commits that are pushed to `retrorsx`, and never reformat RetroArch's code.
+To keep changes from conflicting, put new code in our own `retrorsx/` folder (list each file in
+`retrorsx/retrorsx.mk`) and add only short calls to RetroArch's files, never rewrite commits that are pushed to `retrorsx`, and never reformat RetroArch's code.
 
 ## Repository layout
 

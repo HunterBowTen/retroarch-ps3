@@ -1,6 +1,6 @@
 # Plan: RetroArch changes on a fork branch
 
-Plan of 23 December 2026. **Steps 1 to 3 are done** except for the PS3 check; step 4 is open. The goal is to **avoid conflicts** between our
+Plan of 23 December 2026. **Steps 1 to 3 are done** except for the PS3 check; step 4 has begun. The goal is to **avoid conflicts** between our
 changes, and to make them easier to edit. Players see no difference.
 
 ## Results of steps 1 to 3 (23 December 2026)
@@ -9,7 +9,8 @@ changes, and to make them easier to edit. Players see no difference.
 - RetroArch built from the branch is byte for byte the same as RetroArch built from the patch files, both with a core
   and without one (`retroarch_psl1ght.elf`, 0 bytes differ).
 - GitHub Actions is off in the fork.
-- Open: a short check on the PS3, and CI on GitHub after the owner's push.
+- CI on GitHub builds from the fork.
+- Open: a short check on the PS3.
 
 ## In short
 
@@ -131,8 +132,8 @@ It must copy the clone's files into `build/src/`, never build inside the clone, 
 **Checks:**
 
 - [x] The fingerprint matches
-- [ ] A full and a portable build pass on the Mac, and CI's smoke test passes on GitHub
-- [ ] `scripts/playlists-test.sh`, `scripts/check-docs.py` and `scripts/ci/check-packages.py` pass
+- [x] A full and a portable build pass on the Mac, and CI's smoke test passes on GitHub
+- [x] `scripts/playlists-test.sh`, `scripts/check-docs.py` and `scripts/ci/check-packages.py` pass
 - [ ] One short check on the PS3: start, open the menu, run one game, quit
 
 A full PS3 test round is not needed, as the source and the programs are the same.
@@ -144,16 +145,16 @@ A full PS3 test round is not needed, as the source and the programs are the same
 This is the step that prevents conflicts with a newer RetroArch. Do it after the switch, one part at a time, each with its own PS3 test, because these commits do change the source.
 RetroArch's files should keep only short calls into ours.
 
-| First candidates | Lines we add | Moves to |
-| --- | --- | --- |
-| `frontend/drivers/platform_ps3_paths.c` | 349 | `retrorsx/`: system lists, moved drives |
-| `tasks/task_pl_thumbnail_download.c` | 307 | `retrorsx/`: matching thumbnail names |
-| `frontend/drivers/platform_ps3.c` | 194 | `retrorsx/`: launch arguments, multiMAN, version check |
+| First candidates | Lines we add | Moves to | State |
+| --- | --- | --- | --- |
+| `frontend/drivers/platform_ps3_paths.c` | 349, now 14 | `retrorsx/playlists.c`: system lists, moved drives | Moved 23 December 2026; tested in RPCS3, not on the PS3 yet |
+| `tasks/task_pl_thumbnail_download.c` | 307 | `retrorsx/`: matching thumbnail names | Open |
+| `frontend/drivers/platform_ps3.c` | 194 | `retrorsx/`: launch arguments, multiMAN, version check | Open |
 
 `rsx_gfx.c` (331 lines) stays as it is: most of that is fixes inside the driver's own functions. `config.def.h` could
 get one block of ours at its end instead of edits spread over the file.
 
-New files are compiled as objects of their own, not inside `griffin.o`, which also keeps its
+New files are listed in `retrorsx/retrorsx.mk` and compiled as objects of their own, not inside `griffin.o`, which also keeps its
 [TOC](toc-limit.md) small. It is done when each of our features in RetroArch's files is down to its hooks,
 and before the first move to a newer RetroArch.
 

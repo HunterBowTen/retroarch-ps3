@@ -10,7 +10,9 @@ from pathlib import Path
 
 RA = "/src/build/src/RetroArch"
 COMMON = RA + "/libretro-common"
-PATHS_C = "/paths.c" if os.path.exists("/paths.c") else RA + "/frontend/drivers/platform_ps3_paths.c"
+# The list code; before retrorsx/ existed it was in platform_ps3_paths.c
+LISTS_C = next(f for f in ("/lists.c", RA + "/retrorsx/playlists.c", RA + "/frontend/drivers/platform_ps3_paths.c")
+               if os.path.exists(f))
 if not os.path.exists("/.dockerenv"):
     sys.exit("run scripts/playlists-test.sh")
 sources = [f"{COMMON}/{f}.c" for f in """compat/fopen_utf8 compat/compat_strl compat/compat_strcasestr
@@ -18,8 +20,8 @@ sources = [f"{COMMON}/{f}.c" for f in """compat/fopen_utf8 compat/compat_strl co
     file/config_file_io lists/dir_list lists/string_list file/retro_dirent string/stdstring
     streams/file_stream string/rstrtod vfs/vfs_implementation time/rtime""".split()]
 subprocess.run(["gcc", "-O1", "-g", "-std=gnu89", "-w", "-fsanitize=address,undefined", "-fno-sanitize-recover=undefined",
-                "-DHAVE_PS3_USB_DRIVES", f"-I{RA}", f"-I{RA}/frontend/drivers", f"-I{COMMON}/include",
-                "-I/src/src/usb-drives", "-idirafter", "/src/tests/usb-drives/shim", "/src/tests/playlists/follow_drive_test.c", PATHS_C, *sources,
+                "-DHAVE_PS3_USB_DRIVES", f"-I{RA}", f"-I{RA}/frontend/drivers", f"-I{RA}/retrorsx", f"-I{COMMON}/include",
+                "-I/src/src/usb-drives", "-idirafter", "/src/tests/usb-drives/shim", "/src/tests/playlists/follow_drive_test.c", LISTS_C, *sources,
                 "-o", "/tmp/follow"], check=True)
 
 LISTS = Path("/lists")
