@@ -34,10 +34,14 @@ Some systems also need [BIOS files](docs/bios.md).
 
 - For real 240p on a CRT TV, install [CRT Toolset](https://github.com/Gabarsolon/ps3-240p/releases/latest) (custom firmware 4.93 only)
   and turn 240p on there before you start RetroRSX. [How to set it up](docs/online.md#crt-tv-240p)
+- For Nintendo 64, GameCube and Dreamcast games, install [Salsa64](https://github.com/ricowp81/Salsa64/releases), PlayCube or [NotDC](https://github.com/Mayo1970/NotDC-PS3/releases): RetroRSX lists the
+  games and starts these emulators, but doesn't include them. [How to set it up](docs/external-emulators.md) (experimental)
+- Coming from [RetroArch_PSX_CE](https://github.com/crystalct/RetroArch_PSX_CE)? Its in-game saves work out of the box: start a game
+  and RetroRSX picks up your progress. Keep it installed until you have opened your games. [What carries over](docs/updating.md#saves-from-retroarch-psx-ce)
 
 ## Guides
 
-- [Installation and file locations](docs/installing.md) · [USB drives](docs/usb-drives.md) · [Updates and backups](docs/updating.md)
+- [Installation and file locations](docs/installing.md) · [USB drives](docs/usb-drives.md) · [Nintendo 64, GameCube and Dreamcast](docs/external-emulators.md) · [Updates and backups](docs/updating.md)
 - [Controls and saves](docs/playing-games.md) · [Settings](docs/configuring.md) · [Netplay and downloads](docs/online.md) · [Troubleshooting](docs/troubleshooting.md)
 - [Build from source](docs/building.md) · [PS3 patches](docs/patches.md) · [Test checklist](docs/ps3-test-checklist.md) · [Releasing](docs/releasing.md)
 

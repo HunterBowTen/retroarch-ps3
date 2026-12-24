@@ -57,6 +57,8 @@ All of these need the PS3 connected to the internet.
 | Feature | What you get | Checked on | More |
 | --- | --- | --- | --- |
 | Installs beside RetroArch | Its own title ID (`RRSX00001`), settings and saves | PS3 | [Updating](updating.md) |
+| Saves from RetroArch PSX CE | In-game saves of the older PS3 port, picked up when you start a game | PS3 (SNES, with a test save); the other systems in tests on a computer | [What carries over](updating.md#saves-from-retroarch-psx-ce) |
+| Nintendo 64, GameCube and Dreamcast | Lists your games and starts Salsa64, PlayCube or NotDC, which you install separately | RPCS3 (experimental, no real games) | [External emulators](external-emulators.md) |
 | Back to multiMAN | Quit a game started from multiMAN's Retro column and return there | RPCS3 (experimental) | [multiMAN](usb-drives.md#launching-from-multiman) |
 
 ## Not supported

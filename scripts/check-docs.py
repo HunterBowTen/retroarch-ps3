@@ -123,7 +123,7 @@ def check_build(write):
     for folder, suffix in ((stage / "cores", "_libretro_psl1ght.SELF"),
                            (dist / "cores", "_libretro_psl1ght.zip"),
                            (stage / "info", "_libretro.info")):
-        check({p.name for p in folder.glob("*" + Path(suffix).suffix)} ==
+        check({p.name for p in folder.glob("*" + Path(suffix).suffix) if not p.name.startswith("external_")} ==
               {core + suffix for core in cores}, f"Unexpected file set in {folder}")
     for core in cores:
         with zipfile.ZipFile(dist / "cores" / (core + "_libretro_psl1ght.zip")) as archive:

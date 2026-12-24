@@ -139,6 +139,9 @@ a particular game has been tested. See the [PS3 results](cores.md) for coverage.
 | `intellivision/` | Intellivision | FreeIntv | int, rom, bin |
 | `vectrex/` | Vectrex | vecx | vec, bin |
 
+Nintendo 64 (`n64/`), GameCube (`gamecube/`) and Dreamcast (`dreamcast/`) games need an emulator that you install separately, and a
+FAT32 drive: see [external emulators](external-emulators.md).
+
 ### Arcade
 
 A **romset** is the collection of files a specific emulator version expects.

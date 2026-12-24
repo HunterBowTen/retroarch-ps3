@@ -38,9 +38,11 @@ jobs:
       - name: Scripts
         run: |
           bash -n scripts/build.sh scripts/ci/setup-toolchain.sh scripts/ps3-test/ps3test.sh scripts/ps3-test/ffspeed.sh \
-            scripts/usb-drives-test.sh scripts/fetch-usb-drives.sh scripts/playlists-test.sh
+            scripts/usb-drives-test.sh scripts/fetch-usb-drives.sh scripts/playlists-test.sh scripts/external-emulators-test.sh \
+            scripts/import-saves-test.sh
           python3 -m py_compile scripts/*.py scripts/ci/*.py scripts/ps3-test/*.py
           bash scripts/tests/ps3-capture.sh
+          scripts/external-emulators-test.sh
 
   drive-tests:
     # src/usb-drives on NTFS, exFAT and FAT32 disk images (docs/internal/usb-drives.md)
@@ -95,6 +97,8 @@ jobs:
         run: ccache -z && JOBS=$(nproc) scripts/build.sh && ccache -s
       - name: Game list tests
         run: scripts/playlists-test.sh
+      - name: Old saves tests
+        run: scripts/import-saves-test.sh
       - uses: actions/cache/save@v5
         if: always() && github.ref == 'refs/heads/master'
         with:

@@ -210,6 +210,7 @@ fetched at pinned commits during the build.
 | [cores.txt](../cores.txt) | Systems, core preference order, source repositories, pinned commits, and build arguments |
 | [patches/cores/](../patches/cores/) | Local core patches, grouped by source repository |
 | [scripts/build.sh](../scripts/build.sh) | Fetch, patch, compile, link, and package |
+| [src/external-emulators/](../src/external-emulators/) | Launchers for emulators that are PS3 applications of their own ([how they work](internal/external-emulators.md)) |
 | [src/usb-drives/](../src/usb-drives/) | RetroRSX's own code for NTFS and exFAT USB drives, built with libntfs_ext and FatFs (pinned in versions.env) |
 
 On the PS3, each core is a separate executable linked with RetroArch. The launcher

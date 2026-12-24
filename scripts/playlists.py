@@ -9,6 +9,10 @@ ROMS folder; RetroArch (patch 0013) copies a playlist to the user's playlists on
 that folder exists on a drive, and puts the drive's path in. The CORE arguments are the
 cores in the package: a system's playlist starts its games in its first core among them
 (cores.txt order), or asks for a core when none is in the package (the portable one).
+
+The external emulators' systems (EXTERNAL) start in their launcher. A system whose launcher
+is not in the package beside DEST (USRDIR/cores) gets no list. When the CORE arguments name the
+same emulator as a core of ours (BUILTIN), its games start in that core instead, like any system's.
 """
 import json
 import re
@@ -58,10 +62,54 @@ PLAYLISTS = [
     ("DOOM", "ports/doom", "doom", "wad", False, False),
 ]
 
+# Systems played by an external emulator, a PS3 application of its own (src/external-emulators):
+# (playlist and database name, folder under ROMS on a FAT32 USB drive, emulator id, extensions,
+#  the folder where the emulator finds games on the internal drive).
+EXTERNAL = [
+    ("Nintendo - Nintendo 64", "n64", "salsa64", "z64|n64|v64", "/dev_hdd0/salsa64"),
+    ("Nintendo - GameCube", "gamecube", "playcube", "iso|gcm|rvz|ciso|gcz", "/dev_hdd0/GCISO"),
+    ("Sega - Dreamcast", "dreamcast", "notdc", "gdi|cue|cdi|chd|mds|nrg", "/dev_hdd0/data/NotDC/discs"),
+]
+EXTERNAL_INFO = Path(__file__).resolve().parent.parent / "src/external-emulators/info"
+# Emulators that also exist as a core of ours, and the core's info file. Not in cores.txt yet: experiments.
+SOURCES = Path(__file__).resolve().parent.parent / "src"
+BUILTIN = {"salsa64": SOURCES / "n64-core/salsa64_libretro.info", "notdc": SOURCES / "dreamcast-core/notdc_libretro.info"}
+
 
 def info_field(path, key):
     match = re.search(rf'^{key}\s*=\s*"([^"]*)"', path.read_text(), re.M)
     return match.group(1) if match else ""
+
+
+def playlist_of(folder, core_path, core_name, exts, recursive, archives):
+    return {
+        "version": "1.5",
+        "default_core_path": core_path,
+        "default_core_name": core_name,
+        "label_display_mode": 0,
+        "right_thumbnail_mode": 0,
+        "left_thumbnail_mode": 0,
+        "thumbnail_match_mode": 0,
+        "sort_mode": 0,
+        "scan_content_dir": f"@ROMS@/{folder}",
+        "scan_file_exts": exts,
+        "scan_dat_file_path": "",
+        "scan_database_name": "",
+        "scan_search_recursively": recursive,
+        "scan_search_archives": archives,
+        "scan_filter_dat_content": False,
+        "scan_omit_db_ref": False,
+        "scan_overwrite_playlist": False,
+        # 4: no database (the PS3 build reads none). 0 would match against
+        # databases and label every entry with the folder's name, which
+        # breaks thumbnail downloads.
+        "scan_db_usage": 4,
+        "items": [],
+    }
+
+
+def write(dest, name, playlist):
+    (dest / f"{name}.lpl").write_text(json.dumps(playlist, indent=2) + "\n")
 
 
 def main():
@@ -82,32 +130,24 @@ def main():
             core_name = info_field(info / f"{core}_libretro.info", "display_name")
         else:
             core_path = core_name = "DETECT"
-        playlist = {
-            "version": "1.5",
-            "default_core_path": core_path,
-            "default_core_name": core_name,
-            "label_display_mode": 0,
-            "right_thumbnail_mode": 0,
-            "left_thumbnail_mode": 0,
-            "thumbnail_match_mode": 0,
-            "sort_mode": 0,
-            "scan_content_dir": f"@ROMS@/{folder}",
-            "scan_file_exts": exts,
-            "scan_dat_file_path": "",
-            "scan_database_name": "",
-            "scan_search_recursively": recursive,
-            "scan_search_archives": archives,
-            "scan_filter_dat_content": False,
-            "scan_omit_db_ref": False,
-            "scan_overwrite_playlist": False,
-            # 4: no database (the PS3 build reads none). 0 would match against
-            # databases and label every entry with the folder's name, which
-            # breaks thumbnail downloads.
-            "scan_db_usage": 4,
-            "items": [],
-        }
-        (dest / f"{name}.lpl").write_text(json.dumps(playlist, indent=2) + "\n")
-    print(f"{len(PLAYLISTS)} system playlists, default cores: {'yes' if shipped else 'none (portable)'}")
+        write(dest, name, playlist_of(folder, core_path, core_name, exts, recursive, archives))
+    external = 0
+    for name, folder, emulator, exts, internal in EXTERNAL:
+        if emulator in BUILTIN and emulator in shipped:
+            core_path = f"/dev_hdd0/game/{title_id}/USRDIR/cores/{emulator}_libretro_psl1ght.SELF"
+            write(dest, name, playlist_of(folder, core_path, info_field(BUILTIN[emulator], "display_name"), exts, True, False))
+            print(f"{name}: in the core {emulator}")
+            continue
+        if not (dest.resolve().parents[1] / f"cores/external_{emulator}_libretro_psl1ght.SELF").is_file():
+            continue
+        external += 1
+        core_path = f"/dev_hdd0/game/{title_id}/USRDIR/cores/external_{emulator}_libretro_psl1ght.SELF"
+        core_name = info_field(EXTERNAL_INFO / f"external_{emulator}_libretro.info", "display_name")
+        playlist = playlist_of(folder, core_path, core_name, exts, True, False)
+        # Read by RetroRSX's retrorsx/playlists.c when it makes the user's list
+        playlist["internal_content_dir"] = internal
+        write(dest, name, playlist)
+    print(f"{len(PLAYLISTS)} system playlists and {external} for external emulators, default cores: {'yes' if shipped else 'none (portable)'}")
 
 
 if __name__ == "__main__":

@@ -65,6 +65,10 @@ for kind, stage in (("full", "stage"), ("portable", "stage-portable")):
     else:
         check((theme / "font.ttf").is_file() and icons > 100 and (stage / "USRDIR/assets/COPYING").is_file(),
               f"{kind}: the XMB menu's font, icons ({icons}) or licence is missing")
+    fonts = {n: stage / "USRDIR/assets" / n for n in ("ozone/regular.ttf", "ozone/bold.ttf")}
+    check(all(f.is_file() and f.stat().st_size < 600_000 for f in fonts.values())
+          and all((stage / f"USRDIR/assets/pkg/{n}-fallback-font.ttf").is_file() for n in ("chinese", "korean")),
+          f"{kind}: the menu's fonts are split (scripts/menu-fonts.py)")
     for menu, folder in (("ozone", "ozone/png/icons"), ("xmb", "xmb/monochrome/png")):
         game_icons = list((ROOT / "assets/game-icons" / menu).glob("*.png"))
         targets = [(i, stage / "USRDIR/assets" / folder / f"{i.stem}-content.png") for i in game_icons]
@@ -77,11 +81,16 @@ for kind, stage in (("full", "stage"), ("portable", "stage-portable")):
           f"{kind}: no RetroRSX wallpaper (USRDIR/assets/wallpapers/retrorsx.png)")
     playlists = sorted((stage / "USRDIR/defaults/playlists").glob("*.lpl"))
     check(len(playlists) >= 30, f"{kind}: {len(playlists)} system playlists in USRDIR/defaults/playlists")
+    external = set()
     for path in playlists:
         data = json.loads(path.read_text())
         check(data["scan_content_dir"].startswith("@ROMS@/") and data["items"] == [],
               f"{kind}: {path.name} is not an empty playlist of a ROMS folder")
         core = data["default_core_path"]
+        # An external emulator's list: its launcher is in both packages
+        if "internal_content_dir" in data:
+            external.add(Path(core).name)
+            continue
         if kind == "portable":
             check(core == "DETECT", f"portable: {path.name} names a core it lacks: {core}")
         else:
@@ -89,6 +98,12 @@ for kind, stage in (("full", "stage"), ("portable", "stage-portable")):
                   f"full: {path.name} names a missing core: {core}")
     infos = len(list((stage / "USRDIR/info").glob("*.info")))
     selfs = sorted(p.name for p in (stage / "USRDIR/cores").glob("*.SELF"))
+    launchers = {n for n in selfs if n.startswith("external_")}
+    selfs = [n for n in selfs if n not in launchers]
+    check(launchers == external and all((stage / "USRDIR/info" / n.replace("_psl1ght.SELF", ".info")).is_file()
+                                        for n in launchers),
+          f"{kind}: launchers {sorted(launchers)} and external emulators' lists {sorted(external)} differ, or an info file is missing")
+    print(f"{kind}: {len(launchers)} external emulators")
     if kind == "portable":
         check(selfs == ["retroarch_libretro_psl1ght.SELF"], f"portable: expected only the menu executable, found {selfs}")
         check(infos >= 40, f"portable: only {infos} core info files (the Core Downloader names cores by them)")

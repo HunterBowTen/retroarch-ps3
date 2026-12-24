@@ -21,6 +21,7 @@ You need a PS3 that installs homebrew packages (CFW; HEN is untested).
    (Bomberman)**, then **Start Core** (full package).
 
 Updating an older install? [Back up your saves first](updating.md#back-up-first).
+Coming from RetroArch PSX CE? [Your saves carry over](updating.md#saves-from-retroarch-psx-ce).
 
 ## 2. Cores
 

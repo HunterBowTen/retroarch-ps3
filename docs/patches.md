@@ -59,6 +59,9 @@ of the commit's title. Newer commits have no number.
 | [0040](https://github.com/HunterBowTen/RetroArch/commit/a855ca0e752e14431f383121e1ca9392b7392184) | menu | The menu no longer draws a system icon that a list refresh has freed, which could freeze the console at the end of a scan |
 | [0041](https://github.com/HunterBowTen/RetroArch/commit/e674af36e1011eadc62a361beaa62fe6a8ffda16) | net | At a start into the menu, looks for a newer RetroRSX in the background and shows what is new, with Remind Me Later and Skip This Version; Settings > Core > Updater Settings turns it off |
 | [0042](https://github.com/HunterBowTen/RetroArch/commit/2a5594120059513391fc8ae07263d90e64b4e340) | rsx | RSX driver: letters in the lists and boxes of Ozone and XMB are no longer stretched by a third, and text stays inside its box |
+| [358d388](https://github.com/HunterBowTen/RetroArch/commit/358d388182) | ps3 | Launchers named `external_*` start emulators that are applications of their own ([external emulators](external-emulators.md)): RetroRSX never starts with one, and their game lists use the emulator's own folder on the internal drive |
+| [56e2730](https://github.com/HunterBowTen/RetroArch/commit/56e2730593) | ps3 | A game started from a playlist uses its own core's info for rewind and netplay, not that of the core before |
+| [c8d4a3f](https://github.com/HunterBowTen/RetroArch/commit/c8d4a3f366) | ps3 | A game without a save gets the one RetroArch PSX CE has for it, copied to the running core's save folder ([what carries over](updating.md#saves-from-retroarch-psx-ce)); `retrorsx/import_saves.c` |
 | none | rsx | CRT TV Picture (240p): on a 480 or 576 row screen each game line fills exactly two rows, so both fields of a CRT TV match |
 
 ### Network and extras (18 December 2026)
@@ -159,7 +162,7 @@ needs testing because of the loop errors below.
 
 ## Core patch index
 
-- **FBNeo** — [0001-psl1ght-keep-zlib-byte](../patches/cores/FBNeo/0001-psl1ght-keep-zlib-byte.patch), [0002-ps3-code-cache-malloc](../patches/cores/FBNeo/0002-ps3-code-cache-malloc.patch)
+- **FBNeo** — [0001-psl1ght-keep-zlib-byte](../patches/cores/FBNeo/0001-psl1ght-keep-zlib-byte.patch), [0002-ps3-code-cache-malloc](../patches/cores/FBNeo/0002-ps3-code-cache-malloc.patch), [0003-sega-system-32-subset](../patches/cores/FBNeo/0003-sega-system-32-subset.patch)
 - **Gearboy** — [0001-ps3-unhide-snprintf](../patches/cores/Gearboy/0001-ps3-unhide-snprintf.patch)
 - **Gearsystem** — [0001-ps3-unhide-snprintf-miniz-stdio](../patches/cores/Gearsystem/0001-ps3-unhide-snprintf-miniz-stdio.patch)
 - **Mu** — [0001-psl1ght-no-fs-external](../patches/cores/Mu/0001-psl1ght-no-fs-external.patch)
@@ -184,3 +187,4 @@ needs testing because of the loop errors below.
 - **vice-libretro** — [0001-ps3-need-strcasestr](../patches/cores/vice-libretro/0001-ps3-need-strcasestr.patch), [0002-ps3-headers-before-macros](../patches/cores/vice-libretro/0002-ps3-headers-before-macros.patch), [0003-ps3-include-math-from-c](../patches/cores/vice-libretro/0003-ps3-include-math-from-c.patch), [0004-ps3-pthread-types-sony-only](../patches/cores/vice-libretro/0004-ps3-pthread-types-sony-only.patch), [0005-psl1ght-archive-like-ps3](../patches/cores/vice-libretro/0005-psl1ght-archive-like-ps3.patch), [0006-psl1ght-skip-sony-time-headers](../patches/cores/vice-libretro/0006-psl1ght-skip-sony-time-headers.patch), [0007-psl1ght-include-path](../patches/cores/vice-libretro/0007-psl1ght-include-path.patch)
 - **vitaquake2** — [0001-psl1ght-shrink-hunks](../patches/cores/vitaquake2/0001-psl1ght-shrink-hunks.patch), [0002-psl1ght-320x240-default](../patches/cores/vitaquake2/0002-psl1ght-320x240-default.patch)
 - [Core metadata · 0001-bluemsx-msx-rom-optional](../patches/core-info/0001-bluemsx-msx-rom-optional.patch)
+- [Core metadata · 0002-fbneo-segas32](../patches/core-info/0002-fbneo-segas32.patch)

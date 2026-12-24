@@ -1,0 +1,23 @@
+# Software Information
+display_name = "Nintendo - Nintendo 64 (Salsa64 app)"
+authors = "ricowp81"
+supported_extensions = "z64|n64|v64"
+corename = "Salsa64"
+categories = "Emulator"
+license = "GPLv2"
+permissions = ""
+display_version = ""
+
+# Hardware Information
+manufacturer = "Nintendo"
+systemname = "Nintendo 64"
+systemid = "nintendo_64"
+
+# Libretro Features
+database = "Nintendo - Nintendo 64"
+supports_no_game = "true"
+savestate = "false"
+cheats = "false"
+needs_fullpath = "true"
+
+description = "Starts Salsa64, a Nintendo 64 emulator that is a PS3 application of its own and has to be installed separately. RetroRSX's saves, settings, filters and menu do not apply to it."

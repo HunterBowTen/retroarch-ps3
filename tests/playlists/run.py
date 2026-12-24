@@ -118,6 +118,32 @@ follow("/ntfs1a:/")
 check("history over three gone drives: only the found one moves",
       paths(history)[1] == on("/dev_usb006", ["gone.sfc"]) + on("/ntfs1a:") + on("/dev_usb007", ["lost.sfc"]))
 
+
+def seed(files, *mounted):
+    """The list made of Nintendo - GameCube, an external emulator's system, with these games."""
+    reset()
+    for f in files:
+        os.makedirs(os.path.dirname(f), exist_ok=True)
+        Path(f).touch()
+    name = "Nintendo - GameCube.lpl"
+    d = {"version": "1.5", "default_core_path": "/x/external_playcube_libretro_psl1ght.SELF",
+         "scan_content_dir": "@ROMS@/gamecube", "internal_content_dir": "/dev_hdd0/GCISO", "items": []}
+    Path("/pkg/defaults/playlists", name).write_text(json.dumps(d, indent=2))
+    follow(*mounted)
+    return paths(LISTS / name)[0] if (LISTS / name).exists() else None
+
+
+# An older RetroArch has no external emulators
+if "internal_content_dir" in Path(LISTS_C).read_text():
+    usb, hdd, ntfs = "/dev_usb000/ROMS/gamecube/a.iso", "/dev_hdd0/GCISO/a.iso", "/ntfs1a:/ROMS/gamecube/a.iso"
+    check("external emulator: games on USB", seed([usb, hdd]) == "/dev_usb000/ROMS/gamecube")
+    check("external emulator: its own folder on the internal drive", seed([hdd]) == "/dev_hdd0/GCISO")
+    check("external emulator: no list for ROMS on the internal drive", seed(["/dev_hdd0/ROMS/gamecube/a.iso"]) is None)
+    check("external emulator: no list for an NTFS drive", seed([ntfs], "/ntfs1a:/") is None)
+    check("external emulator: no games, no list", seed([]) is None)
+else:
+    print("skip  external emulators: not in this RetroArch")
+
 if os.path.isdir("/real"):
     reset()
     before = {}

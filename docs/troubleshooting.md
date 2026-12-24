@@ -53,7 +53,7 @@ check [older overrides](updating.md#update-an-existing-installation).
 Reopen the same game with the same core, filename and PS3 account. Check
 **Settings → Directory** and compare with the [default paths](installing.md#where-everything-ends-up).
 For a state, check the slot and core version. Back up existing files before
-trying to restore anything.
+trying to restore anything. Saves from RetroArch PSX CE: [what carries over](updating.md#saves-from-retroarch-psx-ce).
 
 ## Report a failure
 

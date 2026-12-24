@@ -69,6 +69,7 @@ Refresh again after you copy new games. Games start in the system's default core
 (the full package) or ask for a core (the portable package). A list you delete
 comes back at the next start while its folder exists: rename the folder to hide
 a system. Lists already in your `playlists` folder are never replaced.
+Nintendo 64, GameCube and Dreamcast lists work differently: see [external emulators](external-emulators.md).
 
 | Folder | Lists |
 | --- | --- |
@@ -95,7 +96,7 @@ DOS and the other game engines have no list: start them with **Load Content**.
 
 ### Order of the systems
 
-The menu lists systems by popularity, not by name: PlayStation, SNES, NES, Mega Drive,
+The menu lists systems by popularity, not by name: PlayStation, SNES, NES, Nintendo 64, Mega Drive,
 Game Boy Advance, Game Boy Color, Game Boy, arcade, Neo Geo and CPS come first, then the
 less common consoles, handhelds and computers. The order is our own choice, fixed in
 [patch 0036](https://github.com/HunterBowTen/RetroArch/commit/cfae364744b4118b04c6fe74c044305d464e5cb1). Playlists you

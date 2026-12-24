@@ -267,6 +267,35 @@ ra_obj() {
   printf 'OBJ=%s\n' "$objs"
 }
 
+# The external emulators' launchers: src/external-emulators, one small SELF per info file
+# there, into $EXTERNAL_OUT. They sit among the cores, so the RetroArch tree $1 must know
+# not to start with one (retrorsx/external.h); an older pin gets none.
+EXTERNAL_OUT="$BUILD/external-emulators"
+build_external() {
+  local src="$ROOT/src/external-emulators" log="$LOGS/external-emulators.log" info id cflags key
+  if [ ! -f "$1/retrorsx/external.h" ]; then
+    say "external emulators: left out, this RetroArch has no retrorsx/external.h"
+    rm -rf "$EXTERNAL_OUT" && mkdir -p "$EXTERNAL_OUT"
+    return
+  fi
+  cflags="-O2 -mcpu=cell -Wall -std=gnu99 -I$PS3DEV/ppu/include -DRETRORSX_ID=\"$TITLE_ID\""
+  key="$(cat "$src"/*.[ch] "$src"/info/* | shasum -a 256 | cut -c1-16) $cflags $TOOLCHAIN_ID"
+  [ "$(cat "$EXTERNAL_OUT/key" 2>/dev/null)" = "$key" ] && return 0
+  say "external emulators: building the launchers"
+  rm -rf "$EXTERNAL_OUT" && mkdir -p "$EXTERNAL_OUT/obj" && : > "$log" || return 1
+  for info in "$src"/info/external_*_libretro.info; do
+    id="$(basename "$info" _libretro.info)"
+    # shellcheck disable=SC2086
+    ppu-gcc $cflags -DEMULATOR="\"${id#external_}\"" "$src"/*.c -L"$PS3DEV/ppu/lib" \
+        -lrsx -lgcm_sys -lnp -lsysutil -lsysmodule -lio -llv2 -lrt -lm -o "$EXTERNAL_OUT/obj/$id.elf" >> "$log" 2>&1 &&
+      ppu-strip "$EXTERNAL_OUT/obj/$id.elf" >> "$log" 2>&1 &&
+      sprxlinker "$EXTERNAL_OUT/obj/$id.elf" >> "$log" 2>&1 &&
+      make_self "$EXTERNAL_OUT/obj/$id.elf" "$EXTERNAL_OUT/${id}_libretro_psl1ght.SELF" >> "$log" 2>&1 ||
+      { show_tail "$log"; return 1; }
+  done
+  printf '%s\n' "$key" > "$EXTERNAL_OUT/key"
+}
+
 # Links RetroArch with a core into $OUT/<core>_libretro_psl1ght.SELF.
 link_core() {
   local core="$1"
@@ -481,6 +510,8 @@ fetch_bezels > "$LOGS/bezels-fetch.log" 2>&1 < /dev/null ||
 build_usb_drives || die "could not build the NTFS and exFAT library"
 export PS3_USB_DRIVES="$USB_DRIVES"
 
+build_external "$RA" || die "could not build the external emulators' launchers"
+
 RA_OBJ="$(ra_obj "$RA")" || die "could not list RetroArch's objects"
 
 say "salamander (EBOOT.BIN): building"
@@ -510,6 +541,14 @@ new_stage() {
     rm -rf "$stage/USRDIR/overlays/bezels" || die "could not zip the bezels"
   # Where the BIOS Downloader finds each missing file (patch 0024).
   cp "$ROOT/bios-sources.txt" "$stage/USRDIR/bios-sources.txt"
+  # The external emulators' launchers and their info files.
+  for info in "$EXTERNAL_OUT"/external_*.SELF; do
+    [ -f "$info" ] || continue
+    core="$(basename "$info" _libretro_psl1ght.SELF)"
+    cp "$info" "$stage/USRDIR/cores/" &&
+      cp "$ROOT/src/external-emulators/info/${core}_libretro.info" "$stage/USRDIR/info/" ||
+      die "could not copy the external emulators' launchers"
+  done
   # Empty system playlists, seeded for each ROMS folder found on a drive (patch 0013).
   python3 -I "$ROOT/scripts/playlists.py" "$INFO_SRC" "$ROOT/cores.txt" "$TITLE_ID" \
     "$stage/USRDIR/defaults/playlists" "$@" >&2 || die "could not write the system playlists"
@@ -526,6 +565,8 @@ new_stage() {
   # The menu's icons and font (XMB, the PS3's default menu since patch 0010).
   python3 -I "$ROOT/scripts/xmb-assets.py" "$ASSETS_SRC" "$INFO_SRC" "$ROOT/cores.txt" "$stage/USRDIR/assets" >&2 ||
     die "could not copy the XMB assets"
+  # Without the Chinese and Korean characters, which go to assets/pkg: 6 MB less memory in every game
+  python3 -I "$ROOT/scripts/menu-fonts.py" "$stage/USRDIR/assets" >&2 || die "could not split the menu's fonts"
   # RetroRSX's own wallpaper, to pick in the menu; not the default, as any menu image
   # halves the menu's frame rate on a PS3.
   mkdir -p "$stage/USRDIR/assets/wallpapers" &&

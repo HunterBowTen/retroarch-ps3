@@ -111,6 +111,8 @@ lists Genesis Plus GX under Mega Drive and Master System, which covers Game Gear
   14–27 FPS of 60 on a PS3 under load, with picture errors. It has no fast mode (recompiler)
   for the PS3’s processor. Not measured on a PS3.
 - **PSP, PS2 and later systems:** too heavy for RetroArch on the PS3.
+- **Nintendo 64, GameCube and Dreamcast:** no cores, but RetroRSX can start
+  [separate emulators](external-emulators.md) for them.
 
 ## Measurement details
 

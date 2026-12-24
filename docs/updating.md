@@ -30,6 +30,29 @@ Move the relevant `.opt` (core options) or `.cfg` (override) out of that folder,
 one at a time. Relaunch and compare. Restore the original if it made no
 difference. The installer only seeds missing override files.
 
+## Saves from RetroArch PSX CE
+
+RetroRSX finds the in-game saves of [RetroArch_PSX_CE](https://github.com/crystalct/RetroArch_PSX_CE)
+(RetroArch PSX-Place Community Edition) by itself. When you start a game that has no save in RetroRSX yet,
+it copies the old one to the folder of the core you use, `savefiles/<core>/`. The old files stay as they
+are, and a save you already have in RetroRSX is never replaced.
+
+- Keep the game's file name: saves are found by it.
+- Keep RetroArch PSX CE installed until you have opened each game once in RetroRSX. Deleting it on the XMB
+  deletes its saves too, so [back up](#back-up-first) `/dev_hdd0/game/RETROARCH/USRDIR/savefiles/` first.
+- If you chose another save folder there, RetroRSX reads it from its settings. Saves kept beside the games
+  are not found: copy them to that `savefiles/` folder.
+
+| Carries over | Does not |
+| --- | --- |
+| Cartridge saves (`.srm`) of all systems, Game Boy Advance saves made with VBA Next included | Save states: they depend on the core's version |
+| Sega CD, Famicom Disk System and Neo Geo Pocket saves | Settings, playlists and button remaps |
+| Doom, Quake and Cave Story saves | Computer systems' disks and memory cards (Amiga, C64, DOS and others) |
+| High scores and settings of FB Alpha 2012 and MAME 2003-Plus games | Those of FinalBurn Neo and other MAME versions |
+| The clock of Game Boy games, with the same core (Gearboy or Gambatte) | The clock with another core: set it again in the game |
+
+To import a save again, quit RetroRSX, delete the game's file in `savefiles/<core>/` and start the game.
+
 ## The menu after updating
 
 New installations start in the Ozone menu. An update keeps

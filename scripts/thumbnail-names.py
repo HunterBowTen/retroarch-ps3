@@ -18,7 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
-from playlists import PLAYLISTS  # noqa: E402
+from playlists import EXTERNAL, PLAYLISTS  # noqa: E402
 
 SKIP = {
     "MAME 2003-Plus", "SNK - Neo Geo", "Capcom - CPS-1 and CPS-2", "Commodore - Amiga",
@@ -46,7 +46,7 @@ def names(system, work):
 def main():
     dest = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "assets" / "thumbnail-names"
     dest.mkdir(parents=True, exist_ok=True)
-    systems = sorted({p[0] for p in PLAYLISTS} - SKIP)
+    systems = sorted({p[0] for p in PLAYLISTS + EXTERNAL} - SKIP)
     with tempfile.TemporaryDirectory() as tmp:
         for system in systems:
             found = names(system, Path(tmp))

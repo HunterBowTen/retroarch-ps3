@@ -59,10 +59,13 @@ theme = src / "xmb" / "monochrome"
 cores = {line.split()[2] for line in cores_txt.read_text().splitlines()
          if line.strip() and not line.startswith("#")}
 databases = set()
+# The external emulators' systems too (src/external-emulators)
+infos = sorted((Path(__file__).resolve().parent.parent / "src/external-emulators/info").glob("*.info"))
 for core in cores:
     path = info / f"{core}_libretro.info"
-    if not path.exists():
-        continue
+    if path.exists():
+        infos.append(path)
+for path in infos:
     match = re.search(r'^database\s*=\s*"([^"]*)"', path.read_text(), re.M)
     if match:
         databases.update(d.strip() for d in match.group(1).split("|") if d.strip())
