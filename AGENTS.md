@@ -1,7 +1,8 @@
 # RetroRSX: notes for agents
 
-RetroRSX is a PS3 release of RetroArch: this repository holds the patches, the build scripts, the default
-settings and the docs; RetroArch itself is pinned in `versions.env`.
+RetroRSX is a PS3 release of RetroArch: this repository holds the build scripts, the core patches, the
+default settings and the docs. RetroArch with our changes is the `retrorsx` branch of HunterBowTen/RetroArch, pinned
+in `versions.env`; to change it, read [Change RetroArch](docs/building.md#change-retroarch).
 
 - Build: `scripts/build.sh` (see `docs/building.md`). Check docs and packages with `scripts/check-docs.py`
   and `scripts/ci/check-packages.py`. After a change to `src/usb-drives/` (NTFS and exFAT drives), run

@@ -136,7 +136,7 @@ address. There were no PS3 rooms.
 When you join from the lobby with a different core loaded, RetroArch restarts into the right
 core and passes `-C <host>` and the game path (`tasks/task_netplay_find_content.c:503-560`;
 `frontend/drivers/platform_ps3.c:608-620`). Patch 0002 keeps these arguments
-(`patches/retroarch/0002-ps3-psl1ght-content-argv.patch`). The lobby finds your game file
+(patch 0002). The lobby finds your game file
 through your playlists, so the seeded system playlists (patch 0013) help. **Unverified**
 end to end on a PS3.
 

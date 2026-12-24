@@ -4,7 +4,7 @@ set -uo pipefail
 
 usage() {
   cat >&2 <<'EOF'
-usage: scripts/build.sh [--all] [--portable] [SYSTEM...]
+usage: scripts/build.sh [--all] [--portable] [--retroarch DIR] [SYSTEM...]
 
 Builds RetroArch and the cores of each SYSTEM in cores.txt (default: smoke-test),
 then packs them into a PKG in dist/, and each core into its own zip in
@@ -13,6 +13,10 @@ dist/cores/. --all builds every system but smoke-test.
 --portable also packs a PKG with no cores: RetroArch on its own, which starts
 in the menu; cores are added later from the per-core zips, or from the menu
 (Online Updater > Core Downloader) out of the dist/updater files.
+
+--retroarch builds RetroArch from a local clone instead of the pinned commit, with
+its uncommitted changes and new files. The clone itself is not touched. For testing
+only: the packages are named -local, and the release workflow refuses it.
 
 A system's cores are tried in order of preference: the first core that builds
 becomes its default, the next one its alternate. A core that fails is logged
@@ -59,10 +63,10 @@ die() { say "error: $*"; exit 1; }
 show_tail() { say "log: $1"; tail -n 15 "$1" | sed 's/^/    /' >&2; }
 
 # A short hash of the patches in a folder; empty when it has none.
-patch_id() { cat "$1"/*.patch 2>/dev/null | shasum -a 256 | cut -c1-16; }
+patch_id() { [ -n "$1" ] && cat "$1"/*.patch 2>/dev/null | shasum -a 256 | cut -c1-16; }
 
 # Puts one commit of a repository into dir with the patches of pdir applied, or keeps dir
-# if it already holds that commit with those patches. An optional fifth argument names
+# if it already holds that commit with those patches (pdir may be empty). An optional fifth argument names
 # other inputs built into the tree: a change in it also starts the tree afresh.
 prepare() {
   local url="$1" commit="$2" dir="$3" pdir="$4" extra="${5:-}" stamp p
@@ -76,11 +80,39 @@ prepare() {
   if [ -f "$dir/.gitmodules" ]; then
     git -C "$dir" submodule update -q --init --recursive --depth 1 || return 1
   fi
-  for p in "$pdir"/*.patch; do
+  for p in ${pdir:+"$pdir"/*.patch}; do
     [ -e "$p" ] || continue
     echo "applying $(basename "$p")"
     git -C "$dir" apply --whitespace=nowarn "$p" || { echo "$(basename "$p") does not apply"; return 1; }
   done
+  printf '%s\n' "$stamp" > "$dir/.retroarch-ps3-stamp"
+}
+
+# RetroArch into dir: the pinned commit of our branch, which holds RetroRSX's changes, or
+# with --retroarch the local clone's files. An unchanged clone is not copied again.
+prepare_retroarch() {
+  local dir="$1" from="$RETROARCH_DIR" head state stamp
+  if [ -z "$from" ]; then
+    prepare "$RETROARCH_REPO" "$RETROARCH_COMMIT" "$dir" "" "$RA_IDENTITY"
+    return
+  fi
+  case "$dir" in "$SRC"/*) ;; *) die "refusing to copy outside $SRC: $dir" ;; esac
+  head="$(git -C "$from" rev-parse HEAD)" || return 1
+  state="$( { git -C "$from" diff --binary HEAD
+    git -C "$from" ls-files -z -o --exclude-standard | ( cd "$from" && xargs -0 shasum ); } |
+    shasum -a 256 | cut -c1-16)"
+  stamp="local $head $state $TOOLCHAIN_ID $RA_IDENTITY"
+  [ "$(cat "$dir/.retroarch-ps3-stamp" 2>/dev/null)" = "$stamp" ] && return 0
+  rm -rf "$dir" && mkdir -p "$dir" &&
+    git -C "$dir" init -q &&
+    git -C "$dir" fetch -q --depth 1 "$from" "$head" &&
+    git -C "$dir" -c advice.detachedHead=false checkout -q FETCH_HEAD || return 1
+  if ! git -C "$from" diff --quiet HEAD; then
+    git -C "$from" diff --binary HEAD | git -C "$dir" apply --whitespace=nowarn || return 1
+  fi
+  if [ -n "$(git -C "$from" ls-files -o --exclude-standard | head -n 1)" ]; then
+    ( cd "$from" && git ls-files -z -o --exclude-standard | tar -c --null -T - -f - ) | tar -x -C "$dir" -f - || return 1
+  fi
   printf '%s\n' "$stamp" > "$dir/.retroarch-ps3-stamp"
 }
 
@@ -299,10 +331,15 @@ try_core() {
 systems=""
 label=""
 portable=0
+RETROARCH_DIR=""
 while [ $# -gt 0 ]; do
   case "$1" in
     -h|--help) usage; exit 0 ;;
     --portable) portable=1 ;;
+    --retroarch)
+      [ $# -ge 2 ] || { usage; exit 2; }
+      RETROARCH_DIR="$2"
+      shift ;;
     --all)
       systems="$(grep -v '^#' "$ROOT/cores.txt" | awk '$1 != "smoke-test" && !seen[$1]++ {print $1}')"
       label=full ;;
@@ -327,6 +364,16 @@ fi
 
 # Pins and toolchain.
 . "$ROOT/versions.env"
+if [ -n "$RETROARCH_DIR" ]; then
+  [ -z "${GITHUB_ACTIONS:-}" ] || die "--retroarch is for local tests: a release builds the pinned commit"
+  RETROARCH_DIR="$(git -C "$RETROARCH_DIR" rev-parse --show-toplevel 2>/dev/null)" ||
+    die "--retroarch needs a git clone of RetroArch"
+  # build/src is replaced by the copy, so the source cannot be in there.
+  case "$RETROARCH_DIR/" in "$BUILD"/*) die "--retroarch needs your own clone, not a folder in build/" ;; esac
+  [ -f "$RETROARCH_DIR/Makefile.psl1ght" ] || die "no RetroArch in $RETROARCH_DIR"
+  git -C "$RETROARCH_DIR" merge-base --is-ancestor "$RETROARCH_COMMIT" HEAD 2>/dev/null ||
+    die "$RETROARCH_DIR is not on a branch with RetroRSX's changes (${RETROARCH_COMMIT:0:7}): switch it to retrorsx"
+fi
 [ -n "${PS3DEV:-}" ] || die "set PS3DEV to the ps3toolchain install, e.g. ~/.ps3toolchain/nightly-2026-10-11/ps3dev"
 [ -x "$PS3DEV/ppu/bin/ppu-gcc" ] || die "no ppu-gcc in $PS3DEV/ppu/bin"
 [ -f "$PS3DEV/ppu_rules" ] || die "no PSL1GHT in $PS3DEV (ppu_rules is missing)"
@@ -406,16 +453,20 @@ case "$v_major $v_minor $v_patch ${v_rest:-}" in
   [0-9]" "[0-9]" "[0-9]" " | [0-9]" "[0-9]" "[1-9][0-9]" ") APP_VER="$(printf '%d%d.%02d' "$v_major" "$v_minor" "$v_patch")" ;;
   *) die "VERSION must be MAJOR.MINOR.PATCH with MAJOR and MINOR below 10 and PATCH below 100, not $VERSION" ;;
 esac
-PKG_BASE="$DIST/$(printf '%s' "$NAME" | tr '[:upper:]' '[:lower:]')-$VERSION"
+PKG_BASE="$DIST/$(printf '%s' "$NAME" | tr '[:upper:]' '[:lower:]')-$VERSION${RETROARCH_DIR:+-local}"
 
 mkdir -p "$SRC/cores" "$LOGS" "$OUT" "$DIST"
 rm -rf "$RUN" && mkdir -p "$RUN"
 say "PS3DEV $PS3DEV: $(ppu-gcc --version | head -n 1)"
 
-# RetroArch at the pin, with patches/retroarch applied. Kept between runs while the pin and patches stay the same.
-say "RetroArch ${RETROARCH_COMMIT:0:7}: preparing"
-prepare "$RETROARCH_REPO" "$RETROARCH_COMMIT" "$RA" "$ROOT/patches/retroarch" "$RA_IDENTITY" > "$LOGS/retroarch-fetch.log" 2>&1 < /dev/null ||
-  { show_tail "$LOGS/retroarch-fetch.log"; die "could not fetch or patch RetroArch"; }
+# RetroArch with RetroRSX's changes. Kept between runs while its source stays the same.
+if [ -n "$RETROARCH_DIR" ]; then
+  say "RetroArch from $RETROARCH_DIR: $(git -C "$RETROARCH_DIR" rev-parse --abbrev-ref HEAD), $(git -C "$RETROARCH_DIR" rev-list --count "$RETROARCH_COMMIT..HEAD") commits after the pin, $(git -C "$RETROARCH_DIR" status --porcelain | wc -l | tr -d ' ') uncommitted files"
+else
+  say "RetroArch ${RETROARCH_COMMIT:0:7}: preparing"
+fi
+prepare_retroarch "$RA" > "$LOGS/retroarch-fetch.log" 2>&1 < /dev/null ||
+  { show_tail "$LOGS/retroarch-fetch.log"; die "could not fetch RetroArch"; }
 
 prepare "$CORE_INFO_REPO" "$CORE_INFO_COMMIT" "$INFO_SRC" "$ROOT/patches/core-info" > "$LOGS/core-info-fetch.log" 2>&1 < /dev/null ||
   { show_tail "$LOGS/core-info-fetch.log"; die "could not fetch libretro-core-info"; }
@@ -568,8 +619,8 @@ fi
 if [ $portable -eq 1 ]; then
   # RetroArch with no core, built in a tree of its own: HAVE_STATIC_DUMMY changes griffin.o.
   say "RetroArch with no core: preparing"
-  prepare "$RETROARCH_REPO" "$RETROARCH_COMMIT" "$RA_DUMMY" "$ROOT/patches/retroarch" "$RA_IDENTITY" > "$LOGS/retroarch-dummy-fetch.log" 2>&1 < /dev/null ||
-    { show_tail "$LOGS/retroarch-dummy-fetch.log"; die "could not fetch or patch RetroArch"; }
+  prepare_retroarch "$RA_DUMMY" > "$LOGS/retroarch-dummy-fetch.log" 2>&1 < /dev/null ||
+    { show_tail "$LOGS/retroarch-dummy-fetch.log"; die "could not fetch RetroArch"; }
   say "RetroArch with no core: building"
   dummy_obj="$(ra_obj "$RA_DUMMY" HAVE_STATIC_DUMMY=1)" || die "could not list RetroArch's objects"
   # The ELF depends only on RetroArch's objects: a new NTFS and exFAT library would not relink it.

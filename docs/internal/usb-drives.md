@@ -19,7 +19,7 @@ drive, so only a PS3 can test it.
 | exFAT | [`usb_exfat.c`](../../src/usb-drives/usb_exfat.c), [`diskio.c`](../../src/usb-drives/diskio.c), [`ffconf.h`](../../src/usb-drives/ffconf.h) | FatFs R0.16, read-only, UTF-8 names, one volume per port |
 | NTFS | libntfs_ext (ManaGunZ's copy, pinned in `versions.env`) | `ntfsMount` with `NTFS_READ_ONLY \| NTFS_IGNORE_HIBERFILE`, a 128 KiB cache per volume; its `ps3ntfs_*` calls |
 | Build | `build_usb_drives` in `scripts/build.sh` | fetches both libraries and compiles everything into `build/out/usb-drives/libps3usbdrives.a` |
-| RetroArch | patch [0030](../../patches/retroarch/0030-ps3-ntfs-exfat-usb-drives.patch) | links the library, scans in `get_env`, unmounts in `deinit` and before every exitspawn, lists the drives in *Load Content*, adds their `ROMS` folders to the system playlists |
+| RetroArch | patch [0030](https://github.com/HunterBowTen/RetroArch/commit/db76dbc86b5a70f6c7dbfb13c81e1cd799b83399) | links the library, scans in `get_env`, unmounts in `deinit` and before every exitspawn, lists the drives in *Load Content*, adds their `ROMS` folders to the system playlists |
 
 - **Scan** (`ps3_usb_drives_scan`): a port with a system `/dev_usbNNN` is FAT32 and left to the system.
   For any other port with a device (`PS3_NTFS_IsInserted`), the scan tries NTFS first: GPT partitions (our

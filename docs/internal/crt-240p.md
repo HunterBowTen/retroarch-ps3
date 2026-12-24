@@ -15,12 +15,12 @@ With the picture part alone, a player turns 240p on with CRT Toolset and then st
 
 ## The parked prototype
 
-`scripts/build.sh` applies every patch in `patches/retroarch`, so the prototype is kept out of it. To take it up,
+A build holds every commit of the fork's `retrorsx` branch, so the prototype is kept out of it. To take it up,
 move these to:
 
 | In `crt-240p/` | Goes to |
 | --- | --- |
-| `rsx-crt-tv-picture.patch` | `patches/retroarch/`, with the next free number |
+| `rsx-crt-tv-picture.patch` | `git apply` in the RetroArch clone, on a branch from `retrorsx` ([how](../building.md#change-retroarch)) |
 | `crt-tv-test.sh` | `scripts/` (tests the placement on the computer) |
 | `crt-tv-test.c` | `tests/crt-tv/test.c` |
 | `crt-tv-rows.py` | `scripts/ps3-test/` (counts differing row pairs in a screenshot) |

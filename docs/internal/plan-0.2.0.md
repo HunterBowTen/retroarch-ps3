@@ -39,7 +39,8 @@ fast enough.
 
 The limits are proposals, to be adjusted once step 0 gives real numbers.
 
-**One feature, one patch, one build flag** in `scripts/build.sh`. Dropping a feature is then removing a line.
+**One feature, one build flag** in `scripts/build.sh`, with its RetroArch code in
+[files of our own](../building.md#change-retroarch). Dropping a feature is then removing a line.
 
 ## 0. Baseline
 

@@ -59,7 +59,7 @@ jobs:
       - run: scripts/usb-drives-test.sh
 
   build:
-    # The smoke-test build: every patch applies, RetroArch and the NTFS and exFAT library compile
+    # The smoke-test build: the pinned RetroArch and the NTFS and exFAT library compile
     # for the PS3 and link with one core, and the package is made. The cores themselves are
     # built only by the release workflow.
     name: PS3 build (smoke test)
