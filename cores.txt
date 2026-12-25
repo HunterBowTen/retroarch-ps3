@@ -95,7 +95,7 @@ zxspectrum     1  fuse                 https://github.com/libretro/fuse-libretro
 #aside zx81           1  81                   https://github.com/libretro/81-libretro.git                 master     23d3c04f6b0ad608a70a6a958aa2164952a35444  Makefile           .                    -
 cpc            1  cap32                https://github.com/libretro/libretro-cap32.git              master     53ad3c3757fb8a7db1e77188248414be21ae20a0  Makefile           .                    -
 #aside cpc            2  crocods              https://github.com/libretro/libretro-crocods.git            master     a9c63b29443715ae2add392010fca4eae7f93e67  Makefile           .                    -
-dos            1  dosbox_svn           https://github.com/libretro/dosbox-svn                      libretro   46a3164fc0f1e808ae56143d81698b00fb6b4781  Makefile.libretro  libretro             -
+dos            1  dosbox_svn           https://github.com/Gabarsolon/ps3-dosbox                    main       1da962e6e57439e57dc3d47ebff62d327ce5bab3  Makefile.libretro  core/libretro        -
 #aside x1             1  x1                   https://github.com/libretro/xmil-libretro.git               master     b04001664e6f2620e04bc5408b3decda4a185f54  Makefile.libretro  libretro             -
 #aside thomson        1  theodore             https://github.com/Zlika/theodore.git                       master     d2930a07e87c8c0cf64ce1673f8bd4309600fa6f  Makefile           .                    -
 #aside bk             1  bk                   https://github.com/libretro/bk-emulator.git                 master     92042a753289cedf05e7e6bd8e75849f83e48966  Makefile.libretro  .                    -

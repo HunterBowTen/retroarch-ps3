@@ -45,7 +45,8 @@ Recompiler**, restart the content and compare. If a title crashes, try disabling
 it and report both results. HEN performance is unverified.
 
 For Quake II, check 320×240 and threaded video. For DOSBox, the Keen test used
-5,000 cycles. Quake II runs at 53–60 FPS, depending on the scene. If you updated,
+5,000 cycles; the core now sets them by itself. If an old game runs too fast, choose
+**fixed** cycles in its core options. Quake II runs at 53–60 FPS, depending on the scene. If you updated,
 check [older overrides](updating.md#update-an-existing-installation).
 
 ## Missing saves
