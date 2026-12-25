@@ -23,6 +23,7 @@ their list and run inside RetroRSX, with its menu over them, at the speed of the
 | | RPCS3 | PS3 |
 | --- | --- | --- |
 | Test programs, interpreter | 59.9 fields a second | **28.1 with SPUs off, 28.5 with them on** |
+| Test program, recompiler, SPUs on | can't run generated code | **59.9 fields a second**, full speed; emulation 1.8 ms a field instead of 34.8 |
 | Three to five starts in one session | same memory each time | no trend: 29.6 to 33.7 MB left |
 | Draw jobs on SPUs | works with the dynamic interpreter; the other modes are RPCS3's own faults | 144 of 144, none late |
 | NotDC's self-test | | 19,515 checks, 0 failed |
@@ -30,11 +31,13 @@ their list and run inside RetroRSX, with its menu over them, at the speed of the
 
 - **Free memory:** 5 MB more since the menu's fonts are split (`scripts/menu-fonts.py`): the Chinese and Korean characters are in two files of their own, which
   RetroArch loads when a text needs them.
-- **The code cache should work.** lv2's page query (syscall 351, logged at every start) says that this PS3 maps the program's code as writable.
-  Salsa64's author saw a hang on Evilnat 4.91, so this is a good sign, not a proof.
-- **Not tested:** the recompiler, a real BIOS and real games, sound by ear, memory cards, rumble.
+- **The recompiler runs on the PS3** (24 December 2026, evening), from the program's own text segment, at the first try and without a freeze. Reset, Close Content and
+  a second start work; 23.5 MB of memory left, 25.6 after the log fix below. Step 5 is done, and no PS3MAPI memory is needed.
+- NotDC wrote two lines into the log at every field with the recompiler: the filter in `libretro.cpp` missed them, because GCC turns `printf` into `puts`. Fixed.
+- **Not tested:** a real BIOS and real games, sound by ear, memory cards, rumble.
 
-**Next:** the first start of the recompiler (step 5, with the owner there), then real games.
+**Next:** real games. They need the owner's `dc_boot.bin` in `USRDIR/system/dc/`; without it a game ends with a message. The test program is only a triangle, a square and
+a tone, so its speed says little about a real game's.
 
 ## The limits, and how to get past each
 

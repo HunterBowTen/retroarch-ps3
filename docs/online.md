@@ -97,7 +97,7 @@ DOS and the other game engines have no list: start them with **Load Content**.
 ### Order of the systems
 
 The menu lists systems by popularity, not by name: PlayStation, SNES, NES, Nintendo 64, Mega Drive,
-Game Boy Advance, Game Boy Color, Game Boy, arcade, Neo Geo and CPS come first, then the
+Game Boy Advance, Game Boy Color, Game Boy, arcade, Neo Geo, CPS, GameCube and Dreamcast come first, then the
 less common consoles, handhelds and computers. The order is our own choice, fixed in
 [patch 0036](https://github.com/HunterBowTen/RetroArch/commit/cfae364744b4118b04c6fe74c044305d464e5cb1). Playlists you
 make yourself follow in alphabetical order.

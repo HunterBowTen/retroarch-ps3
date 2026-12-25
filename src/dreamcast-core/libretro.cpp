@@ -91,10 +91,10 @@ static int put(const char *fmt, va_list ap)
 	static size_t at;
 	char text[1024];
 	int n;
-	/* Once per field here, once per game in NotDC. */
-	if (!strncmp(fmt, "recSh4: starting", 16) || !strncmp(fmt, "[jit] main loop", 15) || !strncmp(fmt, "Sh4: accuracy", 13))
-		return 0;
 	n = vsnprintf(text, sizeof text, fmt, ap);
+	/* Once per field here, once per game in NotDC. The text, not fmt: GCC turns some printf() into puts(). */
+	if (!strncmp(text, "recSh4: starting", 16) || !strncmp(text, "[jit] main loop", 15) || !strncmp(text, "Sh4: accuracy", 13))
+		return 0;
 	for (const char *p = text; *p; p++)
 	{
 		if (*p != '\n' && at < sizeof line - 1)
