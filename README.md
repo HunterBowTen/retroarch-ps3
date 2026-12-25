@@ -55,6 +55,8 @@ RetroRSX is free software under the [GNU GPL v3][app_license]. Each core keeps i
 restrict commercial use. RetroRSX is an independent build, not affiliated with libretro or Sony
 Interactive Entertainment. RetroArch is a trademark of libretro. [Credits](docs/credits.md)
 
+Brewology forum: [HunterBowTen](https://www.brewology.com/forum/memberlist.php?mode=viewprofile&u=405726)
+
 [pkg]: https://github.com/HunterBowTen/retroarch-ps3/releases/latest/download/retrorsx-0.2.0-full.pkg
 [pkg_portable]: https://github.com/HunterBowTen/retroarch-ps3/releases/latest/download/retrorsx-0.2.0-portable.pkg
 [app_downloads]: https://github.com/HunterBowTen/retroarch-ps3/releases
