@@ -33,7 +33,7 @@ Some systems also need [BIOS files](docs/bios.md).
 ## Guides
 
 - [Installation and file locations](docs/installing.md) · [USB drives](docs/usb-drives.md) · [Updates and backups](docs/updating.md)
-- [Controls and saves](docs/playing-games.md) · [Settings](docs/configuring.md) · [Netplay and downloads](docs/online.md) · [Troubleshooting](docs/troubleshooting.md)
+- [Controls and saves](docs/playing-games.md) · [Settings](docs/configuring.md) · [Netplay and downloads](docs/online.md) · [PS3 Net Server](docs/ps3netsrv.md) · [Troubleshooting](docs/troubleshooting.md)
 - [Build from source](docs/building.md) · [PS3 patches](docs/patches.md) · [Test checklist](docs/ps3-test-checklist.md) · [Releasing](docs/releasing.md)
 
 ## License

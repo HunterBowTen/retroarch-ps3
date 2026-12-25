@@ -57,7 +57,12 @@ RetroRSX ships an empty list (playlist) for each system in the
 `ROMS/<folder>` on a USB drive (`/dev_usb000` to `/dev_usb007`, or an
 [NTFS or exFAT drive](usb-drives.md#ntfs-and-exfat-drives)) or `/dev_hdd0/ROMS`
 with something in it, it adds that system's list to the menu, with the system's icon.
-Empty folders get no list, so the menu shows only systems you have games for. Each list
+When [PS3 Net Server](ps3netsrv.md) is configured it also seeds lists from the share's
+`Roms/<system>` folders (the libretro database names, e.g. `Roms/Nintendo - Game Boy`;
+PlayStation cues in `PSXISO/`), with `scan_content_dir` set to the `ps3net://` folder.
+A local folder wins over the share, and empty folders or an offline server get no new
+lists. One **Refresh All Playlists** fills both local and network lists. Empty folders
+get no list, so the menu shows only systems you have games for. Each list
 covers one folder: if several drives have the system, a USB drive comes before `/dev_hdd0`. To fill a list:
 
 1. Go to **Settings → Playlists → Manage Playlists**.
@@ -68,7 +73,13 @@ covers one folder: if several drives have the system, a USB drive comes before `
 Refresh again after you copy new games. Games start in the system's default core
 (the full package) or ask for a core (the portable package). A list you delete
 comes back at the next start while its folder exists: rename the folder to hide
-a system. Lists already in your `playlists` folder are never replaced.
+a system. Lists already in your `playlists` folder are never replaced. A list seeded
+from the share is kept when the server is offline or its address is cleared.
+
+The lists can also be filled on a computer straight from a ps3netsrv share with
+`scripts/share_playlists.py`: give it the package's starter playlists, the share
+path and the server's IP address, and it writes filled `.lpl` files to copy into
+the console's playlists folder, for when refreshing on the PS3 is too slow.
 
 | Folder | Lists |
 | --- | --- |

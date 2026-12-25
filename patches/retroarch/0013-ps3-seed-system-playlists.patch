@@ -1,6 +1,6 @@
 --- a/frontend/drivers/platform_ps3.c
 +++ b/frontend/drivers/platform_ps3.c
-@@ -334,6 +334,7 @@
+@@ -334,6 +334,7 @@ static bool frontend_ps3_init_user_paths(void)
     if (!ps3_user_data_migrate(g_defaults.dirs[DEFAULT_DIR_PORT]))
        return false;
     ps3_user_defaults_seed(g_defaults.dirs[DEFAULT_DIR_PORT]);
@@ -8,13 +8,24 @@
     return true;
  }
  
+diff --git a/frontend/drivers/platform_ps3_paths.c b/frontend/drivers/platform_ps3_paths.c
+index 237fe8e..379e998 100644
 --- a/frontend/drivers/platform_ps3_paths.c
 +++ b/frontend/drivers/platform_ps3_paths.c
-@@ -322,4 +322,132 @@
+@@ -16,6 +16,9 @@
+ #include "platform_ps3_paths.h"
+ #include "../../defaults.h"
+ #include "../../file_path_special.h"
++#ifdef HAVE_PS3NETCLIENT
++#include "../../configuration.h"
++#endif
  
+ /* Builds under another title ID keep their users' data apart. */
+ #ifndef PS3_USER_DIR_NAME
+@@ -323,3 +326,317 @@ bool ps3_user_defaults_seed(const char *root)
     fill_pathname_join(src, root, "defaults/config", sizeof(src));
     return ps3_copy_tree(src, g_defaults.dirs[DEFAULT_DIR_MENU_CONFIG], 0);
-+}
+ }
 +
 +/* The ROMS folders a template's "@ROMS@" may stand for, in order */
 +static const char *const ps3_roms_roots[] = {
@@ -33,6 +44,144 @@
 +      string_list_free(list);
 +   return ret;
 +}
++
++/* State shared by the system probes of one seeding run: the server is
++ * checked once, only when a system is missing locally and has no list.
++ * Seeding runs at start, one call at a time. */
++struct ps3_playlist_net
++{
++   char base[PATH_MAX_LENGTH];
++   bool probed;
++   bool reachable;
++   bool roms_loaded;
++   struct string_list *roms;
++};
++
++static struct ps3_playlist_net ps3_playlist_net_state;
++
++#ifdef HAVE_PS3NETCLIENT
++/* The configured PS3 Net Server address, or NULL when none is set */
++static const char *ps3_playlist_net_server(void)
++{
++   settings_t *settings = config_get_ptr();
++   if (settings && settings->arrays.ps3net_server[0])
++      return settings->arrays.ps3net_server;
++   return NULL;
++}
++
++/* ps3net://<server>, without a trailing slash */
++static void ps3_playlist_net_base(char *base, size_t len,
++      const char *server)
++{
++   size_t n = strlen(server);
++   while (n && server[n - 1] == '/')
++      n--;
++   snprintf(base, len, "ps3net://%.*s", (int)n, server);
++}
++
++/* Whether a folder written in a playlist may be pruned: it is empty or
++ * gone for a local folder; for a ps3net:// folder only when the server
++ * is configured, the folder is reachable and it is empty. A list on an
++ * offline server, or one whose server setting was cleared, is kept. */
++static bool ps3_playlist_folder_prunable(const char *folder)
++{
++   if (string_starts_with(folder, "ps3net://"))
++   {
++      struct string_list *list;
++      bool empty;
++      if (!ps3_playlist_net_server())
++         return false;
++      /* An unreachable folder (offline server, trimmed share) keeps
++       * its list; a reachable empty one is pruned. */
++      if (!(list = dir_list_new(folder, NULL, true, false, false, false)))
++         return false;
++      empty = list->size == 0;
++      string_list_free(list);
++      return empty;
++   }
++   return !ps3_dir_has_entries(folder);
++}
++
++static bool ps3_playlist_net_listed(const struct string_list *list,
++      const char *name)
++{
++   size_t i;
++   if (!list)
++      return false;
++   for (i = 0; i < list->size; i++)
++      if (     list->elems[i].data
++            && string_is_equal(path_basename(list->elems[i].data), name))
++         return true;
++   return false;
++}
++
++/* The share folder for a system template, or "" when it is missing or
++ * empty. The Roms folder is listed once, so systems absent from the
++ * share cost no probe. PlayStation's cues live in PSXISO/ on the share
++ * the server exports; no other system gets an alias. */
++static void ps3_playlist_net_folder(struct ps3_playlist_net *net,
++      const char *stem, char *url, size_t len)
++{
++   if (!net->probed)
++   {
++      char root[PATH_MAX_LENGTH];
++      snprintf(root, sizeof(root), "%s/", net->base);
++      net->probed    = true;
++      net->reachable = path_is_directory(root);
++   }
++   url[0] = '\0';
++   if (!net->reachable)
++      return;
++   if (!net->roms_loaded)
++   {
++      char roms[PATH_MAX_LENGTH];
++      snprintf(roms, sizeof(roms), "%s/Roms", net->base);
++      net->roms_loaded = true;
++      net->roms        = dir_list_new(roms, NULL, true, false, false, false);
++   }
++   if (ps3_playlist_net_listed(net->roms, stem))
++   {
++      snprintf(url, len, "%s/Roms/%s", net->base, stem);
++      if (ps3_dir_has_entries(url))
++         return;
++      url[0] = '\0';
++   }
++   if (string_is_equal(stem, "Sony - PlayStation"))
++   {
++      char alias[PATH_MAX_LENGTH];
++      snprintf(alias, sizeof(alias), "%s/PSXISO", net->base);
++      if (ps3_dir_has_entries(alias))
++         strlcpy(url, alias, len);
++   }
++}
++#else
++static const char *ps3_playlist_net_server(void)
++{
++   return NULL;
++}
++
++static void ps3_playlist_net_base(char *base, size_t len,
++      const char *server)
++{
++   (void)server;
++   if (len)
++      base[0] = '\0';
++}
++
++static bool ps3_playlist_folder_prunable(const char *folder)
++{
++   return !ps3_dir_has_entries(folder);
++}
++
++static void ps3_playlist_net_folder(struct ps3_playlist_net *net,
++      const char *stem, char *url, size_t len)
++{
++   (void)net;
++   (void)stem;
++   if (len)
++      url[0] = '\0';
++}
++#endif
 +
 +/* Removes a system list that still has no games when its folder is
 + * empty or gone, so the menu shows only systems with games; it is
@@ -62,7 +211,7 @@
 +         && (size_t)(end - at) < sizeof(folder))
 +   {
 +      strlcpy(folder, at, (size_t)(end - at) + 1);
-+      if (!ps3_dir_has_entries(folder))
++      if (ps3_playlist_folder_prunable(folder))
 +         filestream_delete(path);
 +   }
 +   free(buf);
@@ -110,9 +259,25 @@
 +      }
 +      break;
 +   }
++   if (!ret && ps3_playlist_net_state.base[0])
++   {
++      char stem[PATH_MAX_LENGTH];
++      char url[PATH_MAX_LENGTH];
++      char *text = NULL;
++      strlcpy(stem, path_basename(src), sizeof(stem));
++      path_remove_extension(stem);
++      ps3_playlist_net_folder(&ps3_playlist_net_state, stem, url, sizeof(url));
++      if (     url[0]
++            && (text = string_replace_substring((const char*)buf,
++                  (size_t)len, at, (size_t)(end - at), url, strlen(url))))
++      {
++         ret = filestream_write_file_atomic(dst, text, strlen(text));
++         free(text);
++      }
++   }
 +   free(buf);
 +   return ret;
- }
++}
 +
 +void ps3_user_playlists_seed(const char *root)
 +{
@@ -141,19 +306,540 @@
 +            ps3_playlist_seed_one(src, path, roots);
 +      }
 +   }
++   /* PS3 Net Server share: lists for systems with no local folder, when
++    * the server is configured. A local folder wins over the share. */
++   ps3_playlist_net_state.base[0]     = '\0';
++   ps3_playlist_net_state.probed      = false;
++   ps3_playlist_net_state.reachable   = false;
++   ps3_playlist_net_state.roms_loaded = false;
++   ps3_playlist_net_state.roms        = NULL;
++   if (ps3_playlist_net_server())
++      ps3_playlist_net_base(ps3_playlist_net_state.base,
++            sizeof(ps3_playlist_net_state.base),
++            ps3_playlist_net_server());
++   if (     ps3_playlist_net_state.base[0]
++         && path_mkdir(g_defaults.dirs[DEFAULT_DIR_PLAYLIST]))
++   {
++      for (i = 0; i < list->size; i++)
++      {
++         const char *src = list->elems[i].data;
++         fill_pathname_join(path, g_defaults.dirs[DEFAULT_DIR_PLAYLIST],
++               path_basename(src), sizeof(path));
++         if (path_is_valid(path))
++            ps3_playlist_prune_empty(path);
++         if (!path_is_valid(path))
++            ps3_playlist_seed_one(src, path, roots);
++      }
++   }
++   if (ps3_playlist_net_state.roms)
++      string_list_free(ps3_playlist_net_state.roms);
++   ps3_playlist_net_state.base[0]     = '\0';
++   ps3_playlist_net_state.probed      = false;
++   ps3_playlist_net_state.reachable   = false;
++   ps3_playlist_net_state.roms_loaded = false;
++   ps3_playlist_net_state.roms        = NULL;
 +   string_list_free(list);
 +}
 --- a/frontend/drivers/platform_ps3_paths.h
 +++ b/frontend/drivers/platform_ps3_paths.h
-@@ -17,6 +17,11 @@
+@@ -17,6 +17,12 @@ bool ps3_user_data_migrate(const char *root);
  /* Copies root's defaults/config (per-core overrides and options) to
   * the user's config directory, skipping files the user already has */
  bool ps3_user_defaults_seed(const char *root);
 +/* Copies root's defaults/playlists to the user's playlist directory
-+ * for each system whose ROMS folder on a drive holds something, skipping
-+ * playlists the user has, and removes the empty ones whose folder is
-+ * empty or gone */
++ * for each system whose ROMS folder on a drive holds something, or
++ * whose folder on a configured PS3 Net Server share holds something
++ * (local wins), skipping playlists the user has, and removes the empty
++ * ones whose folder is empty or gone */
 +void ps3_user_playlists_seed(const char *root);
  bool ps3_config_import(const char *path, char *dest, size_t len);
  
  RETRO_END_DECLS
+--- a/retroarch.c
++++ b/retroarch.c
+@@ -221,6 +221,9 @@
+ #include "core_session.h"
+ #include "dynamic.h"
+ #include "defaults.h"
++#ifdef HAVE_PS3NETCLIENT
++#include "frontend/drivers/platform_ps3_paths.h"
++#endif
+ #include "driver.h"
+ #include "msg_hash.h"
+ #include "paths.h"
+@@ -9396,6 +9399,14 @@ static bool retroarch_parse_input_and_config(
+           && path_is_empty(RARCH_PATH_CONFIG_DEFAULT))
+          path_set(RARCH_PATH_CONFIG_DEFAULT,
+                path_get(RARCH_PATH_CONFIG));
++#ifdef HAVE_PS3NETCLIENT
++#if defined(__PS3__)
++      /* The PS3 frontend seeds playlists before the config is read, so
++       * it only sees local ROMS folders; seed again now that the PS3
++       * Net Server address is loaded. Existing lists are kept. */
++      ps3_user_playlists_seed(g_defaults.dirs[DEFAULT_DIR_PORT]);
++#endif
++#endif
+    }
+ 
+    verbosity_enabled = verbosity_is_enabled();
+--- a/samples/frontend/ps3_user_paths/Makefile
++++ b/samples/frontend/ps3_user_paths/Makefile
+@@ -22,6 +22,17 @@ SOURCES := ps3_user_paths_test.c \
+    $(COMMON)/string/rstrtod.c \
+    $(COMMON)/vfs/vfs_implementation.c \
+    $(COMMON)/time/rtime.c
++# With the ps3net:// backend (patch 0043), exercise seeding from a PS3 Net
++# Server share too; patch 0013 builds without it.
++ifneq ($(wildcard $(ROOT)/libretro-common/vfs/vfs_implementation_ps3net.c),)
++SOURCES += \
++   $(COMMON)/vfs/vfs_implementation_ps3net.c \
++   $(COMMON)/net/net_ps3net.c \
++   $(COMMON)/net/net_socket.c \
++   $(COMMON)/net/net_compat.c \
++   $(COMMON)/features/features_cpu.c
++CFLAGS += -DHAVE_PS3NETCLIENT
++endif
+ OBJS := $(call sample_objs,$(SOURCES:.c=.o))
+ CFLAGS += -O2 -Wall -Wextra -std=gnu89 -DIS_SALAMANDER -I$(ROOT) -I$(COMMON)/include
+ 
+--- a/samples/frontend/ps3_user_paths/ps3_user_paths_test.c
++++ b/samples/frontend/ps3_user_paths/ps3_user_paths_test.c
+@@ -13,8 +13,28 @@
+ 
+ #include "defaults.h"
+ #include "frontend/drivers/platform_ps3_paths.h"
++#ifdef HAVE_PS3NETCLIENT
++#include "configuration.h"
++#include "libretro-common/vfs/vfs_implementation_ps3net.h"
++#ifndef _WIN32
++#include <sys/socket.h>
++#include <sys/select.h>
++#include <sys/stat.h>
++#include <sys/types.h>
++#include <sys/wait.h>
++#include <netinet/in.h>
++#include <arpa/inet.h>
++#include <dirent.h>
++#include <signal.h>
++#include <unistd.h>
++#endif
++#endif
+ 
+ struct defaults g_defaults;
++#ifdef HAVE_PS3NETCLIENT
++static settings_t test_settings;
++settings_t *config_get_ptr(void) { return &test_settings; }
++#endif
+ 
+ static int failures;
+ 
+@@ -353,12 +373,409 @@ static void check_migrate(void)
+    free(p);
+ }
+ 
++static bool file_contains(const char *path, const char *text)
++{
++   void *buf   = NULL;
++   int64_t len = 0;
++   bool ret    = false;
++   if (filestream_read_file(path, &buf, &len))
++   {
++      char *copy = (char*)malloc((size_t)len + 1);
++      if (copy)
++      {
++         memcpy(copy, buf, (size_t)len);
++         copy[len] = '\0';
++         ret       = strstr(copy, text) != NULL;
++         free(copy);
++      }
++      free(buf);
++   }
++   return ret;
++}
++
++#if defined(HAVE_PS3NETCLIENT) && !defined(_WIN32)
++static const char *mock_root;
++
++static void mock_put16(unsigned char *p, unsigned v)
++{
++   p[0] = (unsigned char)(v >> 8);
++   p[1] = (unsigned char)v;
++}
++
++static void mock_put32(unsigned char *p, unsigned v)
++{
++   p[0] = (unsigned char)(v >> 24);
++   p[1] = (unsigned char)(v >> 16);
++   p[2] = (unsigned char)(v >> 8);
++   p[3] = (unsigned char)v;
++}
++
++static void mock_put64(unsigned char *p, unsigned long long v)
++{
++   mock_put32(p, (unsigned)(v >> 32));
++   mock_put32(p + 4, (unsigned)v);
++}
++
++static int mock_read(int fd, void *buf, size_t len)
++{
++   size_t got = 0;
++   while (got < len)
++   {
++      ssize_t r = recv(fd, (char*)buf + got, len - got, 0);
++      if (r <= 0)
++         return -1;
++      got += (size_t)r;
++   }
++   return 0;
++}
++
++static int mock_write(int fd, const void *buf, size_t len)
++{
++   size_t sent = 0;
++   while (sent < len)
++   {
++      ssize_t r = send(fd, (const char*)buf + sent, len - sent, 0);
++      if (r <= 0)
++         return -1;
++      sent += (size_t)r;
++   }
++   return 0;
++}
++
++static void mock_path(char *out, size_t len, const char *path)
++{
++   size_t n;
++   const char *p = path;
++   while (*p == '/')
++      p++;
++   strlcpy(out, mock_root, len);
++   if (*p)
++   {
++      if (out[0])
++         strlcat(out, "/", len);
++      strlcat(out, p, len);
++   }
++   n = strlen(out);
++   while (n > 1 && out[n - 1] == '/')
++      out[--n] = '\0';
++}
++
++/* A minimal ps3netsrv: open directory, read entries and stat, enough for
++ * dir_list_new() and the playlist seeding probes. */
++static void mock_conn(int fd)
++{
++   unsigned char cmd[16];
++   unsigned char out[36];
++   char path[PATH_MAX_LENGTH];
++   char full[PATH_MAX_LENGTH];
++   char dirpath[PATH_MAX_LENGTH];
++   DIR *dir = NULL;
++   dirpath[0] = '\0';
++
++   while (mock_read(fd, cmd, sizeof(cmd)) == 0)
++   {
++      unsigned op   = ((unsigned)cmd[0] << 8) | cmd[1];
++      unsigned plen = ((unsigned)cmd[2] << 8) | cmd[3];
++      struct stat st;
++      if (plen >= sizeof(path) || (plen && mock_read(fd, path, plen) != 0))
++         break;
++      path[plen] = '\0';
++      if (op == 0x122a) /* OPEN_DIR */
++      {
++         int ok = 0;
++         char reply[4];
++         if (dir)
++         {
++            closedir(dir);
++            dir = NULL;
++         }
++         mock_path(full, sizeof(full), path);
++         if (stat(full, &st) == 0 && S_ISDIR(st.st_mode)
++               && (dir = opendir(full)))
++         {
++            strlcpy(dirpath, full, sizeof(dirpath));
++            ok = 1;
++         }
++         mock_put32((unsigned char*)reply, ok ? 0 : 0xffffffffu);
++         if (mock_write(fd, reply, sizeof(reply)) != 0)
++            break;
++      }
++      else if (op == 0x122f) /* READ_DIR_ENTRY_V2 */
++      {
++         struct dirent *ent = NULL;
++         int found = 0;
++         memset(out, 0, 35);
++         if (dir)
++         {
++            while ((ent = readdir(dir)))
++            {
++               if (!strcmp(ent->d_name, ".") || !strcmp(ent->d_name, ".."))
++                  continue;
++               snprintf(full, sizeof(full), "%s/%s", dirpath, ent->d_name);
++               if (stat(full, &st) == 0)
++               {
++                  found = 1;
++                  break;
++               }
++            }
++         }
++         if (!found)
++            mock_put64(out, 0xffffffffffffffffULL);
++         else
++         {
++            size_t n = strlen(ent->d_name);
++            mock_put64(out, S_ISDIR(st.st_mode) ? 0 : (unsigned long long)st.st_size);
++            mock_put64(out + 8, (unsigned long long)st.st_mtime);
++            mock_put64(out + 16, (unsigned long long)st.st_ctime);
++            mock_put64(out + 24, (unsigned long long)st.st_atime);
++            mock_put16(out + 32, (unsigned)n);
++            out[34] = S_ISDIR(st.st_mode) ? 1 : 0;
++            if (mock_write(fd, out, 35) != 0
++                  || mock_write(fd, ent->d_name, n) != 0)
++               break;
++            continue;
++         }
++         if (mock_write(fd, out, 35) != 0)
++            break;
++      }
++      else if (op == 0x1230) /* STAT_FILE */
++      {
++         int ok;
++         memset(out, 0, 33);
++         mock_path(full, sizeof(full), path);
++         ok = stat(full, &st) == 0;
++         if (!ok)
++            mock_put64(out, 0xffffffffffffffffULL);
++         else
++         {
++            mock_put64(out, S_ISDIR(st.st_mode) ? 0 : (unsigned long long)st.st_size);
++            mock_put64(out + 8, (unsigned long long)st.st_mtime);
++            mock_put64(out + 16, (unsigned long long)st.st_ctime);
++            mock_put64(out + 24, (unsigned long long)st.st_atime);
++            out[32] = S_ISDIR(st.st_mode) ? 1 : 0;
++         }
++         if (mock_write(fd, out, 33) != 0)
++            break;
++      }
++      else
++         break;
++   }
++   if (dir)
++      closedir(dir);
++}
++
++static int mock_listen(unsigned *port)
++{
++   int fd;
++   struct sockaddr_in addr;
++   socklen_t len = sizeof(addr);
++   if ((fd = socket(AF_INET, SOCK_STREAM, 0)) < 0)
++      return -1;
++   memset(&addr, 0, sizeof(addr));
++   addr.sin_family      = AF_INET;
++   addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
++   addr.sin_port        = 0;
++   if (     bind(fd, (struct sockaddr*)&addr, sizeof(addr)) < 0
++         || listen(fd, 8) < 0
++         || getsockname(fd, (struct sockaddr*)&addr, &len) < 0)
++   {
++      close(fd);
++      return -1;
++   }
++   *port = ntohs(addr.sin_port);
++   return fd;
++}
++
++static int mock_start(int listen_fd)
++{
++   int pid = (int)fork();
++   if (pid == 0)
++   {
++      for (;;)
++      {
++         int c = accept(listen_fd, NULL, NULL);
++         if (c < 0)
++            _exit(0);
++         mock_conn(c);
++         close(c);
++      }
++   }
++   return pid;
++}
++
++static void mock_stop(int pid, int listen_fd)
++{
++   if (pid > 0)
++   {
++      kill(pid, SIGTERM);
++      waitpid(pid, NULL, 0);
++   }
++   if (listen_fd >= 0)
++      close(listen_fd);
++}
++
++static void write_playlist(const char *path, const char *content_dir)
++{
++   char text[PATH_MAX_LENGTH * 2];
++   snprintf(text, sizeof(text),
++         "{\n"
++         "  \"default_core_path\": \"/dev_hdd0/game/RRSX00001/USRDIR/cores/test.SELF\",\n"
++         "  \"default_core_name\": \"Test Core\",\n"
++         "  \"scan_content_dir\": \"%s\",\n"
++         "  \"scan_db_usage\": 4,\n"
++         "  \"items\": []\n"
++         "}\n", content_dir);
++   filestream_write_file(path, text, (int64_t)strlen(text));
++}
++
++static void check_playlists(void)
++{
++   char share[PATH_MAX_LENGTH];
++   char seed[PATH_MAX_LENGTH];
++   char templates[PATH_MAX_LENGTH];
++   char user[PATH_MAX_LENGTH];
++   char path[PATH_MAX_LENGTH];
++   char dir[PATH_MAX_LENGTH];
++   char file[PATH_MAX_LENGTH];
++   char user2[PATH_MAX_LENGTH];
++   char playlists2[PATH_MAX_LENGTH];
++   char gb_url[] = "ps3net://127.0.0.1/Roms/Nintendo - Game Boy";
++   char gbc_url[] = "ps3net://127.0.0.1/Roms/Nintendo - Game Boy Color";
++   char s32x_url[] = "ps3net://127.0.0.1/Roms/Sega - 32X";
++   char psx_url[] = "ps3net://127.0.0.1/PSXISO";
++   unsigned port = 0;
++   int listen_fd   = -1;
++   int pid         = -1;
++   int probe_fd    = -1;
++   struct ps3net_settings cfg;
++   struct string_list *entries;
++
++   remove_tree(ROOT);
++   CHECK(path_mkdir(ROOT), "playlists: setup");
++   join(share, ROOT, "share");
++   join(path, share, "Roms");
++   join(dir, path, "Nintendo - Game Boy");
++   CHECK(path_mkdir(dir), "playlists: setup");
++   join(file, dir, "game.gb");
++   CHECK(write_text(file, "gb"), "playlists: setup");
++   join(dir, path, "Nintendo - Game Boy Color");
++   CHECK(path_mkdir(dir), "playlists: setup");
++   join(dir, share, "PSXISO");
++   CHECK(path_mkdir(dir), "playlists: setup");
++   join(file, dir, "Ace Combat (USA).cue");
++   CHECK(write_text(file, "cue"), "playlists: setup");
++
++   join(seed, ROOT, "seedroot");
++   join(path, seed, "defaults");
++   join(templates, path, "playlists");
++   CHECK(path_mkdir(templates), "playlists: setup");
++   join(file, templates, "Nintendo - Game Boy.lpl");
++   write_playlist(file, "@ROMS@/gb");
++   join(file, templates, "Nintendo - Game Boy Color.lpl");
++   write_playlist(file, "@ROMS@/gb");
++   join(file, templates, "Sega - 32X.lpl");
++   write_playlist(file, "@ROMS@/sega32x");
++   join(file, templates, "Sony - PlayStation.lpl");
++   write_playlist(file, "@ROMS@/psx");
++
++   join(user, ROOT, "user");
++   user_dirs_at(user);
++   mock_root = share;
++   listen_fd = mock_listen(&port);
++   CHECK(listen_fd >= 0, "playlists: mock server listening");
++   if (listen_fd >= 0)
++      pid = mock_start(listen_fd);
++   CHECK(pid > 0, "playlists: mock server started");
++   cfg.server_address = "127.0.0.1";
++   cfg.port           = port;
++   cfg.timeout        = 2;
++   CHECK(ps3net_init_cfg(&cfg), "playlists: config");
++   strlcpy(test_settings.arrays.ps3net_server, "127.0.0.1",
++         sizeof(test_settings.arrays.ps3net_server));
++
++   ps3_user_playlists_seed(seed);
++
++   join(path, g_defaults.dirs[DEFAULT_DIR_PLAYLIST], "Nintendo - Game Boy.lpl");
++   CHECK(path_is_valid(path), "playlists: Game Boy list seeded from the share");
++   CHECK(file_contains(path, "\"scan_content_dir\": \"ps3net://127.0.0.1/Roms/Nintendo - Game Boy\""),
++         "playlists: Game Boy scan folder is the share URL");
++   CHECK(file_contains(path, "\"default_core_path\": \"/dev_hdd0/game/RRSX00001/USRDIR/cores/test.SELF\"")
++         && file_contains(path, "\"default_core_name\": \"Test Core\""),
++         "playlists: default core fields kept");
++   join(path, g_defaults.dirs[DEFAULT_DIR_PLAYLIST], "Nintendo - Game Boy Color.lpl");
++   CHECK(!path_is_valid(path), "playlists: an empty share folder gets no list");
++   join(path, g_defaults.dirs[DEFAULT_DIR_PLAYLIST], "Sega - 32X.lpl");
++   CHECK(!path_is_valid(path), "playlists: a missing share folder gets no list");
++   join(path, g_defaults.dirs[DEFAULT_DIR_PLAYLIST], "Sony - PlayStation.lpl");
++   CHECK(file_contains(path, "\"scan_content_dir\": \"ps3net://127.0.0.1/PSXISO\""),
++         "playlists: PlayStation seeds from PSXISO");
++
++   entries = dir_list_new(gb_url, NULL, true, false, false, false);
++   CHECK(entries && entries->size == 1
++         && strstr(entries->elems[0].data, "game.gb") != NULL,
++         "playlists: dir_list_new lists the share folder");
++   if (entries)
++      string_list_free(entries);
++
++   /* A reachable empty folder prunes; a missing folder or offline server keeps */
++   join(path, g_defaults.dirs[DEFAULT_DIR_PLAYLIST], "Nintendo - Game Boy Color.lpl");
++   write_playlist(path, gbc_url);
++   join(file, g_defaults.dirs[DEFAULT_DIR_PLAYLIST], "Sega - 32X.lpl");
++   write_playlist(file, s32x_url);
++   ps3_user_playlists_seed(seed);
++   CHECK(!path_is_valid(path), "playlists: empty reachable share folder is pruned");
++   CHECK(path_is_valid(file), "playlists: unreachable share folder keeps its list");
++
++   mock_stop(pid, listen_fd);
++   pid = -1;
++   listen_fd = -1;
++   join(path, g_defaults.dirs[DEFAULT_DIR_PLAYLIST], "Sony - PlayStation.lpl");
++   write_playlist(path, psx_url);
++   ps3_user_playlists_seed(seed);
++   CHECK(path_is_valid(path), "playlists: offline server keeps its list");
++
++   /* No server setting: nothing seeded, no connection attempted, lists kept */
++   strlcpy(test_settings.arrays.ps3net_server, "",
++         sizeof(test_settings.arrays.ps3net_server));
++   ps3_user_playlists_seed(seed);
++   join(path, g_defaults.dirs[DEFAULT_DIR_PLAYLIST], "Nintendo - Game Boy.lpl");
++   CHECK(path_is_valid(path), "playlists: clearing the server keeps the lists");
++   join(user2, ROOT, "user2");
++   user_dirs_at(user2);
++   join(playlists2, user2, "playlists");
++   probe_fd = mock_listen(&port);
++   CHECK(probe_fd >= 0, "playlists: probe listener");
++   if (probe_fd >= 0)
++   {
++      fd_set rfds;
++      struct timeval tv;
++      FD_ZERO(&rfds);
++      FD_SET(probe_fd, &rfds);
++      tv.tv_sec  = 0;
++      tv.tv_usec = 100000;
++      ps3_user_playlists_seed(seed);
++      CHECK(select(probe_fd + 1, &rfds, NULL, NULL, &tv) <= 0,
++            "playlists: no network probe without a server setting");
++      CHECK(!path_is_directory(playlists2),
++            "playlists: no list seeded without a server setting");
++      close(probe_fd);
++      probe_fd = -1;
++   }
++
++   mock_stop(pid, listen_fd);
++   remove_tree(ROOT);
++}
++#endif
++
+ int main(void)
+ {
+    check_paths();
+    check_legacy();
+    check_import();
+    check_migrate();
++#if defined(HAVE_PS3NETCLIENT) && !defined(_WIN32)
++   check_playlists();
++#endif
+    if (failures)
+    {
+       fprintf(stderr, "PS3 user paths: %d failed\n", failures);
