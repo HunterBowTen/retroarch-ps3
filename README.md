@@ -6,7 +6,7 @@ RetroRSX is a fork of [RetroArch](https://github.com/libretro/RetroArch) for the
 Browse games by system in Ozone, download box art as you scroll, or switch to the PS3-style XMB menu.
 RetroRSX installs alongside the official version and keeps its cores, settings and saves separate.
 
-**[Download 0.1.84 (full)][pkg]** · [Release notes][app_latest] · [Supported systems](docs/cores.md) · [Features](docs/features.md) · [Screenshots](docs/features.md#screenshots)
+**[Download 0.2.0 (full)][pkg]** · [Release notes][app_latest] · [Supported systems](docs/cores.md) · [Features](docs/features.md) · [Screenshots](docs/features.md#screenshots)
 
 ![RetroRSX in the Ozone menu](docs/screenshots/menu-ozone.png)
 
@@ -32,6 +32,8 @@ Some systems also need [BIOS files](docs/bios.md).
 
 ### Notes
 
+- Sega 32X games now run up to three times faster: Knuckles' Chaotix plays at a steady 60 FPS. Needs custom firmware with Cobra.
+  [Test results](docs/cores.md#consoles-and-handhelds)
 - For real 240p on a CRT TV, install [CRT Toolset](https://github.com/Gabarsolon/ps3-240p/releases/latest) (custom firmware 4.93 only)
   and turn 240p on there before you start RetroRSX. [How to set it up](docs/online.md#crt-tv-240p)
 - For Nintendo 64, GameCube and Dreamcast games, install [Salsa64](https://github.com/ricowp81/Salsa64/releases), PlayCube or [NotDC](https://github.com/Mayo1970/NotDC-PS3/releases): RetroRSX lists the
@@ -51,8 +53,8 @@ RetroRSX is free software under the [GNU GPL v3][app_license]. Each core keeps i
 restrict commercial use. RetroRSX is an independent build, not affiliated with libretro or Sony
 Interactive Entertainment. RetroArch is a trademark of libretro. [Credits](docs/credits.md)
 
-[pkg]: https://github.com/HunterBowTen/retroarch-ps3/releases/latest/download/retrorsx-0.1.84-full.pkg
-[pkg_portable]: https://github.com/HunterBowTen/retroarch-ps3/releases/latest/download/retrorsx-0.1.84-portable.pkg
+[pkg]: https://github.com/HunterBowTen/retroarch-ps3/releases/latest/download/retrorsx-0.2.0-full.pkg
+[pkg_portable]: https://github.com/HunterBowTen/retroarch-ps3/releases/latest/download/retrorsx-0.2.0-portable.pkg
 [app_downloads]: https://github.com/HunterBowTen/retroarch-ps3/releases
 [app_latest]: https://github.com/HunterBowTen/retroarch-ps3/releases/latest
 [app_license]: LICENSE

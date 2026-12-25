@@ -44,6 +44,10 @@ with the dynamic recompiler. Check **Quick Menu → Core Options → System → 
 Recompiler**, restart the content and compare. If a title crashes, try disabling
 it and report both results. HEN performance is unverified.
 
+32X games need Cobra for full speed: Knuckles' Chaotix ran at 60 FPS with PicoDrive's
+recompiler and 30 without. Check **Quick Menu → Core Options → Performance → Dynamic
+Recompilers**, then restart the game.
+
 For Quake II, check 320×240 and threaded video. For DOSBox, the Keen test used
 5,000 cycles. Quake II runs at 53–60 FPS, depending on the scene. If you updated,
 check [older overrides](updating.md#update-an-existing-installation).

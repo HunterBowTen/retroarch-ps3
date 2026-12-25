@@ -9,8 +9,8 @@ You need a PS3 that installs homebrew packages (CFW; HEN is untested).
 
 | Package | Size | Choose it when |
 | --- | --- | --- |
-| `retrorsx-0.1.84-full.pkg` | ~250 MB | You want all 43 cores at once. Works offline, except bezels, box art and the online features. |
-| `retrorsx-0.1.84-portable.pkg` | ~10 MB | You want the menu alone and will add cores yourself. |
+| `retrorsx-0.2.0-full.pkg` | ~250 MB | You want all 43 cores at once. Works offline, except bezels, box art and the online features. |
+| `retrorsx-0.2.0-portable.pkg` | ~10 MB | You want the menu alone and will add cores yourself. |
 
 1. Copy the package to the root of a [FAT32 USB drive](usb-drives.md#drive-format). The PS3's
    installer reads only FAT32. Your games can also be on an
