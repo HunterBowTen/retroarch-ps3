@@ -46,10 +46,10 @@ above: Sega CD and SG-1000 (Genesis Plus GX) and ColecoVision (blueMSX).
 | PlayStation | PCSX-ReARMed | 240p Test Suite | 59.9 / 60 | 256×240 | Dynamic Recompiler enabled (lightrec). The same test reached 20 FPS with the interpreter and up to 119 FPS with fast-forward | Content | Near target |
 | SNES / Super Famicom | Snes9x | 240p Test Suite | 61.4 / 60.1 | 256×224 | — | Content | Near target |
 | SNES / Super Famicom | Snes9x 2010 | 240p Test Suite | 60.0 / 60.1 | 256×224 | — | Content | Near target |
-| NES / Famicom | Nestopia | 240p Test Suite | 59.9 / 60.1 | 256×224 | RetroRSX turns the core’s composite NTSC filter off for a sharp picture | Content | Near target |
-| NES / Famicom | FCEUmm | Spacegulls | 60.1 / 60.1 | 256×224 | — | Content | Near target |
 | Mega Drive / Genesis | Genesis Plus GX | 240p Test Suite | 59.9 / 59.9 | 256×192 | — | Content | Near target |
 | Mega Drive / Genesis | PicoDrive | 240p Test Suite | 59.9 / 60 | 320×240 | — | Content | Near target |
+| NES / Famicom | Nestopia | 240p Test Suite | 59.9 / 60.1 | 256×224 | RetroRSX turns the core’s composite NTSC filter off for a sharp picture | Content | Near target |
+| NES / Famicom | FCEUmm | Spacegulls | 60.1 / 60.1 | 256×224 | — | Content | Near target |
 | Game Boy Advance | mGBA | Celeste Classic | 59.9 / 59.7 | 240×160 | — | Content | Near target |
 | Game Boy Advance | gpSP | Celeste Classic | 60.0 / 59.7 | 240×160 | — | Content | Near target |
 | Game Boy / Color | Gearboy | Tobu Tobu Girl | 59.8 / 59.7 | 160×144 | — | Content | Near target |
