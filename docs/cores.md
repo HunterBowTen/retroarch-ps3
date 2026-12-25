@@ -80,7 +80,7 @@ lists Genesis Plus GX under Mega Drive and Master System, which covers Game Gear
 
 | System | Core | Tested with | FPS on PS3 | Resolution | Settings and notes | Coverage | Speed |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| DOS | DOSBox-SVN | Commander Keen 1 | 59.9 / 60 | 320×200 | 5,000 fixed CPU cycles: the default 10,000 ran at 31 FPS | Content | Near target |
+| DOS | DOSBox-SVN | Commander Keen 1 | 59.9 / 60 | 320×200 | This sample is from the earlier core at 5,000 fixed cycles. The current core has a dynamic recompiler and sets the cycles by itself: Doom draws 35 pictures per second (the game’s own limit), Quake 39 and Duke Nukem 3D 34 at 640×480 | Content | Near target |
 | Commodore 64 | VICE x64 | BASIC screen | 50.1 / 50.1 | 384×272 | The fast C64 model. The exact one, x64sc, was removed: 27 FPS | Startup | Near target |
 | Amiga | PUAE | AROS start screen | 50.1 / 50 | 360×287 | Threaded video. Earlier builds reached 41–45, or 30 without it | Startup | Near target |
 | ZX Spectrum | Fuse | BASIC screen | 50.1 / 50 | 320×240 | — | Startup | Near target |

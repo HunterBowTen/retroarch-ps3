@@ -16,3 +16,6 @@
 - NTFS drives through Estwald's [libntfs_ext](https://github.com/Estwald/libntfs_ext) (GPL v2 or later; the
   copy in [ManaGunZ](https://github.com/Zarh/ManaGunZ)), exFAT drives through ChaN's
   [FatFs](https://elm-chan.org/fsw/ff/) (BSD-style licence).
+- DOS through [ps3-dosbox](https://github.com/Gabarsolon/ps3-dosbox): DOSBox by the DOSBox Team, its
+  libretro port, and a PowerPC recompiler based on the one by jmarsh, retro100 and dborth in
+  [dosbox-wii](https://github.com/dborth/dosbox-wii).

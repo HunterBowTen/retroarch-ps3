@@ -121,8 +121,9 @@ Cores may still show their own missing-file messages.
 
 ### Core fixes
 
-- DOSBox-SVN: libco fix, and 5,000 fixed CPU cycles by default on the PS3 (the
-  default 10,000 ran at half speed).
+- DOSBox-SVN: built from [ps3-dosbox](https://github.com/Gabarsolon/ps3-dosbox), the
+  libretro core with a dynamic recompiler for the PPU. It carries its PS3 fixes itself,
+  so it needs no patches here.
 - PCSX-ReARMed: PSL1GHT `MAXPATHLEN` fix, interpreter fallback when the dynarec
   can’t start, and two dynarec (lightrec) fixes for the PS3’s 64-bit PowerPC
   calling convention. The 240p Test Suite reached 59.9 FPS on Cobra, up from
@@ -159,7 +160,6 @@ needs testing because of the loop errors below.
 - **Mu** — [0001-psl1ght-no-fs-external](../patches/cores/Mu/0001-psl1ght-no-fs-external.patch)
 - **blueMSX-libretro** — [0001-cbios-when-system-rom-missing](../patches/cores/blueMSX-libretro/0001-cbios-when-system-rom-missing.patch)
 - **cannonball** — [0001-ps3-std-log-cxx-only](../patches/cores/cannonball/0001-ps3-std-log-cxx-only.patch)
-- **dosbox-svn** — [0001-psl1ght-target](../patches/cores/dosbox-svn/0001-psl1ght-target.patch), [0002-include-string-h](../patches/cores/dosbox-svn/0002-include-string-h.patch), [0003-psl1ght-missing-libc](../patches/cores/dosbox-svn/0003-psl1ght-missing-libc.patch), [0004-libco-keep-entry-toc](../patches/cores/dosbox-svn/0004-libco-keep-entry-toc.patch), [0005-psl1ght-5000-cycles](../patches/cores/dosbox-svn/0005-psl1ght-5000-cycles.patch)
 - **ecwolf** — [0001-psl1ght-big-endian](../patches/cores/ecwolf/0001-psl1ght-big-endian.patch)
 - **fbalpha2012_neogeo** — [0001-burner-include-stdio](../patches/cores/fbalpha2012_neogeo/0001-burner-include-stdio.patch)
 - **fuse-libretro** — [0001-psl1ght-include-path](../patches/cores/fuse-libretro/0001-psl1ght-include-path.patch)
