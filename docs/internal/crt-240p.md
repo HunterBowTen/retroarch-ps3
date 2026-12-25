@@ -9,9 +9,39 @@ Nothing here has run on a PS3 with a CRT TV.
 | Part | State |
 | --- | --- |
 | **Picture:** each game line on exactly two rows (a setting, **CRT TV Picture (240p)**) | Built, checked in RPCS3. For 480i/576i and for CRT Toolset's 240p/288p |
-| **Switch:** RetroRSX puts the TV output into 240p itself | Not started: needs the author's permission, and a console with a CRT |
+| **Switch:** RetroRSX puts the TV output into 240p itself | Local test build only, using the bundled CRT Toolset app. Hardware verification and redistribution permission remain open |
 
 With the picture part alone, a player turns 240p on with CRT Toolset and then starts RetroRSX.
+
+## Local CRT Toolset build
+
+Use the modified RetroArch fork and the local CRT Toolset source folder with the
+[build environment](../building.md#commands). Both inputs are read only.
+
+```sh
+scripts/build.sh --retroarch ../RetroArch --crt-toolset ../ps3-240p nes
+bash scripts/crt-toolset-test.sh ../ps3-240p
+```
+
+The `-local-crt-nes` package shares the usual RetroRSX title ID. These actions are
+compiled into the local cores. Downloading a release core replaces its menu with
+the release menu. The normal build and its separate CRT Toolset instructions are unchanged.
+
+1. Use analog SD output on 4.93 CFW with Cobra and PS3MAPI. Close any game.
+2. Open **Settings → Video → Scaling → CRT TV Picture / 240p Setup**.
+   Left and right change only the picture. OK enables line doubling and opens
+   Toolset after a normal quit. If saving settings on exit is disabled, turn
+   line doubling on again after returning.
+3. Use **Test 240p** or **Test PAL 288p**. Confirm only if the picture is stable.
+   Toolset has a 15-second timeout. **Enable** also deploys its background
+   plugin to `/dev_hdd0/plugins/vsh_240p.sprx`, which can replace a previous copy.
+4. Press Circle in Toolset's main menu to start RetroRSX again. The PS menu's
+   Quit goes to XMB. Confirmed timing remains system-wide until reboot. The stock
+   options that mention saving a boot default change a separate persistent setting.
+
+The host test uses the generated app with mock video, input and exit calls.
+It checks returning to the launcher and respecting system quit. It cannot
+verify a physical signal, the plugin, or an NPDRM restart on a console.
 
 ## The picture part
 
