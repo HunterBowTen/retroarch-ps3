@@ -24,7 +24,7 @@ defaults can stay local.
 | [0010](../patches/retroarch/0010-ps3-xmb-menu-defaults.patch) | Ozone menu; XMB in Dark Purple, no menu shader | Local default |
 | [0011](../patches/retroarch/0011-ps3-https-retrossl.patch) | HTTPS: RetroArch's TLS client, outside `griffin.o`; PS3 hardware random numbers | Upstream candidate |
 | [0012](../patches/retroarch/0012-ps3-online-updater.patch) | Online Updater and Core Downloader, from this release | Local default |
-| [0013](../patches/retroarch/0013-ps3-seed-system-playlists.patch) | Seed a system playlist for each `ROMS` folder that holds something; remove seeded lists still empty whose folder is empty | Shipped behavior |
+| [0013](../patches/retroarch/0013-ps3-seed-system-playlists.patch) | Seed a system playlist for each `ROMS` folder that holds something, or from a configured PS3 Net Server share's `Roms/<system>` (`PSXISO` for PlayStation; needs 0043); remove seeded lists still empty whose folder is empty | Shipped behavior |
 | [0014](../patches/retroarch/0014-ps3-thumbnails-and-extras-defaults.patch) | Thumbnails downloaded on demand, title screens, save state screenshots, core names in lists | Local default |
 | [0015](../patches/retroarch/0015-ps3-thumbnails-from-github.patch) | Download thumbnails from the libretro-thumbnails repositories, matching a game's name against the repository's names (`names-<system>.txt` from the downloads site, which `scripts/thumbnail-names.py` writes): short region tags, `The X`, then the same title in another region | Local workaround |
 | [0016](../patches/retroarch/0016-rsx-crt-filter.patch) | RSX driver: CRT Filter setting (Off, Scanlines, CRT) with built-in fragment programs | Upstream candidate |
@@ -54,6 +54,7 @@ defaults can stay local.
 | [0040](../patches/retroarch/0040-menu-drop-freed-system-icons.patch) | The menu no longer draws a system icon that a list refresh has freed, which could freeze the console at the end of a scan | Local only |
 | [0041](../patches/retroarch/0041-ps3-tell-about-a-new-version.patch) | At a start into the menu, looks for a newer RetroRSX in the background and shows what is new, with Remind Me Later and Skip This Version; Settings > Core > Updater Settings turns it off | Local only |
 | [0042](../patches/retroarch/0042-rsx-menu-text-in-its-own-width.patch) | RSX driver: letters in the lists and boxes of Ozone and XMB are no longer stretched by a third, and text stays inside its box | Not sent yet |
+| [0043](../patches/retroarch/0043-ps3netsrv-network-vfs.patch) | `ps3net://` network VFS backend for PS3 Net Server: browse and stream games from a ps3netsrv share, with `ps3net_server`, `ps3net_port` and `ps3net_timeout` under Settings → Network ([how](ps3netsrv.md)) | Upstream candidate |
 
 ### Network and extras (18 December 2026)
 
@@ -73,9 +74,13 @@ defaults can stay local.
   copied to the user's playlists for each system whose `ROMS` folder on
   `/dev_usb000`–`007`, an NTFS or exFAT drive (patch 0030) or `/dev_hdd0` holds a file
   or folder, with that path put in.
-  A seeded list that is still empty is removed at start when its folder is empty or
-  gone, and comes back once the folder holds something, so the menu shows only
-  systems with games.
+  With PS3 Net Server configured (0043), a system with no local folder is also seeded
+  from `ps3net://<server>/Roms/<system>` (PlayStation from `/PSXISO`) when that
+  folder holds something; local wins and an offline server adds nothing. A seeded
+  list that is still empty is removed at start when its folder is empty or gone
+  (for a `ps3net://` list, only when the server is configured, reachable and the
+  folder empty), and comes back once the folder holds something, so the menu shows
+  only systems with games.
 - **Defaults (0014):** see [online features](online.md). Each costs menu or save
   time on a PS3, still to measure.
 - **Thumbnails (0015):** `thumbnails.libretro.com` listed no files and answered 404

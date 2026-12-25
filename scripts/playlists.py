@@ -6,7 +6,8 @@
 Each playlist is named after its libretro database, so XMB shows the system's icon, and
 records a scan of its ROMS folder: Refresh Playlist fills it. "@ROMS@" stands for the
 ROMS folder; RetroArch (patch 0013) copies a playlist to the user's playlists only when
-that folder exists on a drive, and puts the drive's path in. The CORE arguments are the
+that folder exists on a drive, or on a configured PS3 Net Server share
+(`Roms/<system>`, or `PSXISO` for PlayStation), and puts that path in. The CORE arguments are the
 cores in the package: a system's playlist starts its games in its first core among them
 (cores.txt order), or asks for a core when none is in the package (the portable one).
 """

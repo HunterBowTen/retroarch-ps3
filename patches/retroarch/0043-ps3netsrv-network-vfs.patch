@@ -1,0 +1,3128 @@
+Subject: VFS: ps3net:// backend for PS3 Net Server (ps3netsrv)
+Upstream: local only
+
+Adds a read-only ps3net:// VFS scheme that speaks the ps3netsrv TCP protocol
+(port 38008 by default). libretro-common/net/net_ps3net.c implements the
+protocol over net_compat (stat, open/read at offset, directory entries V2,
+64 KiB read chunks and request timeouts); vfs_implementation_ps3net.c gives
+it the same shape as the NFS backend, with one connection per open file or
+directory. Wired into the VFS switches, content loading (VFS-aware cores
+stream, others are staged into the cache directory), the file browser and
+Settings > Network (ps3net_server, ps3net_port, ps3net_timeout), with a
+Load Content entry and host tests against a live ps3netsrv server.
+
+--- a/Makefile.common
++++ b/Makefile.common
+@@ -3314,9 +3314,11 @@ endif
+ # The built-in NFSv3 client and its nfs:// VFS backend. Needs only
+ # networking; the console Makefiles do not set it.
+ ifeq ($(HAVE_RETRONFS), 1)
+-   DEFINES += -DHAVE_NFSCLIENT -DHAVE_RETRONFS
++   DEFINES += -DHAVE_NFSCLIENT -DHAVE_RETRONFS -DHAVE_PS3NETCLIENT
+    OBJ     += $(LIBRETRO_COMM_DIR)/net/net_nfs3.o \
+-              $(LIBRETRO_COMM_DIR)/vfs/vfs_implementation_nfs.o
++              $(LIBRETRO_COMM_DIR)/vfs/vfs_implementation_nfs.o \
++              $(LIBRETRO_COMM_DIR)/net/net_ps3net.o \
++              $(LIBRETRO_COMM_DIR)/vfs/vfs_implementation_ps3net.o
+ endif
+ 
+ # The background prefetcher the network backends read through, built
+--- a/Makefile.psl1ght
++++ b/Makefile.psl1ght
+@@ -153,6 +153,7 @@ SHARED_FLAGS := -DHAVE_GCM \
+ 		-DHAVE_7ZIP \
+ 		-DHAVE_CHD \
+ 		-DHAVE_RCHD \
++		-DHAVE_PS3NETCLIENT \
+ 
+ CFLAGS += -std=gnu99 $(SHARED_FLAGS)
+ CXXFLAGS += $(SHARED_FLAGS)
+--- a/config.def.h
++++ b/config.def.h
+@@ -2502,3 +2502,8 @@
+ #define DEFAULT_NFS_VERSION 3
+ #define DEFAULT_NFS_READAHEAD 0
+ #define DEFAULT_NFS_MAX_READAHEAD 16384
++
++/* PS3 Net Server (ps3net://): default TCP port and request timeout in
++ * seconds. */
++#define DEFAULT_PS3NET_PORT 38008
++#define DEFAULT_PS3NET_TIMEOUT 5
+--- a/configuration.c
++++ b/configuration.c
+@@ -2236,6 +2236,9 @@ static struct config_array_setting *populate_settings_array(
+    SETTING_ARRAY("cloud_sync_nfs_subdir",                 settings->arrays.cloud_sync_nfs_subdir, false, NULL, true);
+ #endif
+ #endif
++#ifdef HAVE_PS3NETCLIENT
++   SETTING_ARRAY("ps3net_server",                         settings->arrays.ps3net_server, false, NULL, true);
++#endif
+ #ifdef HAVE_SMBCLIENT
+    SETTING_ARRAY_SENSITIVE("smb_client_username",         settings->arrays.smb_client_username, false, NULL, true);
+    SETTING_ARRAY_SENSITIVE("smb_client_password",         settings->arrays.smb_client_password, false, NULL, true);
+@@ -4567,6 +4570,10 @@ static struct config_uint_setting *populate_settings_uint(
+    SETTING_UINT("nfs_version",                   &settings->uints.nfs_version, true, DEFAULT_NFS_VERSION, false);
+    SETTING_UINT("nfs_readahead",                 &settings->uints.nfs_readahead, true, DEFAULT_NFS_READAHEAD, false);
+ #endif
++#ifdef HAVE_PS3NETCLIENT
++   SETTING_UINT("ps3net_port",                   &settings->uints.ps3net_port, true, DEFAULT_PS3NET_PORT, false);
++   SETTING_UINT("ps3net_timeout",                &settings->uints.ps3net_timeout, true, DEFAULT_PS3NET_TIMEOUT, false);
++#endif
+ #ifdef HAVE_MENU
+    SETTING_UINT("menu_thumbnails",               &settings->uints.gfx_thumbnails, true, DEFAULT_GFX_THUMBNAILS_DEFAULT, false);
+    SETTING_UINT("menu_left_thumbnails",          &settings->uints.menu_left_thumbnails, true, DEFAULT_MENU_LEFT_THUMBNAILS_DEFAULT, false);
+--- a/configuration.h
++++ b/configuration.h
+@@ -539,6 +539,10 @@ typedef struct settings
+       unsigned nfs_mount_port;
+       unsigned nfs_version;
+       unsigned nfs_readahead;
++#endif
++#ifdef HAVE_PS3NETCLIENT
++      unsigned ps3net_port;
++      unsigned ps3net_timeout;
+ #endif
+       unsigned input_sensor_orientation;
+ #ifdef ANDROID
+@@ -1545,6 +1549,9 @@ typedef struct settings
+       char cloud_sync_nfs_subdir[PATH_MAX_LENGTH];
+ #endif
+ #endif
++#ifdef HAVE_PS3NETCLIENT
++      char ps3net_server[256];
++#endif
+ #ifdef HAVE_PYROWAVE
+       char pyrowave_device_name[64];
+ #endif
+--- a/griffin/griffin.c
++++ b/griffin/griffin.c
+@@ -2301,6 +2301,10 @@ SMB CLIENT
+ #include "../libretro-common/net/net_nfs3.c"
+ #include "../libretro-common/vfs/vfs_implementation_nfs.c"
+ #endif
++#ifdef HAVE_PS3NETCLIENT
++#include "../libretro-common/net/net_ps3net.c"
++#include "../libretro-common/vfs/vfs_implementation_ps3net.c"
++#endif
+ /* Always: statically linked cores read ahead through it too */
+ #include "../libretro-common/vfs/vfs_prefetch.c"
+ 
+--- a/intl/msg_hash_lbl.h
++++ b/intl/msg_hash_lbl.h
+@@ -4012,6 +4012,28 @@ MSG_HASH(
+    "nfs_client_browse"
+    )
+ #endif
++#ifdef HAVE_PS3NETCLIENT
++MSG_HASH(
++   MENU_ENUM_LABEL_DEFERRED_PS3NET_CLIENT_SETTINGS_LIST,
++   "deferred_ps3net_client_settings_list"
++   )
++MSG_HASH(
++   MENU_ENUM_LABEL_PS3NET_CLIENT_SERVER,
++   "ps3net_client_server"
++   )
++MSG_HASH(
++   MENU_ENUM_LABEL_PS3NET_CLIENT_PORT,
++   "ps3net_client_port"
++   )
++MSG_HASH(
++   MENU_ENUM_LABEL_PS3NET_CLIENT_TIMEOUT,
++   "ps3net_client_timeout"
++   )
++MSG_HASH(
++   MENU_ENUM_LABEL_PS3NET_CLIENT_BROWSE,
++   "ps3net_client_browse"
++   )
++#endif
+ 
+ MSG_HASH(
+    MENU_ENUM_LABEL_PYROWAVE_DEVICES,
+--- a/intl/msg_hash_us.h
++++ b/intl/msg_hash_us.h
+@@ -38915,7 +38915,7 @@ MSG_HASH(MENU_ENUM_LABEL_VALUE_##T, us)
+ 
+ 
+ #endif
+-#if defined(HAVE_SMBCLIENT) || defined(HAVE_NFSCLIENT)
++#if defined(HAVE_SMBCLIENT) || defined(HAVE_NFSCLIENT) || defined(HAVE_PS3NETCLIENT)
+ /* GENERATED REGION: netplay action (see settings_def_netplay_action.h). */
+ #define SETTINGS_DEF_STRINGS_PASS
+ #define S_BOOL(f, T, n, d, sd, df, c, us, sub) \
+@@ -39491,6 +39491,40 @@ MSG_HASH(
+    "Browse the configured NFS export for content."
+    )
+ #endif
++#ifdef HAVE_PS3NETCLIENT
++MSG_HASH(
++   MENU_ENUM_LABEL_VALUE_PS3NET_CLIENT_SERVER,
++   "PS3 Net Server Address"
++   )
++MSG_HASH(
++   MENU_ENUM_SUBLABEL_PS3NET_CLIENT_SERVER,
++   "Server IP address or hostname of the PS3 Net Server (ps3netsrv)."
++   )
++MSG_HASH(
++   MENU_ENUM_LABEL_VALUE_PS3NET_CLIENT_PORT,
++   "PS3 Net Server Port"
++   )
++MSG_HASH(
++   MENU_ENUM_SUBLABEL_PS3NET_CLIENT_PORT,
++   "TCP port of the PS3 Net Server. The default is 38008."
++   )
++MSG_HASH(
++   MENU_ENUM_LABEL_VALUE_PS3NET_CLIENT_TIMEOUT,
++   "PS3 Net Server Timeout"
++   )
++MSG_HASH(
++   MENU_ENUM_SUBLABEL_PS3NET_CLIENT_TIMEOUT,
++   "Seconds to wait for the server on each request."
++   )
++MSG_HASH(
++   MENU_ENUM_LABEL_VALUE_PS3NET_CLIENT_BROWSE,
++   "Browse PS3 Net Server"
++   )
++MSG_HASH(
++   MENU_ENUM_SUBLABEL_PS3NET_CLIENT_BROWSE,
++   "Browse the configured PS3 Net Server share for content."
++   )
++#endif
+ MSG_HASH(
+    MSG_PIX16_HISTORY,
+    "HISTORY"
+--- /dev/null
++++ b/libretro-common/include/net/net_ps3net.h
+@@ -0,0 +1,92 @@
++/* Copyright  (C) 2026 The RetroArch team
++ *
++ * ---------------------------------------------------------------------------------------
++ * The following license statement only applies to this file (net_ps3net.h).
++ * ---------------------------------------------------------------------------------------
++ *
++ * Permission is hereby granted, free of charge,
++ * to any person obtaining a copy of this software and associated documentation files (the "Software"),
++ * to deal in the Software without restriction, including without limitation the rights to
++ * use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software,
++ * and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
++ *
++ * The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
++ *
++ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
++ * INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
++ * IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
++ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
++ */
++
++#ifndef _LIBRETRO_NET_PS3NET_H
++#define _LIBRETRO_NET_PS3NET_H
++
++#include <stdint.h>
++#include <stddef.h>
++
++#include <retro_common_api.h>
++
++RETRO_BEGIN_DECLS
++
++/* PS3 Net Server (ps3netsrv) client: big-endian requests over TCP on
++ * port 38008. One connection carries one read-only file and one
++ * directory at a time, so callers give each open file and directory a
++ * connection of its own. Paths are '/'-separated and relative to the
++ * server's share root. */
++
++#define PS3NET_DEFAULT_PORT    38008
++#define PS3NET_DEFAULT_TIMEOUT 5
++#define PS3NET_MAX_READ        (64 * 1024)
++#define PS3NET_MAX_PATH        512
++
++struct ps3net_ctx;
++struct ps3net_file;
++struct ps3net_dir;
++
++struct ps3net_stat
++{
++   uint64_t size;
++   uint64_t mtime;
++   int      is_dir;
++};
++
++struct ps3net_dirent
++{
++   char     name[256];
++   uint64_t size;
++   uint64_t mtime;
++   int      is_dir;
++};
++
++struct ps3net_ctx *ps3net_new(void);
++void ps3net_free(struct ps3net_ctx *c);
++void ps3net_set_timeout(struct ps3net_ctx *c, unsigned seconds);
++int ps3net_connect(struct ps3net_ctx *c, const char *server, unsigned port);
++void ps3net_disconnect(struct ps3net_ctx *c);
++int ps3net_get_fd(const struct ps3net_ctx *c);
++const char *ps3net_get_error(const struct ps3net_ctx *c);
++
++/* Read-only operations. All return 0/-1 or bytes, setting the context
++ * error string on failure. */
++int ps3net_stat(struct ps3net_ctx *c, const char *path, struct ps3net_stat *st);
++struct ps3net_file *ps3net_open(struct ps3net_ctx *c, const char *path);
++uint64_t ps3net_file_size(const struct ps3net_file *f);
++uint64_t ps3net_file_mtime(const struct ps3net_file *f);
++int64_t ps3net_read(struct ps3net_ctx *c, struct ps3net_file *f,
++      void *buf, size_t len);
++int64_t ps3net_seek(struct ps3net_ctx *c, struct ps3net_file *f,
++      int64_t offset, int whence);
++int64_t ps3net_tell(const struct ps3net_file *f);
++void ps3net_close(struct ps3net_ctx *c, struct ps3net_file *f);
++
++struct ps3net_dir *ps3net_opendir(struct ps3net_ctx *c, const char *path);
++/* 1: entry filled, 0: end of directory, -1: error */
++int ps3net_readdir(struct ps3net_ctx *c, struct ps3net_dir *d,
++      struct ps3net_dirent *ent);
++void ps3net_closedir(struct ps3net_ctx *c, struct ps3net_dir *d);
++
++RETRO_END_DECLS
++
++#endif
+--- a/libretro-common/include/vfs/vfs.h
++++ b/libretro-common/include/vfs/vfs.h
+@@ -179,7 +179,8 @@ enum vfs_scheme
+    VFS_SCHEME_CDROM,
+    VFS_SCHEME_SAF,
+    VFS_SCHEME_SMB,
+-   VFS_SCHEME_NFS
++   VFS_SCHEME_NFS,
++   VFS_SCHEME_PS3NET
+ };
+ 
+ /* Replace the following symbol with something appropriate
+--- a/libretro-common/include/vfs/vfs_implementation_file.h
++++ b/libretro-common/include/vfs/vfs_implementation_file.h
+@@ -106,6 +106,10 @@ struct libretro_vfs_implementation_file
+    intptr_t nfs_ctx;
+    intptr_t nfs_prefetch; /* struct nfs_prefetch *, read-only opens with threads */
+ #endif
++#ifdef HAVE_PS3NETCLIENT
++   intptr_t ps3net_fh;
++   intptr_t ps3net_ctx;
++#endif
+ #if defined(HAVE_CDROM) && defined(__APPLE__)
+    void *iokit_plugin;   /* IOCFPlugInInterface ** */
+    void *iokit_mmc;      /* MMCDeviceInterface ** */
+--- /dev/null
++++ b/libretro-common/net/net_ps3net.c
+@@ -0,0 +1,538 @@
++/* Copyright  (C) 2026 The RetroArch team
++ *
++ * ---------------------------------------------------------------------------------------
++ * The following license statement only applies to this file (net_ps3net.c).
++ * ---------------------------------------------------------------------------------------
++ *
++ * Permission is hereby granted, free of charge,
++ * to any person obtaining a copy of this software and associated documentation files (the "Software"),
++ * to deal in the Software without restriction, including without limitation the rights to
++ * use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software,
++ * and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
++ *
++ * The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
++ *
++ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
++ * INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
++ * IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
++ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
++ */
++
++#include <stdlib.h>
++#include <string.h>
++#include <stdio.h>
++#include <stdarg.h>
++#include <errno.h>
++
++#include <net/net_ps3net.h>
++#include <net/net_compat.h>
++#include <net/net_socket.h>
++#include <compat/strl.h>
++#include <string/stdstring.h>
++#include <features/features_cpu.h>
++
++/* Opcodes from aldostools/ps3netsrv include/netiso.h. */
++#define NETISO_CMD_OPEN_FILE          0x1224
++#define NETISO_CMD_READ_FILE          0x1227
++#define NETISO_CMD_OPEN_DIR           0x122a
++#define NETISO_CMD_READ_DIR_ENTRY_V2  0x122f
++#define NETISO_CMD_STAT_FILE          0x1230
++
++struct ps3net_ctx
++{
++   int      fd;
++   unsigned timeout;
++   unsigned port;
++   char     server[256];
++   char     error[128];
++};
++
++struct ps3net_file
++{
++   uint64_t size;
++   uint64_t mtime;
++   uint64_t pos;
++};
++
++struct ps3net_dir
++{
++   int dummy;
++};
++
++static void ps3net_err(struct ps3net_ctx *c, const char *fmt, ...)
++{
++   va_list ap;
++   va_start(ap, fmt);
++   vsnprintf(c->error, sizeof(c->error), fmt, ap);
++   va_end(ap);
++}
++
++/* Big-endian helpers: the protocol is defined on a big-endian console. */
++static void put_u16(uint8_t *p, uint16_t v)
++{
++   p[0] = (uint8_t)(v >> 8);
++   p[1] = (uint8_t)v;
++}
++
++static void put_u32(uint8_t *p, uint32_t v)
++{
++   p[0] = (uint8_t)(v >> 24);
++   p[1] = (uint8_t)(v >> 16);
++   p[2] = (uint8_t)(v >> 8);
++   p[3] = (uint8_t)v;
++}
++
++static void put_u64(uint8_t *p, uint64_t v)
++{
++   put_u32(p, (uint32_t)(v >> 32));
++   put_u32(p + 4, (uint32_t)v);
++}
++
++static uint16_t get_u16(const uint8_t *p)
++{
++   return (uint16_t)(((uint16_t)p[0] << 8) | p[1]);
++}
++
++static int32_t get_i32(const uint8_t *p)
++{
++   return (int32_t)(((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16)
++         | ((uint32_t)p[2] << 8) | (uint32_t)p[3]);
++}
++
++static int64_t get_i64(const uint8_t *p)
++{
++   return (int64_t)(((uint64_t)get_u16(p) << 48)
++         | ((uint64_t)get_u16(p + 2) << 32)
++         | ((uint64_t)get_u16(p + 4) << 16)
++         | (uint64_t)get_u16(p + 6));
++}
++
++static uint64_t get_u64(const uint8_t *p)
++{
++   return (uint64_t)get_i64(p);
++}
++
++static int ps3net_socket_error(void)
++{
++#if defined(_WIN32)
++   return WSAGetLastError();
++#elif defined(__PS3__) || defined(VITA) || defined(WIIU) \
++      || (defined(GEKKO) && !defined(GEKKO_NATIVE)) || defined(_3DS)
++   return 0;
++#else
++   return errno;
++#endif
++}
++
++static void ps3net_err_connect(struct ps3net_ctx *c, int err, retro_time_t waited)
++{
++   const char *why = NULL;
++#if defined(_WIN32)
++   if (err == WSAECONNREFUSED)
++      why = "refused";
++   else if (err == WSAEHOSTUNREACH || err == WSAENETUNREACH)
++      why = "unreachable";
++#else
++#ifdef ECONNREFUSED
++   if (err == ECONNREFUSED)
++      why = "refused";
++#endif
++#if defined(EHOSTUNREACH) && defined(ENETUNREACH)
++   if (err == EHOSTUNREACH || err == ENETUNREACH)
++      why = "unreachable";
++#endif
++#endif
++   if (!why && waited >= (retro_time_t)c->timeout * 900000)
++      ps3net_err(c, "connect to %.64s:%u timed out after %us",
++            c->server, c->port, c->timeout);
++   else if (!why)
++      ps3net_err(c, "connect to %.64s:%u failed (error %d)",
++            c->server, c->port, err);
++   else
++      ps3net_err(c, "connect to %.64s:%u %s",
++            c->server, c->port, why);
++}
++
++struct ps3net_ctx *ps3net_new(void)
++{
++   struct ps3net_ctx *c = (struct ps3net_ctx*)calloc(1, sizeof(*c));
++   if (!c)
++      return NULL;
++   c->fd      = -1;
++   c->timeout = PS3NET_DEFAULT_TIMEOUT;
++   return c;
++}
++
++void ps3net_free(struct ps3net_ctx *c)
++{
++   if (!c)
++      return;
++   ps3net_disconnect(c);
++   free(c);
++}
++
++void ps3net_set_timeout(struct ps3net_ctx *c, unsigned seconds)
++{
++   if (c)
++      c->timeout = seconds ? seconds : PS3NET_DEFAULT_TIMEOUT;
++}
++
++void ps3net_disconnect(struct ps3net_ctx *c)
++{
++   if (c && c->fd >= 0)
++   {
++      socket_close(c->fd);
++      c->fd = -1;
++   }
++}
++
++int ps3net_get_fd(const struct ps3net_ctx *c)
++{
++   return c ? c->fd : -1;
++}
++
++const char *ps3net_get_error(const struct ps3net_ctx *c)
++{
++   return c ? c->error : "";
++}
++
++int ps3net_connect(struct ps3net_ctx *c, const char *server, unsigned port)
++{
++   struct addrinfo *addr = NULL;
++   retro_time_t start;
++   int fd;
++
++   if (!c || !server || !*server)
++      return -1;
++   ps3net_disconnect(c);
++   strlcpy(c->server, server, sizeof(c->server));
++   c->port          = port ? port : PS3NET_DEFAULT_PORT;
++   c->error[0]      = '\0';
++   if (!network_init())
++   {
++      ps3net_err(c, "network unavailable");
++      return -1;
++   }
++   fd = socket_init((void**)&addr, (uint16_t)c->port, c->server,
++         SOCKET_TYPE_STREAM, AF_UNSPEC);
++   if (fd < 0 || !addr)
++   {
++      if (addr)
++         freeaddrinfo_retro(addr);
++      ps3net_err(c, "cannot resolve %.64s", c->server);
++      return -1;
++   }
++   start = cpu_features_get_time_usec();
++   if (!socket_connect_with_timeout(fd, addr, (int)c->timeout * 1000))
++   {
++      int err = ps3net_socket_error();
++      ps3net_err_connect(c, err, cpu_features_get_time_usec() - start);
++      freeaddrinfo_retro(addr);
++      socket_close(fd);
++      return -1;
++   }
++   freeaddrinfo_retro(addr);
++   socket_set_block(fd, false);
++   c->fd = fd;
++   return 0;
++}
++
++static int ps3net_send(struct ps3net_ctx *c, const void *data, size_t len)
++{
++   if (!socket_send_all_blocking_with_timeout(c->fd, data, len,
++         (int)c->timeout * 1000, true))
++   {
++      if (!*c->error)
++         ps3net_err(c, "send to %.64s timed out or failed", c->server);
++      return -1;
++   }
++   return 0;
++}
++
++static int ps3net_recv(struct ps3net_ctx *c, void *data, size_t len)
++{
++   retro_time_t start = cpu_features_get_time_usec();
++   if (!socket_receive_all_blocking_with_timeout(c->fd, data, len,
++         (int)c->timeout * 1000))
++   {
++      if (cpu_features_get_time_usec() - start
++            >= (retro_time_t)c->timeout * 900000)
++         ps3net_err(c, "no reply from %.64s in %us",
++               c->server, c->timeout);
++      else
++         ps3net_err(c, "%.64s closed the connection", c->server);
++      return -1;
++   }
++   return 0;
++}
++
++/* Sends a request whose header is opcode, a 16-bit length and 12 zero
++ * bytes, followed by @len raw path bytes. */
++static int ps3net_send_path(struct ps3net_ctx *c, uint16_t opcode,
++      const char *path, size_t len)
++{
++   uint8_t hdr[16];
++   memset(hdr, 0, sizeof(hdr));
++   put_u16(hdr, opcode);
++   put_u16(hdr + 2, (uint16_t)len);
++   if (ps3net_send(c, hdr, sizeof(hdr)) != 0)
++      return -1;
++   if (len && ps3net_send(c, path, len) != 0)
++      return -1;
++   return 0;
++}
++
++static int ps3net_check_path(struct ps3net_ctx *c, const char *path,
++      size_t *len_out)
++{
++   size_t len;
++   if (!path || path[0] != '/')
++   {
++      ps3net_err(c, "path must start with /");
++      return -1;
++   }
++   len = strlen(path);
++   if (!len || len >= PS3NET_MAX_PATH)
++   {
++      ps3net_err(c, "path is too long");
++      return -1;
++   }
++   *len_out = len;
++   return 0;
++}
++
++int ps3net_stat(struct ps3net_ctx *c, const char *path, struct ps3net_stat *st)
++{
++   uint8_t reply[33];
++   size_t len;
++   int64_t size;
++   if (!c || !st || ps3net_check_path(c, path, &len) != 0)
++      return -1;
++   c->error[0] = '\0';
++   if (ps3net_send_path(c, NETISO_CMD_STAT_FILE, path, len) != 0)
++      return -1;
++   if (ps3net_recv(c, reply, sizeof(reply)) != 0)
++      return -1;
++   size = get_i64(reply);
++   if (size < 0)
++   {
++      ps3net_err(c, "not found: %s", path);
++      return -1;
++   }
++   st->size   = (uint64_t)size;
++   st->mtime  = get_u64(reply + 8);
++   st->is_dir = reply[32] ? 1 : 0;
++   return 0;
++}
++
++struct ps3net_file *ps3net_open(struct ps3net_ctx *c, const char *path)
++{
++   uint8_t reply[16];
++   size_t len;
++   int64_t size;
++   struct ps3net_file *f;
++   if (!c || ps3net_check_path(c, path, &len) != 0)
++      return NULL;
++   c->error[0] = '\0';
++   if (ps3net_send_path(c, NETISO_CMD_OPEN_FILE, path, len) != 0)
++      return NULL;
++   if (ps3net_recv(c, reply, sizeof(reply)) != 0)
++      return NULL;
++   size = get_i64(reply);
++   if (size < 0)
++   {
++      ps3net_err(c, "cannot open %s: not found", path);
++      return NULL;
++   }
++   if (!(f = (struct ps3net_file*)calloc(1, sizeof(*f))))
++   {
++      ps3net_err(c, "out of memory");
++      return NULL;
++   }
++   f->size  = (uint64_t)size;
++   f->mtime = get_u64(reply + 8);
++   f->pos   = 0;
++   return f;
++}
++
++uint64_t ps3net_file_size(const struct ps3net_file *f)
++{
++   return f ? f->size : 0;
++}
++
++uint64_t ps3net_file_mtime(const struct ps3net_file *f)
++{
++   return f ? f->mtime : 0;
++}
++
++int64_t ps3net_tell(const struct ps3net_file *f)
++{
++   return f ? (int64_t)f->pos : -1;
++}
++
++int64_t ps3net_seek(struct ps3net_ctx *c, struct ps3net_file *f,
++      int64_t offset, int whence)
++{
++   int64_t base;
++   (void)c;
++   if (!f)
++      return -1;
++   switch (whence)
++   {
++      case 0: base = 0; break;
++      case 1: base = (int64_t)f->pos; break;
++      case 2: base = (int64_t)f->size; break;
++      default:
++         return -1;
++   }
++   if (   (offset > 0 && base > INT64_MAX - offset)
++       || (offset < 0 && base < -offset))
++      return -1;
++   base += offset;
++   if (base < 0)
++      return -1;
++   f->pos = (uint64_t)base;
++   return base;
++}
++
++int64_t ps3net_read(struct ps3net_ctx *c, struct ps3net_file *f,
++      void *buf, size_t len)
++{
++   uint8_t *dst = (uint8_t*)buf;
++   size_t total = 0;
++   if (!c || !f || (!buf && len))
++      return -1;
++   c->error[0] = '\0';
++   while (total < len && f->pos < f->size)
++   {
++      uint8_t req[16];
++      uint8_t reply[4];
++      uint32_t want;
++      int32_t got;
++      uint64_t remain = f->size - f->pos;
++
++      want = (uint32_t)((len - total > PS3NET_MAX_READ)
++            ? PS3NET_MAX_READ : (len - total));
++      if ((uint64_t)want > remain)
++         want = (uint32_t)remain;
++
++      put_u16(req, NETISO_CMD_READ_FILE);
++      put_u16(req + 2, 0);
++      put_u32(req + 4, want);
++      put_u64(req + 8, f->pos);
++      if (ps3net_send(c, req, sizeof(req)) != 0)
++         return total ? (int64_t)total : -1;
++      if (ps3net_recv(c, reply, sizeof(reply)) != 0)
++         return total ? (int64_t)total : -1;
++      got = get_i32(reply);
++      if (got < 0)
++      {
++         ps3net_err(c, "read failed at offset %llu",
++               (unsigned long long)f->pos);
++         return total ? (int64_t)total : -1;
++      }
++      if (!got)
++         break;
++      if ((uint32_t)got > want)
++      {
++         ps3net_err(c, "protocol error: server sent too many bytes");
++         return total ? (int64_t)total : -1;
++      }
++      if (ps3net_recv(c, dst + total, (size_t)got) != 0)
++         return total ? (int64_t)total : -1;
++      total  += (size_t)got;
++      f->pos += (uint64_t)got;
++      if ((uint32_t)got < want)
++         break;
++   }
++   return (int64_t)total;
++}
++
++void ps3net_close(struct ps3net_ctx *c, struct ps3net_file *f)
++{
++   (void)c;
++   free(f);
++}
++
++struct ps3net_dir *ps3net_opendir(struct ps3net_ctx *c, const char *path)
++{
++   uint8_t reply[4];
++   size_t len;
++   int32_t res;
++   struct ps3net_dir *d;
++   if (!c || ps3net_check_path(c, path, &len) != 0)
++      return NULL;
++   c->error[0] = '\0';
++   if (ps3net_send_path(c, NETISO_CMD_OPEN_DIR, path, len) != 0)
++      return NULL;
++   if (ps3net_recv(c, reply, sizeof(reply)) != 0)
++      return NULL;
++   res = get_i32(reply);
++   if (res != 0)
++   {
++      ps3net_err(c, "cannot open directory %s: %d", path, (int)res);
++      return NULL;
++   }
++   if (!(d = (struct ps3net_dir*)calloc(1, sizeof(*d))))
++   {
++      ps3net_err(c, "out of memory");
++      return NULL;
++   }
++   return d;
++}
++
++int ps3net_readdir(struct ps3net_ctx *c, struct ps3net_dir *d,
++      struct ps3net_dirent *ent)
++{
++   uint8_t req[16];
++   uint8_t hdr[35];
++   int64_t size;
++   uint16_t fn_len;
++   size_t keep, rest;
++   (void)d;
++   if (!c || !d || !ent)
++      return -1;
++   memset(req, 0, sizeof(req));
++   put_u16(req, NETISO_CMD_READ_DIR_ENTRY_V2);
++   c->error[0] = '\0';
++   if (ps3net_send(c, req, sizeof(req)) != 0)
++      return -1;
++   if (ps3net_recv(c, hdr, sizeof(hdr)) != 0)
++      return -1;
++   size = get_i64(hdr);
++   if (size < 0)
++      return 0;   /* no more entries; the server closes the directory */
++   fn_len = get_u16(hdr + 32);
++   if (!fn_len)
++   {
++      ps3net_err(c, "protocol error: empty directory entry name");
++      return -1;
++   }
++   keep = fn_len < sizeof(ent->name) ? fn_len : sizeof(ent->name) - 1;
++   if (ps3net_recv(c, ent->name, keep) != 0)
++      return -1;
++   ent->name[keep] = '\0';
++   rest = (size_t)fn_len - keep;
++   while (rest)
++   {
++      uint8_t sink[128];
++      size_t chunk = rest > sizeof(sink) ? sizeof(sink) : rest;
++      if (ps3net_recv(c, sink, chunk) != 0)
++         return -1;
++      rest -= chunk;
++   }
++   ent->size   = (uint64_t)size;
++   ent->mtime  = get_u64(hdr + 8);
++   ent->is_dir = hdr[34] ? 1 : 0;
++   (void)get_u64(hdr + 16);
++   (void)get_u64(hdr + 24);
++   return 1;
++}
++
++void ps3net_closedir(struct ps3net_ctx *c, struct ps3net_dir *d)
++{
++   (void)c;
++   free(d);
++}
+--- a/libretro-common/vfs/vfs_implementation.c
++++ b/libretro-common/vfs/vfs_implementation.c
+@@ -365,6 +365,9 @@ static void vfs_unix_to_filetime(int64_t unix_s, FILETIME *ft)
+ #ifdef HAVE_NFSCLIENT
+ #include "vfs_implementation_nfs.h"
+ #endif
++#ifdef HAVE_PS3NETCLIENT
++#include "vfs_implementation_ps3net.h"
++#endif
+ 
+ #if (defined(_POSIX_C_SOURCE) && (_POSIX_C_SOURCE - 0) >= 200112) || (defined(__POSIX_VISIBLE) && __POSIX_VISIBLE >= 200112) || (defined(_POSIX_VERSION) && _POSIX_VERSION >= 200112) || (defined(__USE_LARGEFILE) && __USE_LARGEFILE) || (defined(_FILE_OFFSET_BITS) && _FILE_OFFSET_BITS == 64)
+ #ifndef HAVE_64BIT_OFFSETS
+@@ -718,6 +721,16 @@ static int path_is_nfs(const char *p)
+          && p[6] != '\0');
+ }
+ #endif
++#ifdef HAVE_PS3NETCLIENT
++static int path_is_ps3net(const char *p)
++{
++   return (p
++         && p[0] == 'p' && p[1] == 's' && p[2] == '3'
++         && p[3] == 'n' && p[4] == 'e' && p[5] == 't'
++         && p[6] == ':' && p[7] == '/' && p[8] == '/'
++         && p[9] != '\0');
++}
++#endif
+ 
+ #if defined(ANDROID) && defined(HAVE_SAF)
+ static int path_is_saf(const char *p)
+@@ -753,6 +766,10 @@ int64_t retro_vfs_file_seek_internal(
+ #ifdef HAVE_NFSCLIENT
+       if (stream->scheme == VFS_SCHEME_NFS)
+          return retro_vfs_file_seek_nfs(stream, offset, whence);
++#endif
++#ifdef HAVE_PS3NETCLIENT
++      if (stream->scheme == VFS_SCHEME_PS3NET)
++         return retro_vfs_file_seek_ps3net(stream, offset, whence);
+ #endif
+       if (retro_vfs_fp_seek64(stream->fp, offset, whence) != 0)
+       {
+@@ -1499,6 +1516,10 @@ static libretro_vfs_implementation_file *vfs_file_open(
+    if (path_is_nfs(path))
+       stream->scheme    = VFS_SCHEME_NFS;
+ #endif
++#ifdef HAVE_PS3NETCLIENT
++   if (path_is_ps3net(path))
++      stream->scheme    = VFS_SCHEME_PS3NET;
++#endif
+ 
+ #if defined(ANDROID) && defined(HAVE_SAF)
+    if (path_is_saf(path))
+@@ -1512,9 +1533,9 @@ static libretro_vfs_implementation_file *vfs_file_open(
+ 
+ #ifdef VFS_HAVE_FILE_MAPPING
+    /* Only a descriptor can be mapped: plain files, and SAF, which the
+-    * descriptor branch opens. cdrom://, smb:// and nfs:// streams are
+-    * opened by their own backends in the buffered branch and read
+-    * through them, unmapped. */
++    * descriptor branch opens. cdrom://, smb://, nfs:// and ps3net://
++    * streams are opened by their own backends in the buffered branch
++    * and read through them, unmapped. */
+    if (     (stream->hints & RETRO_VFS_FILE_ACCESS_HINT_FREQUENT_ACCESS)
+          && mode == RETRO_VFS_FILE_ACCESS_READ
+          && (     stream->scheme == VFS_SCHEME_NONE
+@@ -1645,6 +1666,12 @@ static libretro_vfs_implementation_file *vfs_file_open(
+                goto error;
+             break;
+ #endif
++#ifdef HAVE_PS3NETCLIENT
++         case VFS_SCHEME_PS3NET:
++            if (!retro_vfs_file_open_ps3net(stream, path, mode, hints))
++               goto error;
++            break;
++#endif
+ 
+ #if defined(ANDROID) && defined(HAVE_SAF)
+          case VFS_SCHEME_SAF:
+@@ -2086,6 +2113,13 @@ int retro_vfs_file_close_impl(libretro_vfs_implementation_file *stream)
+       goto netend;
+    }
+ #endif
++#ifdef HAVE_PS3NETCLIENT
++   if (stream->scheme == VFS_SCHEME_PS3NET)
++   {
++      retro_vfs_file_close_ps3net(stream);
++      goto netend;
++   }
++#endif
+ 
+ #ifdef VFS_POSITIONAL_WIN32
+    {
+@@ -2171,7 +2205,7 @@ end:
+       stream->cdrom = NULL;
+    }
+ #endif
+-#if defined(HAVE_SMBCLIENT) || defined(HAVE_NFSCLIENT)
++#if defined(HAVE_SMBCLIENT) || defined(HAVE_NFSCLIENT) || defined(HAVE_PS3NETCLIENT)
+ netend:
+ #endif
+ 
+@@ -2202,6 +2236,10 @@ int retro_vfs_file_error_impl(libretro_vfs_implementation_file *stream)
+     if (stream->scheme == VFS_SCHEME_NFS)
+         return retro_vfs_file_error_nfs(stream);
+ #endif
++#ifdef HAVE_PS3NETCLIENT
++    if (stream->scheme == VFS_SCHEME_PS3NET)
++        return retro_vfs_file_error_ps3net(stream);
++#endif
+ #ifdef VFS_NATIVE
+    if (stream->hints & RFILE_HINT_WIN32_NATIVE)
+       return stream->nerr;
+@@ -3322,6 +3360,10 @@ int64_t retro_vfs_file_tell_impl(libretro_vfs_implementation_file *stream)
+ #ifdef HAVE_NFSCLIENT
+       if (stream->scheme == VFS_SCHEME_NFS)
+          return retro_vfs_file_tell_nfs(stream);
++#endif
++#ifdef HAVE_PS3NETCLIENT
++      if (stream->scheme == VFS_SCHEME_PS3NET)
++         return retro_vfs_file_tell_ps3net(stream);
+ #endif
+       if (stream->stdio_pos < 0)
+          stream->stdio_pos = retro_vfs_fp_tell64(stream->fp);
+@@ -3358,6 +3400,10 @@ int64_t retro_vfs_file_view_impl(libretro_vfs_implementation_file *stream,
+ #ifdef HAVE_NFSCLIENT
+       if (stream->scheme == VFS_SCHEME_NFS)
+          return retro_vfs_file_view_nfs(stream, len, ptr);
++#endif
++#ifdef HAVE_PS3NETCLIENT
++      if (stream->scheme == VFS_SCHEME_PS3NET)
++         return -1;
+ #endif
+       return -1;
+    }
+@@ -3412,6 +3458,10 @@ int64_t retro_vfs_file_read_impl(libretro_vfs_implementation_file *stream,
+ #ifdef HAVE_NFSCLIENT
+       if (stream->scheme == VFS_SCHEME_NFS)
+          return retro_vfs_file_read_nfs(stream, s, len);
++#endif
++#ifdef HAVE_PS3NETCLIENT
++      if (stream->scheme == VFS_SCHEME_PS3NET)
++         return retro_vfs_file_read_ps3net(stream, s, len);
+ #endif
+       /* bionic's stdio dispatches fread through the FILE's int-typed
+        * read callback: a single count above INT_MAX truncates to a
+@@ -3537,6 +3587,10 @@ int64_t retro_vfs_file_write_impl(libretro_vfs_implementation_file *stream, cons
+             stream->size = pos + ret;
+          return ret;
+       }
++#endif
++#ifdef HAVE_PS3NETCLIENT
++      if (stream->scheme == VFS_SCHEME_PS3NET)
++         return retro_vfs_file_write_ps3net(stream, s, len);
+ #endif
+       /* the position kept, so no tell per write; stdio asked once
+        * where it is not known */
+@@ -4100,6 +4154,10 @@ int retro_vfs_file_flush_impl(libretro_vfs_implementation_file *stream)
+ #ifdef HAVE_NFSCLIENT
+    if (stream->scheme == VFS_SCHEME_NFS)
+       return 0;
++#endif
++#ifdef HAVE_PS3NETCLIENT
++   if (stream->scheme == VFS_SCHEME_PS3NET)
++      return 0;
+ #endif
+    /* A descriptor holds no bytes of its own to flush: what was
+     * written is in the file already */
+@@ -5653,6 +5711,10 @@ static int retro_vfs_stat_full(const char *path, int64_t *size, int64_t *mtime)
+    if (path_is_nfs(path))
+       return retro_vfs_stat_nfs(path, size);
+ #endif
++#ifdef HAVE_PS3NETCLIENT
++   if (path_is_ps3net(path))
++      return retro_vfs_stat_ps3net(path, size, mtime);
++#endif
+ 
+ #if defined(ANDROID) && defined(HAVE_SAF)
+    if (path_is_saf(path))
+@@ -6091,6 +6153,9 @@ struct libretro_vfs_implementation_dir
+    const char *nfs_name;
+    bool nfs_is_dir;
+ #endif
++#ifdef HAVE_PS3NETCLIENT
++   ps3net_dir_handle* ps3net_handle;
++#endif
+ };
+ 
+ static bool dirent_check_err(libretro_vfs_implementation_dir *rdir)
+@@ -6723,6 +6788,10 @@ struct retro_vfs_copy_handle *retro_vfs_copy_begin_impl(
+    if (path_is_nfs(src) || path_is_nfs(dst))
+       native = kernel = false;
+ #endif
++#if defined(HAVE_PS3NETCLIENT)
++   if (path_is_ps3net(src) || path_is_ps3net(dst))
++      native = kernel = false;
++#endif
+ #if defined(ANDROID) && defined(HAVE_SAF)
+    /* SAF ends still reach the kernel path, through their provider's
+     * descriptors; only the path-based fast paths are out */
+@@ -6884,6 +6953,21 @@ libretro_vfs_implementation_dir *retro_vfs_opendir_impl(
+       return rdir;
+    }
+ #endif
++#ifdef HAVE_PS3NETCLIENT
++   rdir->ps3net_handle = NULL;
++   if (path_is_ps3net(name))
++   {
++      ps3net_dir_handle *dh = retro_vfs_opendir_ps3net(name, include_hidden);
++      if (!dh)
++      {
++         free(rdir->orig_path);
++         free(rdir);
++         return NULL;
++      }
++      rdir->ps3net_handle = dh;
++      return rdir;
++   }
++#endif
+ 
+ #if defined(ANDROID) && defined(HAVE_SAF)
+    rdir->saf_directory = NULL;
+@@ -7029,6 +7113,12 @@ bool retro_vfs_readdir_impl(libretro_vfs_implementation_dir *rdir)
+    if (path_is_nfs(rdir->orig_path))
+       return false;
+ #endif
++#ifdef HAVE_PS3NETCLIENT
++   if (rdir->ps3net_handle)
++      return retro_vfs_readdir_ps3net(rdir->ps3net_handle) != NULL;
++   if (path_is_ps3net(rdir->orig_path))
++      return false;
++#endif
+ #if defined(ANDROID) && defined(HAVE_SAF)
+    if (rdir->saf_directory != NULL)
+       return retro_vfs_readdir_saf(rdir->saf_directory);
+@@ -7123,6 +7213,10 @@ const char *retro_vfs_dirent_get_name_impl(libretro_vfs_implementation_dir *rdir
+    if (rdir->nfs_handle)
+       return rdir->nfs_name;
+ #endif
++#ifdef HAVE_PS3NETCLIENT
++   if (rdir->ps3net_handle)
++      return retro_vfs_dirent_get_name_ps3net(rdir->ps3net_handle);
++#endif
+ #if defined(ANDROID) && defined(HAVE_SAF)
+    if (rdir->saf_directory != NULL)
+       return retro_vfs_dirent_get_name_saf(rdir->saf_directory);
+@@ -7182,6 +7276,10 @@ bool retro_vfs_dirent_is_dir_impl(libretro_vfs_implementation_dir *rdir)
+    if (rdir->nfs_handle)
+       return rdir->nfs_is_dir;
+ #endif
++#ifdef HAVE_PS3NETCLIENT
++   if (rdir->ps3net_handle)
++      return retro_vfs_dirent_is_dir_ps3net(rdir->ps3net_handle);
++#endif
+ #if defined(ANDROID) && defined(HAVE_SAF)
+    if (rdir->saf_directory != NULL)
+       return retro_vfs_dirent_is_dir_saf(rdir->saf_directory);
+@@ -7266,6 +7364,10 @@ bool retro_vfs_dirent_is_link_impl(libretro_vfs_implementation_dir *rdir)
+    if (rdir->nfs_handle)
+       return false;
+ #endif
++#ifdef HAVE_PS3NETCLIENT
++   if (rdir->ps3net_handle)
++      return false;
++#endif
+ #if defined(ANDROID) && defined(HAVE_SAF)
+    if (rdir->saf_directory != NULL)
+       return false;
+@@ -7419,6 +7521,10 @@ int retro_vfs_dirent_stat_impl(libretro_vfs_implementation_dir *rdir,
+    if (rdir->nfs_handle)
+       return retro_vfs_dirent_stat_slow(rdir, size, mtime);
+ #endif
++#ifdef HAVE_PS3NETCLIENT
++   if (rdir->ps3net_handle)
++      return retro_vfs_dirent_stat_ps3net(rdir->ps3net_handle, size, mtime);
++#endif
+ #if defined(ANDROID) && defined(HAVE_SAF)
+    if (rdir->saf_directory != NULL)
+       return retro_vfs_dirent_stat_slow(rdir, size, mtime);
+@@ -7501,6 +7607,13 @@ int retro_vfs_closedir_impl(libretro_vfs_implementation_dir *rdir)
+       rdir->nfs_handle = NULL;
+    }
+ #endif
++#ifdef HAVE_PS3NETCLIENT
++   if (rdir->ps3net_handle)
++   {
++      retro_vfs_closedir_ps3net(rdir->ps3net_handle);
++      rdir->ps3net_handle = NULL;
++   }
++#endif
+ 
+ #if defined(ANDROID) && defined(HAVE_SAF)
+    if (rdir->saf_directory != NULL)
+--- /dev/null
++++ b/libretro-common/vfs/vfs_implementation_ps3net.c
+@@ -0,0 +1,511 @@
++/* Copyright  (C) 2026 The RetroArch team
++ *
++ * ---------------------------------------------------------------------------------------
++ * The following license statement only applies to this file (vfs_implementation_ps3net.c).
++ * ---------------------------------------------------------------------------------------
++ *
++ * Permission is hereby granted, free of charge,
++ * to any person obtaining a copy of this software and associated documentation files (the "Software"),
++ * to deal in the Software without restriction, including without limitation the rights to
++ * use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software,
++ * and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
++ *
++ * The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
++ *
++ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
++ * INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
++ * IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
++ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
++ */
++
++#include <stdlib.h>
++#include <string.h>
++
++#include <net/net_ps3net.h>
++#include <net/net_compat.h>
++#include <file/file_path.h>
++#include <string/stdstring.h>
++#include <compat/strl.h>
++#include <retro_miscellaneous.h>
++#include <retro_atomic.h>
++#include <vfs/vfs_implementation.h>
++#include <vfs/vfs_implementation_file.h>
++#include "vfs_implementation_ps3net.h"
++#include "vfs_cfg_snapshot.h"
++
++#define PS3NET_PREFIX "ps3net://"
++
++/* The settings as last handed over: a copy that never changes, held
++ * between ps3net_cfg_enter() and ps3net_cfg_leave(). */
++struct ps3net_cfg_snap
++{
++   vfs_cfg_hdr_t       hdr;
++   struct ps3net_settings s;
++   char                server[256];
++};
++static vfs_cfg_slot_t ps3net_cfg_slot;
++
++/* Last error for ps3net_get_last_error(), used only off the hot path.
++ * Same lock-free ring as the NFS backend: writers take a free slot,
++ * fill it and advance the latest index; the reader loads that index. */
++#define PS3NET_ERR_SLOTS 8
++static char               ps3net_err_ring[PS3NET_ERR_SLOTS][128];
++static retro_atomic_int_t ps3net_err_busy[PS3NET_ERR_SLOTS];
++static retro_atomic_int_t ps3net_err_seq;
++static retro_atomic_int_t ps3net_err_latest;
++
++/* The settings (NULL: none), valid until ps3net_cfg_leave(*@h). */
++static const struct ps3net_settings *ps3net_cfg_enter(vfs_cfg_hdr_t **h)
++{
++   *h = vfs_cfg_enter(&ps3net_cfg_slot);
++   return *h ? &((struct ps3net_cfg_snap*)*h)->s : NULL;
++}
++
++static void ps3net_cfg_leave(vfs_cfg_hdr_t *h)
++{
++   vfs_cfg_leave(&ps3net_cfg_slot, h);
++}
++
++bool ps3net_init_cfg(const struct ps3net_settings *new_cfg)
++{
++   struct ps3net_cfg_snap *snap = NULL;
++   if (new_cfg)
++   {
++      if (!(snap = (struct ps3net_cfg_snap*)calloc(1, sizeof(*snap))))
++         return false;
++      snap->s = *new_cfg;
++      if (new_cfg->server_address)
++         strlcpy(snap->server, new_cfg->server_address, sizeof(snap->server));
++      snap->s.server_address = snap->server;
++   }
++   vfs_cfg_publish(&ps3net_cfg_slot, snap ? &snap->hdr : NULL);
++   return true;
++}
++
++void ps3net_shutdown(void)
++{
++   vfs_cfg_publish(&ps3net_cfg_slot, NULL);
++}
++
++static void ps3net_note_error(const char *msg)
++{
++   int i;
++   int slot   = retro_atomic_fetch_add_int(&ps3net_err_seq, 1);
++   int latest = retro_atomic_load_acquire_int(&ps3net_err_latest);
++   if (!msg || !*msg)
++      msg = "unknown error";
++   for (i = 0; i < PS3NET_ERR_SLOTS; i++, slot++)
++   {
++      slot &= (PS3NET_ERR_SLOTS - 1);
++      if (     slot != latest
++            && retro_atomic_cas_int(&ps3net_err_busy[slot], 0, 1))
++         break;
++   }
++   if (i == PS3NET_ERR_SLOTS)
++      return;
++   strlcpy(ps3net_err_ring[slot], msg, sizeof(ps3net_err_ring[slot]));
++   retro_atomic_store_release_int(&ps3net_err_latest, slot);
++   retro_atomic_store_release_int(&ps3net_err_busy[slot], 0);
++}
++
++const char *ps3net_get_last_error(void)
++{
++   int slot = retro_atomic_load_acquire_int(&ps3net_err_latest);
++   if (slot < 0)
++      return "";
++   return ps3net_err_ring[slot & (PS3NET_ERR_SLOTS - 1)];
++}
++
++/* Normalises the URL's path to the server's form: a leading '/', no
++ * repeated slashes, no '.' and never '..' (the server drops the
++ * connection on it). */
++static bool ps3net_normalize_path(const char *src, char *dst, size_t len)
++{
++   size_t o = 0;
++   const char *q = src;
++   if (!len)
++      return false;
++   dst[o++] = '/';
++   while (*q)
++   {
++      const char *seg;
++      size_t sl;
++      while (*q == '/')
++         q++;
++      if (!*q)
++         break;
++      seg = q;
++      while (*q && *q != '/')
++         q++;
++      sl = (size_t)(q - seg);
++      if (sl == 2 && seg[0] == '.' && seg[1] == '.')
++         return false;
++      if (sl == 1 && seg[0] == '.')
++         continue;
++      if (o > 1)
++      {
++         if (o + 1 >= len)
++            return false;
++         dst[o++] = '/';
++      }
++      if (o + sl >= len)
++         return false;
++      memcpy(dst + o, seg, sl);
++      o += sl;
++   }
++   dst[o] = '\0';
++   return true;
++}
++
++/* Resolves @url into the server host, the share-relative path and the
++ * port/timeout from the settings. The URL host is used when it has
++ * one; an empty host falls back to ps3net_server (which may itself
++ * carry a path below the share root). */
++static bool ps3net_resolve(const char *url, char *server, size_t server_len,
++      char *path, size_t path_len, unsigned *port, unsigned *timeout)
++{
++   const char *p, *e, *rest;
++   char cfg_server[256];
++   char url_host[256];
++   char raw[PATH_MAX_LENGTH];
++   unsigned cfg_port = 0, cfg_timeout = 0;
++   const struct ps3net_settings *cfg;
++   vfs_cfg_hdr_t *h;
++   size_t host_len;
++
++   cfg_server[0] = '\0';
++   cfg = ps3net_cfg_enter(&h);
++   if (cfg)
++   {
++      if (cfg->server_address)
++         strlcpy(cfg_server, cfg->server_address, sizeof(cfg_server));
++      cfg_port    = cfg->port;
++      cfg_timeout = cfg->timeout;
++   }
++   ps3net_cfg_leave(h);
++
++   if (!url || !string_starts_with(url, PS3NET_PREFIX))
++   {
++      ps3net_note_error("bad URL: not a ps3net:// address");
++      return false;
++   }
++   p = url + STRLEN_CONST(PS3NET_PREFIX);
++   e = strchr(p, '/');
++   host_len = e ? (size_t)(e - p) : strlen(p);
++   rest     = e ? e : "/";
++
++   if (host_len)
++   {
++      if (host_len >= sizeof(url_host))
++      {
++         ps3net_note_error("server name is too long");
++         return false;
++      }
++      memcpy(url_host, p, host_len);
++      url_host[host_len] = '\0';
++      strlcpy(raw, rest, sizeof(raw));
++   }
++   else
++   {
++      const char *slash;
++      const char *base;
++      size_t base_len;
++      if (!*cfg_server)
++      {
++         ps3net_note_error("no server: set PS3 Net Server, or use ps3net://server/path");
++         return false;
++      }
++      slash = strchr(cfg_server, '/');
++      host_len = slash ? (size_t)(slash - cfg_server) : strlen(cfg_server);
++      if (host_len >= sizeof(url_host))
++      {
++         ps3net_note_error("server name is too long");
++         return false;
++      }
++      memcpy(url_host, cfg_server, host_len);
++      url_host[host_len] = '\0';
++      base     = slash ? slash : "";
++      base_len = strlen(base);
++      while (base_len && base[base_len - 1] == '/')
++         base_len--;
++      if (base_len && base_len + strlen(rest) + 1 >= sizeof(raw))
++      {
++         ps3net_note_error("path is too long");
++         return false;
++      }
++      if (base_len)
++      {
++         memcpy(raw, base, base_len);
++         raw[base_len] = '\0';
++         if (rest[0] && (!(rest[0] == '/' && !rest[1])))
++            strlcat(raw, rest, sizeof(raw));
++      }
++      else
++         strlcpy(raw, rest, sizeof(raw));
++   }
++
++   if (!url_host[0])
++   {
++      ps3net_note_error("no server: set PS3 Net Server, or use ps3net://server/path");
++      return false;
++   }
++   if (strlen(url_host) >= server_len)
++   {
++      ps3net_note_error("server name is too long");
++      return false;
++   }
++   strlcpy(server, url_host, server_len);
++   if (!ps3net_normalize_path(raw, path, path_len))
++   {
++      ps3net_note_error("invalid path: '..' or too long");
++      return false;
++   }
++   *port    = cfg_port ? cfg_port : RETRO_PS3NET_DEFAULT_PORT;
++   *timeout = cfg_timeout ? cfg_timeout : RETRO_PS3NET_DEFAULT_TIMEOUT;
++   return true;
++}
++
++/* Resolves @url and connects a private context for it. */
++static struct ps3net_ctx *ps3net_open_ctx(const char *url,
++      char *path, size_t path_len)
++{
++   char server[256];
++   unsigned port = 0, timeout = 0;
++   struct ps3net_ctx *c;
++   if (!ps3net_resolve(url, server, sizeof(server), path, path_len,
++         &port, &timeout))
++      return NULL;
++   if (!(c = ps3net_new()))
++   {
++      ps3net_note_error("out of memory");
++      return NULL;
++   }
++   ps3net_set_timeout(c, timeout);
++   if (ps3net_connect(c, server, port) != 0)
++   {
++      ps3net_note_error(ps3net_get_error(c));
++      ps3net_free(c);
++      return NULL;
++   }
++   return c;
++}
++
++/* ---- files -------------------------------------------------------- */
++
++struct ps3net_stream
++{
++   struct ps3net_ctx  *ctx;
++   struct ps3net_file *f;
++};
++
++bool retro_vfs_file_open_ps3net(libretro_vfs_implementation_file *stream,
++      const char *path, unsigned mode, unsigned hints)
++{
++   char rel[PATH_MAX_LENGTH];
++   struct ps3net_ctx *ctx;
++   struct ps3net_file *f;
++   struct ps3net_stream *ns;
++   (void)hints;
++
++   if ((mode & 0xf) != RETRO_VFS_FILE_ACCESS_READ)
++   {
++      ps3net_note_error("PS3 Net Server is read-only");
++      return false;
++   }
++   if (!(ctx = ps3net_open_ctx(path, rel, sizeof(rel))))
++      return false;
++   if (!(f = ps3net_open(ctx, rel)))
++   {
++      ps3net_note_error(ps3net_get_error(ctx));
++      ps3net_free(ctx);
++      return false;
++   }
++   if (!(ns = (struct ps3net_stream*)calloc(1, sizeof(*ns))))
++   {
++      ps3net_note_error("out of memory");
++      ps3net_close(ctx, f);
++      ps3net_free(ctx);
++      return false;
++   }
++   ns->ctx = ctx;
++   ns->f   = f;
++   stream->size        = (int64_t)ps3net_file_size(f);
++   stream->ps3net_fh   = (intptr_t)ns;
++   stream->ps3net_ctx  = (intptr_t)ctx;
++   return true;
++}
++
++int64_t retro_vfs_file_read_ps3net(libretro_vfs_implementation_file *stream,
++      void *s, uint64_t len)
++{
++   struct ps3net_stream *ns = (struct ps3net_stream*)stream->ps3net_fh;
++   int64_t r;
++   if (!ns)
++      return -1;
++   r = ps3net_read(ns->ctx, ns->f, s, (size_t)len);
++   if (r < 0)
++      ps3net_note_error(ps3net_get_error(ns->ctx));
++   return r;
++}
++
++int64_t retro_vfs_file_write_ps3net(libretro_vfs_implementation_file *stream,
++      const void *s, uint64_t len)
++{
++   (void)stream;
++   (void)s;
++   (void)len;
++   ps3net_note_error("PS3 Net Server is read-only");
++   return -1;
++}
++
++int64_t retro_vfs_file_seek_ps3net(libretro_vfs_implementation_file *stream,
++      int64_t offset, int whence)
++{
++   struct ps3net_stream *ns = (struct ps3net_stream*)stream->ps3net_fh;
++   int w;
++   if (!ns)
++      return -1;
++   switch (whence)
++   {
++      case RETRO_VFS_SEEK_POSITION_START:   w = 0; break;
++      case RETRO_VFS_SEEK_POSITION_CURRENT: w = 1; break;
++      case RETRO_VFS_SEEK_POSITION_END:     w = 2; break;
++      default:
++         return -1;
++   }
++   return ps3net_seek(ns->ctx, ns->f, offset, w) < 0 ? -1 : 0;
++}
++
++int64_t retro_vfs_file_tell_ps3net(libretro_vfs_implementation_file *stream)
++{
++   struct ps3net_stream *ns = (struct ps3net_stream*)stream->ps3net_fh;
++   return ns ? ps3net_tell(ns->f) : -1;
++}
++
++int retro_vfs_file_close_ps3net(libretro_vfs_implementation_file *stream)
++{
++   struct ps3net_stream *ns = (struct ps3net_stream*)stream->ps3net_fh;
++   if (ns)
++   {
++      ps3net_close(ns->ctx, ns->f);
++      ps3net_free(ns->ctx);
++      free(ns);
++   }
++   stream->ps3net_fh  = 0;
++   stream->ps3net_ctx = 0;
++   return 0;
++}
++
++int retro_vfs_file_error_ps3net(libretro_vfs_implementation_file *stream)
++{
++   (void)stream;
++   return 0;
++}
++
++int retro_vfs_stat_ps3net(const char *path, int64_t *size, int64_t *mtime)
++{
++   char rel[PATH_MAX_LENGTH];
++   struct ps3net_ctx *ctx;
++   struct ps3net_stat st;
++   int ret = 0;
++
++   if (!(ctx = ps3net_open_ctx(path, rel, sizeof(rel))))
++      return 0;
++   if (ps3net_stat(ctx, rel, &st) == 0)
++   {
++      if (size)
++         *size = (int64_t)st.size;
++      if (mtime)
++         *mtime = (int64_t)st.mtime;
++      ret = RETRO_VFS_STAT_IS_VALID | (st.is_dir ? RETRO_VFS_STAT_IS_DIRECTORY : 0);
++   }
++   else
++      ps3net_note_error(ps3net_get_error(ctx));
++   ps3net_free(ctx);
++   return ret;
++}
++
++/* ---- directories -------------------------------------------------- */
++
++/* One connection per open directory: the server keeps one directory
++ * handle per connection and the entry stream depends on it. */
++ps3net_dir_handle *retro_vfs_opendir_ps3net(const char *path,
++      bool include_hidden)
++{
++   char rel[PATH_MAX_LENGTH];
++   struct ps3net_ctx *ctx;
++   struct ps3net_dir *d;
++   ps3net_dir_handle *dh;
++   (void)include_hidden;
++
++   if (!(ctx = ps3net_open_ctx(path, rel, sizeof(rel))))
++      return NULL;
++   if (!(d = ps3net_opendir(ctx, rel)))
++   {
++      ps3net_note_error(ps3net_get_error(ctx));
++      ps3net_free(ctx);
++      return NULL;
++   }
++   if (!(dh = (ps3net_dir_handle*)calloc(1, sizeof(*dh))))
++   {
++      ps3net_note_error("out of memory");
++      ps3net_closedir(ctx, d);
++      ps3net_free(ctx);
++      return NULL;
++   }
++   dh->dir = d;
++   dh->ctx = ctx;
++   return dh;
++}
++
++struct ps3net_dirent *retro_vfs_readdir_ps3net(ps3net_dir_handle *dh)
++{
++   int r;
++   if (!dh || !dh->dir)
++      return NULL;
++   r = ps3net_readdir(dh->ctx, dh->dir, &dh->ent);
++   if (r != 1)
++   {
++      dh->entry_valid = false;
++      if (r < 0)
++         ps3net_note_error(ps3net_get_error(dh->ctx));
++      return NULL;
++   }
++   dh->entry_valid = true;
++   return &dh->ent;
++}
++
++const char *retro_vfs_dirent_get_name_ps3net(ps3net_dir_handle *dh)
++{
++   return (dh && dh->entry_valid) ? dh->ent.name : NULL;
++}
++
++bool retro_vfs_dirent_is_dir_ps3net(ps3net_dir_handle *dh)
++{
++   return dh && dh->entry_valid && dh->ent.is_dir != 0;
++}
++
++int retro_vfs_dirent_stat_ps3net(ps3net_dir_handle *dh,
++      int64_t *size, int64_t *mtime)
++{
++   if (!dh || !dh->entry_valid)
++      return 0;
++   if (size)
++      *size = (int64_t)dh->ent.size;
++   if (mtime)
++      *mtime = (int64_t)dh->ent.mtime;
++   return RETRO_VFS_STAT_IS_VALID
++      | (dh->ent.is_dir ? RETRO_VFS_STAT_IS_DIRECTORY : 0);
++}
++
++int retro_vfs_closedir_ps3net(ps3net_dir_handle *dh)
++{
++   if (!dh)
++      return -1;
++   ps3net_closedir(dh->ctx, dh->dir);
++   ps3net_free(dh->ctx);
++   free(dh);
++   return 0;
++}
+--- /dev/null
++++ b/libretro-common/vfs/vfs_implementation_ps3net.h
+@@ -0,0 +1,96 @@
++/* Copyright  (C) 2026 The RetroArch team
++ *
++ * ---------------------------------------------------------------------------------------
++ * The following license statement only applies to this file (vfs_implementation_ps3net.h).
++ * ---------------------------------------------------------------------------------------
++ *
++ * Permission is hereby granted, free of charge,
++ * to any person obtaining a copy of this software and associated documentation files (the "Software"),
++ * to deal in the Software without restriction, including without limitation the rights to
++ * use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software,
++ * and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
++ *
++ * The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
++ *
++ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
++ * INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
++ * IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
++ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
++ */
++
++#ifndef VFS_IMPLEMENTATION_PS3NET_H
++#define VFS_IMPLEMENTATION_PS3NET_H
++
++#include <stdint.h>
++#include <boolean.h>
++#include <vfs/vfs.h>
++#include <net/net_ps3net.h>
++#include <retro_common_api.h>
++
++RETRO_BEGIN_DECLS
++
++/* ps3net:// backend over the built-in PS3 Net Server client
++ * (net/net_ps3net.c). URL shape: ps3net://server/path, with the path
++ * relative to the server's share root. The port comes from the
++ * ps3net_port setting. */
++
++#define RETRO_PS3NET_DEFAULT_PORT    38008
++#define RETRO_PS3NET_DEFAULT_TIMEOUT 5
++
++#define RETRO_PS3NET_DIRENT_FILE 0
++#define RETRO_PS3NET_DIRENT_DIR  1
++
++struct ps3net_settings
++{
++   const char *server_address;
++   unsigned    port;
++   unsigned    timeout;         /* seconds */
++};
++typedef struct ps3net_settings ps3net_settings_t;
++
++struct ps3net_dir_handle
++{
++   struct ps3net_dir   *dir;
++   struct ps3net_ctx   *ctx;
++   struct ps3net_dirent ent;
++   bool                 entry_valid;
++};
++typedef struct ps3net_dir_handle ps3net_dir_handle;
++
++/* Hands the client new settings: they are copied, strings included,
++ * so the caller may change or free @new_cfg once this returns. */
++bool ps3net_init_cfg(const struct ps3net_settings *new_cfg);
++
++/* File operations */
++bool retro_vfs_file_open_ps3net(libretro_vfs_implementation_file *stream,
++      const char *path, unsigned mode, unsigned hints);
++int64_t retro_vfs_file_read_ps3net(libretro_vfs_implementation_file *stream,
++      void *s, uint64_t len);
++int64_t retro_vfs_file_write_ps3net(libretro_vfs_implementation_file *stream,
++      const void *s, uint64_t len);
++int64_t retro_vfs_file_seek_ps3net(libretro_vfs_implementation_file *stream,
++      int64_t offset, int whence);
++int64_t retro_vfs_file_tell_ps3net(libretro_vfs_implementation_file *stream);
++int retro_vfs_file_close_ps3net(libretro_vfs_implementation_file *stream);
++int retro_vfs_file_error_ps3net(libretro_vfs_implementation_file *stream);
++
++/* Directory operations */
++ps3net_dir_handle *retro_vfs_opendir_ps3net(const char *path,
++      bool include_hidden);
++struct ps3net_dirent *retro_vfs_readdir_ps3net(ps3net_dir_handle *dh);
++const char *retro_vfs_dirent_get_name_ps3net(ps3net_dir_handle *dh);
++bool retro_vfs_dirent_is_dir_ps3net(ps3net_dir_handle *dh);
++int retro_vfs_dirent_stat_ps3net(ps3net_dir_handle *dh,
++      int64_t *size, int64_t *mtime);
++int retro_vfs_closedir_ps3net(ps3net_dir_handle *dh);
++
++/* Stat / error / lifecycle */
++int retro_vfs_stat_ps3net(const char *path, int64_t *size, int64_t *mtime);
++void ps3net_shutdown(void);
++const char *ps3net_get_last_error(void);
++
++RETRO_END_DECLS
++
++#endif /* VFS_IMPLEMENTATION_PS3NET_H */
+--- a/menu/cbs/menu_cbs_deferred_push.c
++++ b/menu/cbs/menu_cbs_deferred_push.c
+@@ -332,6 +332,10 @@ GENERIC_DEFERRED_PUSH(deferred_push_smb_client_options,             DISPLAYLIST_
+ GENERIC_DEFERRED_PUSH(deferred_push_nfs_client_settings_list,       DISPLAYLIST_NFS_CLIENT_SETTINGS_LIST)
+ GENERIC_DEFERRED_PUSH(deferred_push_nfs_client_options,             DISPLAYLIST_OPTIONS_NFS_CLIENT)
+ #endif
++#ifdef HAVE_PS3NETCLIENT
++GENERIC_DEFERRED_PUSH(deferred_push_ps3net_client_settings_list,    DISPLAYLIST_PS3NET_CLIENT_SETTINGS_LIST)
++GENERIC_DEFERRED_PUSH(deferred_push_ps3net_client_options,          DISPLAYLIST_OPTIONS_PS3NET_CLIENT)
++#endif
+ 
+ static int general_push(menu_displaylist_info_t *info,
+       unsigned id, enum menu_displaylist_ctl_state state)
+@@ -966,6 +970,10 @@ static int menu_cbs_init_bind_deferred_push_compare_label(
+ #ifdef HAVE_NFSCLIENT
+       {MENU_ENUM_LABEL_DEFERRED_NFS_CLIENT_SETTINGS_LIST, deferred_push_nfs_client_settings_list},
+       {MENU_ENUM_LABEL_NFS_CLIENT_SETTINGS, deferred_push_nfs_client_options},
++#endif
++#ifdef HAVE_PS3NETCLIENT
++      {MENU_ENUM_LABEL_DEFERRED_PS3NET_CLIENT_SETTINGS_LIST, deferred_push_ps3net_client_settings_list},
++      {MENU_ENUM_LABEL_PS3NET_CLIENT_SETTINGS, deferred_push_ps3net_client_options},
+ #endif
+    };
+ 
+@@ -1192,6 +1200,11 @@ static int menu_cbs_init_bind_deferred_push_compare_label(
+          case MENU_ENUM_LABEL_NFS_CLIENT_SETTINGS:
+             BIND_ACTION_DEFERRED_PUSH(cbs, deferred_push_nfs_client_options);
+             break;
++#endif
++#ifdef HAVE_PS3NETCLIENT
++         case MENU_ENUM_LABEL_PS3NET_CLIENT_SETTINGS:
++            BIND_ACTION_DEFERRED_PUSH(cbs, deferred_push_ps3net_client_options);
++            break;
+ #endif
+          default:
+             break; /* Fall through to string-based lookup below */
+--- a/menu/cbs/menu_cbs_ok.c
++++ b/menu/cbs/menu_cbs_ok.c
+@@ -477,6 +477,10 @@ static enum msg_hash_enums action_ok_dl_to_enum(unsigned lbl)
+ #ifdef HAVE_NFSCLIENT
+       case ACTION_OK_DL_NFS_CLIENT_SETTINGS_LIST:
+          return MENU_ENUM_LABEL_DEFERRED_NFS_CLIENT_SETTINGS_LIST;
++#endif
++#ifdef HAVE_PS3NETCLIENT
++      case ACTION_OK_DL_PS3NET_CLIENT_SETTINGS_LIST:
++         return MENU_ENUM_LABEL_DEFERRED_PS3NET_CLIENT_SETTINGS_LIST;
+ #endif
+       case ACTION_OK_DL_ACCESSIBILITY_SETTINGS_LIST:
+          return MENU_ENUM_LABEL_DEFERRED_ACCESSIBILITY_SETTINGS_LIST;
+@@ -1456,7 +1460,7 @@ int generic_action_ok_displaylist_push(
+          {
+             const char *stored = manual_content_scan_get_content_dir_ptr();
+             info_path          = parent_dir;
+-#if defined(HAVE_NFSCLIENT) || defined(HAVE_SMBCLIENT)
++#if defined(HAVE_NFSCLIENT) || defined(HAVE_SMBCLIENT) || defined(HAVE_PS3NETCLIENT)
+             /* Nothing above a network root can be browsed */
+             if (menu_displaylist_is_network_root(stored))
+                info_path       = stored;
+@@ -1788,7 +1792,7 @@ int generic_action_ok_displaylist_push(
+          fill_pathname_abbreviate_special(tmp, parent_dir, sizeof(tmp));
+          strlcpy(parent_dir, tmp, sizeof(parent_dir));
+ #endif
+-#if defined(HAVE_NFSCLIENT) || defined(HAVE_SMBCLIENT)
++#if defined(HAVE_NFSCLIENT) || defined(HAVE_SMBCLIENT) || defined(HAVE_PS3NETCLIENT)
+          if (menu_path && menu_displaylist_is_network_root(menu_path))
+          {
+             parent_dir[0] = '\0';
+@@ -2029,6 +2033,9 @@ int generic_action_ok_displaylist_push(
+ #endif
+ #ifdef HAVE_NFSCLIENT
+       case ACTION_OK_DL_NFS_CLIENT_SETTINGS_LIST:
++#endif
++#ifdef HAVE_PS3NETCLIENT
++      case ACTION_OK_DL_PS3NET_CLIENT_SETTINGS_LIST:
+ #endif
+       case ACTION_OK_DL_ACCESSIBILITY_SETTINGS_LIST:
+       case ACTION_OK_DL_POWER_MANAGEMENT_SETTINGS_LIST:
+@@ -7905,6 +7912,9 @@ STATIC_DEFAULT_ACTION_OK_FUNC(action_ok_push_smb_client_settings_list, ACTION_OK
+ #ifdef HAVE_NFSCLIENT
+ STATIC_DEFAULT_ACTION_OK_FUNC(action_ok_push_nfs_client_settings_list, ACTION_OK_DL_NFS_CLIENT_SETTINGS_LIST)
+ #endif
++#ifdef HAVE_PS3NETCLIENT
++STATIC_DEFAULT_ACTION_OK_FUNC(action_ok_push_ps3net_client_settings_list, ACTION_OK_DL_PS3NET_CLIENT_SETTINGS_LIST)
++#endif
+ STATIC_DEFAULT_ACTION_OK_FUNC(action_ok_push_user_binds_list, ACTION_OK_DL_USER_BINDS_LIST)
+ #if defined(HAVE_VIDEO_WINDOWS) && !defined(VIDEO_WINDOWS_PLACED)
+ STATIC_DEFAULT_ACTION_OK_FUNC(action_ok_push_video_screen_settings_list, ACTION_OK_DL_VIDEO_SCREEN_SETTINGS_LIST)
+@@ -10552,6 +10562,40 @@ static int action_ok_nfs_browse(const char *path,
+ }
+ #endif
+ 
++#ifdef HAVE_PS3NETCLIENT
++static int action_ok_ps3net_browse(const char *path,
++      const char *label, unsigned type, size_t idx, size_t entry_idx)
++{
++   char ps3net_path[PATH_MAX_LENGTH];
++   const char *menu_label = NULL;
++
++   if (!menu_displaylist_build_ps3net_root(ps3net_path, sizeof(ps3net_path)))
++   {
++      runloop_msg_queue_push(
++            "PS3 Net Server address not configured.",
++            0, 100, 180, true, NULL,
++            MESSAGE_QUEUE_ICON_DEFAULT,
++            MESSAGE_QUEUE_CATEGORY_ERROR);
++      return -1;
++   }
++
++   menu_entries_get_last_stack(NULL, &menu_label, NULL, NULL, NULL);
++   if (string_is_equal(menu_label,
++            MENU_ENUM_LABEL_DEFERRED_MANUAL_CONTENT_SCAN_DIR_LIST_STR))
++      return generic_action_ok_displaylist_push(
++            ps3net_path, ps3net_path, label, type, idx, entry_idx,
++            ACTION_OK_DL_MANUAL_SCAN_DIR_LIST);
++
++   filebrowser_set_type(FILEBROWSER_SELECT_FILE);
++   return generic_action_ok_displaylist_push(
++      ps3net_path,
++      ps3net_path,
++      msg_hash_to_str(MENU_ENUM_LABEL_FAVORITES),
++      type, idx, entry_idx,
++      ACTION_OK_DL_CONTENT_LIST);
++}
++#endif
++
+ #ifdef HAVE_SMBCLIENT
+ static int action_ok_smb_browse(const char *path,
+       const char *label, unsigned type, size_t idx, size_t entry_idx)
+@@ -10849,6 +10893,10 @@ static int menu_cbs_init_bind_ok_compare_label(menu_file_list_cbs_t *cbs,
+ #ifdef HAVE_NFSCLIENT
+          {MENU_ENUM_LABEL_NFS_CLIENT_SETTINGS,                 action_ok_push_nfs_client_settings_list},
+          {MENU_ENUM_LABEL_NFS_CLIENT_BROWSE,                   action_ok_nfs_browse},
++#endif
++#ifdef HAVE_PS3NETCLIENT
++         {MENU_ENUM_LABEL_PS3NET_CLIENT_SETTINGS,              action_ok_push_ps3net_client_settings_list},
++         {MENU_ENUM_LABEL_PS3NET_CLIENT_BROWSE,                action_ok_ps3net_browse},
+ #endif
+          {MENU_ENUM_LABEL_CORE_DELETE,                         action_ok_core_delete},
+          {MENU_ENUM_LABEL_CORE_CREATE_BACKUP,                  action_ok_core_create_backup},
+--- a/menu/cbs/menu_cbs_sublabel.c
++++ b/menu/cbs/menu_cbs_sublabel.c
+@@ -729,6 +729,10 @@ DEFAULT_SUBLABEL_MACRO(action_bind_sublabel_smb_client_browse,
+ DEFAULT_SUBLABEL_MACRO(action_bind_sublabel_nfs_client_settings,                         MENU_ENUM_SUBLABEL_NFS_CLIENT_SETTINGS)
+ DEFAULT_SUBLABEL_MACRO(action_bind_sublabel_nfs_client_browse,                           MENU_ENUM_SUBLABEL_NFS_CLIENT_BROWSE)
+ #endif
++#ifdef HAVE_PS3NETCLIENT
++DEFAULT_SUBLABEL_MACRO(action_bind_sublabel_ps3net_client_settings,                      MENU_ENUM_SUBLABEL_PS3NET_CLIENT_SETTINGS)
++DEFAULT_SUBLABEL_MACRO(action_bind_sublabel_ps3net_client_browse,                        MENU_ENUM_SUBLABEL_PS3NET_CLIENT_BROWSE)
++#endif
+ 
+ /* The row's port is in its entry_idx. */
+ static int action_bind_sublabel_systeminfo_controller_entry(
+@@ -3415,6 +3419,11 @@ int menu_cbs_init_bind_sublabel(menu_file_list_cbs_t *cbs,
+       { MENU_ENUM_LABEL_NFS_CLIENT_MOUNT_PORT, MENU_ENUM_SUBLABEL_NFS_CLIENT_MOUNT_PORT },
+       { MENU_ENUM_LABEL_NFS_CLIENT_VERSION, MENU_ENUM_SUBLABEL_NFS_CLIENT_VERSION },
+       { MENU_ENUM_LABEL_NFS_CLIENT_READAHEAD, MENU_ENUM_SUBLABEL_NFS_CLIENT_READAHEAD },
++#endif
++#ifdef HAVE_PS3NETCLIENT
++      { MENU_ENUM_LABEL_PS3NET_CLIENT_SERVER, MENU_ENUM_SUBLABEL_PS3NET_CLIENT_SERVER },
++      { MENU_ENUM_LABEL_PS3NET_CLIENT_PORT, MENU_ENUM_SUBLABEL_PS3NET_CLIENT_PORT },
++      { MENU_ENUM_LABEL_PS3NET_CLIENT_TIMEOUT, MENU_ENUM_SUBLABEL_PS3NET_CLIENT_TIMEOUT },
+ #endif
+    };
+ 
+@@ -4664,6 +4673,14 @@ int menu_cbs_init_bind_sublabel(menu_file_list_cbs_t *cbs,
+          case MENU_ENUM_LABEL_NFS_CLIENT_BROWSE:
+             BIND_ACTION_SUBLABEL(cbs, action_bind_sublabel_nfs_client_browse);
+             break;
++#endif
++#ifdef HAVE_PS3NETCLIENT
++         case MENU_ENUM_LABEL_PS3NET_CLIENT_SETTINGS:
++            BIND_ACTION_SUBLABEL(cbs, action_bind_sublabel_ps3net_client_settings);
++            break;
++         case MENU_ENUM_LABEL_PS3NET_CLIENT_BROWSE:
++            BIND_ACTION_SUBLABEL(cbs, action_bind_sublabel_ps3net_client_browse);
++            break;
+ #endif
+          default:
+             return -1;
+--- a/menu/cbs/menu_cbs_title.c
++++ b/menu/cbs/menu_cbs_title.c
+@@ -145,6 +145,9 @@ static void action_get_title_fill_path_search_filter_default(
+    {
+ #ifdef HAVE_NFSCLIENT
+       if (!menu_displaylist_nfs_title_path(s + _len, len - _len, path))
++#endif
++#ifdef HAVE_PS3NETCLIENT
++      if (!menu_displaylist_ps3net_title_path(s + _len, len - _len, path))
+ #endif
+          _len += strlcpy(s + _len, path, len - _len);
+    }
+@@ -451,6 +454,9 @@ static int action_get_title_from_enum(
+             _len += STRLEN_CONST(": ");
+ #ifdef HAVE_NFSCLIENT
+             if (!menu_displaylist_nfs_title_path(s + _len, len - _len, path))
++#endif
++#ifdef HAVE_PS3NETCLIENT
++            if (!menu_displaylist_ps3net_title_path(s + _len, len - _len, path))
+ #endif
+                strlcpy(s + _len, path, len - _len);
+          }
+@@ -981,6 +987,9 @@ DEFAULT_TITLE_MACRO(action_get_smb_client_settings_list,                      ME
+ #ifdef HAVE_NFSCLIENT
+ DEFAULT_TITLE_MACRO(action_get_nfs_client_settings_list,                      MENU_ENUM_LABEL_VALUE_NFS_CLIENT_SETTINGS)
+ #endif
++#ifdef HAVE_PS3NETCLIENT
++DEFAULT_TITLE_MACRO(action_get_ps3net_client_settings_list,                   MENU_ENUM_LABEL_VALUE_PS3NET_CLIENT_SETTINGS)
++#endif
+ 
+ static int action_get_title_deferred_database_manager_list(
+       const char *path, const char *label,
+@@ -1014,6 +1023,10 @@ static int action_get_sideload_core_list(const char *path, const char *label,
+ #ifdef HAVE_NFSCLIENT
+          if (menu_displaylist_nfs_title_path(s + _len, len - _len, path))
+             return 0;
++#endif
++#ifdef HAVE_PS3NETCLIENT
++         if (menu_displaylist_ps3net_title_path(s + _len, len - _len, path))
++            return 0;
+ #endif
+          if (_len + path_len >= len)
+             path_len = len - _len - 1;
+@@ -1048,6 +1061,9 @@ static int action_get_title_default(const char *path, const char *label,
+ #ifdef HAVE_NFSCLIENT
+       if (!menu_displaylist_nfs_title_path(s + _len, len - _len, path))
+ #endif
++#ifdef HAVE_PS3NETCLIENT
++      if (!menu_displaylist_ps3net_title_path(s + _len, len - _len, path))
++#endif
+ #if TARGET_OS_IPHONE
+          fill_pathname_abbreviate_special(s + _len, path, len - _len);
+ #else
+@@ -1215,6 +1231,9 @@ static int menu_cbs_init_bind_title_compare_label(menu_file_list_cbs_t *cbs,
+ #ifdef HAVE_NFSCLIENT
+       {MENU_ENUM_LABEL_DEFERRED_NFS_CLIENT_SETTINGS_LIST,             action_get_nfs_client_settings_list},
+ #endif
++#ifdef HAVE_PS3NETCLIENT
++      {MENU_ENUM_LABEL_DEFERRED_PS3NET_CLIENT_SETTINGS_LIST,          action_get_ps3net_client_settings_list},
++#endif
+ #ifdef HAVE_LAKKA
+       {MENU_ENUM_LABEL_DEFERRED_LAKKA_SERVICES_LIST,                  action_get_lakka_services_list},
+ #endif
+@@ -1262,6 +1281,10 @@ static int menu_cbs_init_bind_title_compare_label(menu_file_list_cbs_t *cbs,
+ #ifdef HAVE_NFSCLIENT
+       {MENU_ENUM_LABEL_NFS_CLIENT_SETTINGS,
+          action_get_nfs_client_settings_list},
++#endif
++#ifdef HAVE_PS3NETCLIENT
++      {MENU_ENUM_LABEL_PS3NET_CLIENT_SETTINGS,
++         action_get_ps3net_client_settings_list},
+ #endif
+    };
+ 
+--- a/menu/drivers/materialui.c
++++ b/menu/drivers/materialui.c
+@@ -13158,6 +13158,9 @@ static void materialui_list_insert(void *userdata,
+ #endif
+ #ifdef HAVE_NFSCLIENT
+                   || string_is_equal(label, MENU_ENUM_LABEL_NFS_CLIENT_SETTINGS_STR)
++#endif
++#ifdef HAVE_PS3NETCLIENT
++                  || string_is_equal(label, MENU_ENUM_LABEL_PS3NET_CLIENT_SETTINGS_STR)
+ #endif
+                   || string_is_equal(label, MENU_ENUM_LABEL_ACCESSIBILITY_SETTINGS_STR)
+                   || string_is_equal(label, MENU_ENUM_LABEL_POWER_MANAGEMENT_SETTINGS_STR)
+--- a/menu/menu_cbs.h
++++ b/menu/menu_cbs.h
+@@ -261,6 +261,9 @@ enum
+ #endif
+ #ifdef HAVE_NFSCLIENT
+    ACTION_OK_DL_NFS_CLIENT_SETTINGS_LIST,
++#endif
++#ifdef HAVE_PS3NETCLIENT
++   ACTION_OK_DL_PS3NET_CLIENT_SETTINGS_LIST,
+ #endif
+    ACTION_OK_DL_ACCESSIBILITY_SETTINGS_LIST,
+    ACTION_OK_DL_USER_INTERFACE_SETTINGS_LIST,
+--- a/menu/menu_displaylist.c
++++ b/menu/menu_displaylist.c
+@@ -89,6 +89,9 @@
+ #ifdef HAVE_NFSCLIENT
+ #include "../libretro-common/vfs/vfs_implementation_nfs.h"
+ #endif
++#ifdef HAVE_PS3NETCLIENT
++#include "../libretro-common/vfs/vfs_implementation_ps3net.h"
++#endif
+ #ifdef HAVE_SMBCLIENT
+ #include "../libretro-common/vfs/vfs_implementation_smb.h"
+ #endif
+@@ -292,6 +295,23 @@ bool menu_displaylist_build_nfs_root(char *s, size_t len)
+ }
+ #endif
+ 
++#ifdef HAVE_PS3NETCLIENT
++/* ps3net://server, where the path component of a URL is relative to
++ * the server's share root. The port comes from ps3net_port. */
++bool menu_displaylist_build_ps3net_root(char *s, size_t len)
++{
++   size_t _len;
++   settings_t *settings = config_get_ptr();
++   const char *server   = settings->arrays.ps3net_server;
++
++   if (!*server)
++      return false;
++   _len  = strlcpy_lit(s, "ps3net://", len);
++   _len += strlcpy(s + _len, server, len - _len);
++   return _len < len;
++}
++#endif
++
+ #ifdef HAVE_SMBCLIENT
+ bool menu_displaylist_build_smb_root(char *s, size_t len)
+ {
+@@ -339,7 +359,7 @@ bool menu_displaylist_build_smb_root(char *s, size_t len)
+ }
+ #endif
+ 
+-#if defined(HAVE_NFSCLIENT) || defined(HAVE_SMBCLIENT)
++#if defined(HAVE_NFSCLIENT) || defined(HAVE_SMBCLIENT) || defined(HAVE_PS3NETCLIENT)
+ /* What follows 'part' (without its trailing slashes) at the start
+  * of 's', or NULL. */
+ static const char *menu_displaylist_skip_root_part(const char *s,
+@@ -363,6 +383,12 @@ bool menu_displaylist_is_network_root(const char *path)
+       rest = menu_displaylist_skip_root_part(path + STRLEN_CONST("nfs://"),
+             settings->arrays.nfs_server);
+ #endif
++#ifdef HAVE_PS3NETCLIENT
++   if (     *settings->arrays.ps3net_server
++         && string_starts_with_size(path, "ps3net://", STRLEN_CONST("ps3net://")))
++      rest = menu_displaylist_skip_root_part(path + STRLEN_CONST("ps3net://"),
++            settings->arrays.ps3net_server);
++#endif
+ #ifdef HAVE_SMBCLIENT
+    if (settings->bools.smb_client_enable && string_is_equal(path, "smb://"))
+       return true;
+@@ -433,7 +459,20 @@ bool menu_displaylist_nfs_title_path(char *s, size_t len, const char *path)
+ #endif
+ #endif
+ 
+-#if defined(HAVE_NFSCLIENT) || defined(HAVE_SMBCLIENT)
++#ifdef HAVE_PS3NETCLIENT
++/* The URL already shows the share-relative path; the title keeps it. */
++bool menu_displaylist_ps3net_title_path(char *s, size_t len, const char *path)
++{
++   if (     !path
++         || !string_starts_with_size(path, "ps3net://", STRLEN_CONST("ps3net://")))
++      return false;
++   if (strlcpy(s, path, len) >= len)
++      return false;
++   return true;
++}
++#endif
++
++#if defined(HAVE_NFSCLIENT) || defined(HAVE_SMBCLIENT) || defined(HAVE_PS3NETCLIENT)
+ /* Why a network directory could not be listed, from its client,
+  * beside the settings it ran with. */
+ static void filebrowser_log_net_failure(const char *path)
+@@ -468,6 +507,17 @@ static void filebrowser_log_net_failure(const char *path)
+             *why ? why : "no reason given");
+    }
+ #endif
++#ifdef HAVE_PS3NETCLIENT
++   if (string_starts_with_size(path, "ps3net://", STRLEN_CONST("ps3net://")))
++   {
++      why = ps3net_get_last_error();
++      RARCH_ERR("[PS3NET] Cannot list \"%s\" (server \"%s\", port %u): %s.\n",
++            path,
++            settings->arrays.ps3net_server,
++            settings->uints.ps3net_port,
++            *why ? why : "no reason given");
++   }
++#endif
+ }
+ #endif
+ 
+@@ -1595,7 +1645,7 @@ static int filebrowser_parse(
+          ? msg_hash_to_str(MENU_ENUM_LABEL_VALUE_UNABLE_TO_READ_COMPRESSED_FILE)
+          : msg_hash_to_str(MENU_ENUM_LABEL_VALUE_DIRECTORY_NOT_FOUND);
+ 
+-#if defined(HAVE_NFSCLIENT) || defined(HAVE_SMBCLIENT)
++#if defined(HAVE_NFSCLIENT) || defined(HAVE_SMBCLIENT) || defined(HAVE_PS3NETCLIENT)
+       if (!path_is_compressed && path && *path)
+          filebrowser_log_net_failure(path);
+ #endif
+@@ -12384,6 +12434,20 @@ unsigned menu_displaylist_build_list(
+                   count++;
+             }
+          }
++#endif
++#ifdef HAVE_PS3NETCLIENT
++         {
++            settings_t *settings = config_get_ptr();
++            if (*settings->arrays.ps3net_server)
++            {
++               if (menu_entries_append(list,
++                  msg_hash_to_str(MENU_ENUM_LABEL_VALUE_PS3NET_CLIENT_BROWSE),
++                  msg_hash_to_str(MENU_ENUM_SUBLABEL_PS3NET_CLIENT_BROWSE),
++                  MENU_ENUM_LABEL_PS3NET_CLIENT_BROWSE,
++                  FILE_TYPE_DIRECTORY, 0, 0, NULL))
++                  count++;
++            }
++         }
+ #endif
+          if (     !settings->bools.kiosk_mode_enable
+                &&  settings->bools.settings_show_file_browser
+@@ -13590,6 +13654,9 @@ unsigned menu_displaylist_build_list(
+ #endif
+ #ifdef HAVE_NFSCLIENT
+                {MENU_ENUM_LABEL_NFS_CLIENT_SETTINGS,                PARSE_ACTION,      true},
++#endif
++#ifdef HAVE_PS3NETCLIENT
++               {MENU_ENUM_LABEL_PS3NET_CLIENT_SETTINGS,             PARSE_ACTION,      true},
+ #endif
+                {MENU_ENUM_LABEL_NETPLAY_PUBLIC_ANNOUNCE,            PARSE_ONLY_BOOL,   true},
+                {MENU_ENUM_LABEL_NETPLAY_USE_MITM_SERVER,            PARSE_ONLY_BOOL,   true},
+@@ -17374,6 +17441,25 @@ unsigned menu_displaylist_build_list(
+             }
+          }
+          break;
++#endif
++#ifdef HAVE_PS3NETCLIENT
++      case DISPLAYLIST_PS3NET_CLIENT_SETTINGS_LIST:
++         {
++            static const menu_displaylist_build_info_t build_list[] = {
++               {MENU_ENUM_LABEL_PS3NET_CLIENT_SERVER,  PARSE_ONLY_STRING},
++               {MENU_ENUM_LABEL_PS3NET_CLIENT_PORT,    PARSE_ONLY_UINT},
++               {MENU_ENUM_LABEL_PS3NET_CLIENT_TIMEOUT, PARSE_ONLY_UINT},
++            };
++            for (i = 0; i < ARRAY_SIZE(build_list); i++)
++            {
++               if (MENU_DISPLAYLIST_PARSE_SETTINGS_ENUM(list,
++                        build_list[i].enum_idx,
++                        build_list[i].parse_type,
++                        false) == 0)
++                  count++;
++            }
++         }
++         break;
+ #endif
+       default:
+          break;
+@@ -20518,6 +20604,10 @@ static bool menu_displaylist_ctl_internal(
+ #ifdef HAVE_NFSCLIENT
+          case DISPLAYLIST_NFS_CLIENT_SETTINGS_LIST:
+          case DISPLAYLIST_OPTIONS_NFS_CLIENT:
++#endif
++#ifdef HAVE_PS3NETCLIENT
++         case DISPLAYLIST_PS3NET_CLIENT_SETTINGS_LIST:
++         case DISPLAYLIST_OPTIONS_PS3NET_CLIENT:
+ #endif
+          case DISPLAYLIST_OPTIONS_OVERRIDES:
+             menu_entries_clear(info->list);
+@@ -22474,6 +22564,19 @@ static bool menu_displaylist_ctl_internal(
+                      count++;
+             }
+ #endif
++#ifdef HAVE_PS3NETCLIENT
++            {
++               char ps3net_root[PATH_MAX_LENGTH];
++
++               if (menu_displaylist_build_ps3net_root(ps3net_root, sizeof(ps3net_root)))
++                  if (menu_entries_append(info->list, ps3net_root, "",
++                           load_content ?
++                           MENU_ENUM_LABEL_FILE_DETECT_CORE_LIST_PUSH_DIR :
++                           MENU_ENUM_LABEL_FILE_BROWSER_DIRECTORY,
++                           FILE_TYPE_DIRECTORY, 0, 0, NULL))
++                     count++;
++            }
++#endif
+ #ifdef HAVE_VULKAN_CUSTOM_DRIVER
+             if (type == DISPLAYLIST_VULKAN_DRIVERS)
+                filebrowser_prepend_vulkan_driver_system(info->list);
+--- a/menu/menu_displaylist.h
++++ b/menu/menu_displaylist.h
+@@ -245,6 +245,9 @@ enum menu_displaylist_ctl_state
+ #endif
+ #ifdef HAVE_NFSCLIENT
+    DISPLAYLIST_NFS_CLIENT_SETTINGS_LIST,
++#endif
++#ifdef HAVE_PS3NETCLIENT
++   DISPLAYLIST_PS3NET_CLIENT_SETTINGS_LIST,
+ #endif
+    DISPLAYLIST_ACCESSIBILITY_SETTINGS_LIST,
+    DISPLAYLIST_ONSCREEN_DISPLAY_SETTINGS_LIST,
+@@ -338,6 +341,9 @@ enum menu_displaylist_ctl_state
+ #endif
+ #ifdef HAVE_NFSCLIENT
+    DISPLAYLIST_OPTIONS_NFS_CLIENT,
++#endif
++#ifdef HAVE_PS3NETCLIENT
++   DISPLAYLIST_OPTIONS_PS3NET_CLIENT,
+ #endif
+    DISPLAYLIST_PENDING_CLEAR
+ };
+@@ -484,9 +490,13 @@ bool menu_displaylist_build_nfs_root(char *s, size_t len);
+  * export is set. */
+ bool menu_displaylist_nfs_title_path(char *s, size_t len, const char *path);
+ #endif
+-#if defined(HAVE_NFSCLIENT) || defined(HAVE_SMBCLIENT)
+-/* True when 'path' is the configured NFS or SMB root without the subdir;
+- * nothing above it can be browsed. */
++#ifdef HAVE_PS3NETCLIENT
++bool menu_displaylist_build_ps3net_root(char *s, size_t len);
++bool menu_displaylist_ps3net_title_path(char *s, size_t len, const char *path);
++#endif
++#if defined(HAVE_NFSCLIENT) || defined(HAVE_SMBCLIENT) || defined(HAVE_PS3NETCLIENT)
++/* True when 'path' is the configured NFS, SMB or PS3 Net Server root
++ * without the subdir; nothing above it can be browsed. */
+ bool menu_displaylist_is_network_root(const char *path);
+ #endif
+ 
+--- a/menu/menu_setting.c
++++ b/menu/menu_setting.c
+@@ -525,6 +525,9 @@ enum settings_list_type
+ #endif
+ #ifdef HAVE_NFSCLIENT
+    SETTINGS_LIST_NFSCLIENT,
++#endif
++#ifdef HAVE_PS3NETCLIENT
++   SETTINGS_LIST_PS3NETCLIENT,
+ #endif
+    SETTINGS_LIST_MANUAL_CONTENT_SCAN
+ };
+@@ -11724,6 +11727,9 @@ static const enum settings_list_type settings_list_build_order[] =
+ #endif
+ #ifdef HAVE_NFSCLIENT
+       SETTINGS_LIST_NFSCLIENT,
++#endif
++#ifdef HAVE_PS3NETCLIENT
++      SETTINGS_LIST_PS3NETCLIENT,
+ #endif
+       SETTINGS_LIST_MANUAL_CONTENT_SCAN
+    };
+@@ -13190,6 +13196,13 @@ static void general_write_handler(rarch_setting_t *setting)
+          retroarch_nfs_init();
+          break;
+ #endif
++#ifdef HAVE_PS3NETCLIENT
++      case MENU_ENUM_LABEL_PS3NET_CLIENT_SERVER:
++      case MENU_ENUM_LABEL_PS3NET_CLIENT_PORT:
++      case MENU_ENUM_LABEL_PS3NET_CLIENT_TIMEOUT:
++         retroarch_ps3net_init();
++         break;
++#endif
+ #ifndef HAVE_LAKKA
+       case MENU_ENUM_LABEL_GAMEMODE_ENABLE:
+          if (frontend_driver_has_gamemode())
+@@ -17398,7 +17411,7 @@ static const setting_desc_t core_updater_desc_2[] = {
+ #endif
+ #endif
+ 
+-#if defined(HAVE_SMBCLIENT) || defined(HAVE_NFSCLIENT)
++#if defined(HAVE_SMBCLIENT) || defined(HAVE_NFSCLIENT) || defined(HAVE_PS3NETCLIENT)
+ static const setting_desc_t np_desc_0[] = {
+ /* GENERATED: rows come from settings_def_netplay_action.h in order. */
+ #include "../settings/settings_def_netplay_action.h"
+@@ -21850,6 +21863,8 @@ static void settings_build_netplay(
+       {
+             ADD_DESC(np_desc_0);
+       }
++#elif defined(HAVE_PS3NETCLIENT)
++      ADD_DESC(np_desc_0);
+ #endif
+ 
+       START_SUB_GROUP(list, list_info, "Netplay", &group_info, &subgroup_info, parent_group);
+@@ -22951,6 +22966,42 @@ static void settings_build_nfsclient(
+ #undef NFS_UINT
+ #endif
+ 
++#ifdef HAVE_PS3NETCLIENT
++#define PS3NET_STRING(field, T)                                          \
++   CONFIG_STRING(list, list_info, settings->arrays.field,                \
++         sizeof(settings->arrays.field), MENU_ENUM_LABEL_##T,            \
++         MENU_ENUM_LABEL_VALUE_##T, "", &group_info, &subgroup_info,     \
++         parent_group, general_write_handler, NULL);                     \
++   SETTINGS_DATA_LIST_CURRENT_ADD_FLAGS(list, list_info, SD_FLAG_ALLOW_INPUT)
++#define PS3NET_UINT(field, T, def, mn, mx)                               \
++   CONFIG_UINT(list, list_info, &settings->uints.field,                  \
++         MENU_ENUM_LABEL_##T, MENU_ENUM_LABEL_VALUE_##T, def,            \
++         &group_info, &subgroup_info, parent_group, general_write_handler, \
++         general_read_handler);                                          \
++   SETTINGS_ACTION_SET(ok, &(*list)[list_info->index - 1], &setting_action_ok_uint) \
++   menu_settings_list_current_add_range(list, list_info, mn, mx, 1, true, true)
++
++static void settings_build_ps3netclient(
++      settings_t *settings,
++      rarch_setting_t **list, rarch_setting_info_t *list_info,
++      const char *parent_group)
++{
++   rarch_setting_group_info_t group_info;
++   rarch_setting_group_info_t subgroup_info;
++   group_info.name    = NULL;
++   subgroup_info.name = NULL;
++   {
++      GROUP_STATE(MENU_ENUM_LABEL_VALUE_PS3NET_CLIENT_SETTINGS, MENU_ENUM_LABEL_PS3NET_CLIENT_SETTINGS);
++      PS3NET_STRING(ps3net_server, PS3NET_CLIENT_SERVER);
++      PS3NET_UINT(ps3net_port,    PS3NET_CLIENT_PORT,    DEFAULT_PS3NET_PORT,    1, 65535);
++      PS3NET_UINT(ps3net_timeout, PS3NET_CLIENT_TIMEOUT, DEFAULT_PS3NET_TIMEOUT, 1, 60);
++      GROUP_END();
++   }
++}
++#undef PS3NET_STRING
++#undef PS3NET_UINT
++#endif
++
+ typedef struct settings_build_entry
+ {
+    enum settings_list_type type;
+@@ -23167,6 +23218,9 @@ static const settings_build_entry_t settings_build_registry[] = {
+ #ifdef HAVE_NFSCLIENT
+    { SETTINGS_LIST_NFSCLIENT, settings_build_nfsclient, NULL, 0, MSG_UNKNOWN, MSG_UNKNOWN, MSG_UNKNOWN },
+ #endif
++#ifdef HAVE_PS3NETCLIENT
++   { SETTINGS_LIST_PS3NETCLIENT, settings_build_ps3netclient, NULL, 0, MSG_UNKNOWN, MSG_UNKNOWN, MSG_UNKNOWN },
++#endif
+ };
+ 
+ static bool setting_append_list(
+@@ -23787,7 +23841,7 @@ static const settings_desc_table_t settings_desc_registry[] = {
+    { core_updater_desc_2, (uint16_t)ARRAY_SIZE(core_updater_desc_2) },
+ #endif
+ #endif
+-#ifdef HAVE_SMBCLIENT
++#if defined(HAVE_SMBCLIENT) || defined(HAVE_NFSCLIENT) || defined(HAVE_PS3NETCLIENT)
+    { np_desc_0, (uint16_t)ARRAY_SIZE(np_desc_0) },
+ #endif
+ #if defined(HAVE_NETWORKING)
+--- a/msg_hash.h
++++ b/msg_hash.h
+@@ -20058,6 +20058,9 @@ enum msg_hash_enums
+ #endif
+ #ifdef HAVE_NFSCLIENT
+    MENU_ENUM_LABEL_DEFERRED_NFS_CLIENT_SETTINGS_LIST,
++#endif
++#ifdef HAVE_PS3NETCLIENT
++   MENU_ENUM_LABEL_DEFERRED_PS3NET_CLIENT_SETTINGS_LIST,
+ #endif
+    MENU_ENUM_LABEL_DEFERRED_ACCESSIBILITY_SETTINGS_LIST,
+    MENU_ENUM_LABEL_DEFERRED_CHEAT_DETAILS_SETTINGS_LIST,
+@@ -35030,7 +35033,7 @@ enum msg_hash_enums
+    MENU_LABEL(GAME_AI_MENU_OPTION),
+ #endif
+ 
+-#if defined(HAVE_SMBCLIENT) || defined(HAVE_NFSCLIENT)
++#if defined(HAVE_SMBCLIENT) || defined(HAVE_NFSCLIENT) || defined(HAVE_PS3NETCLIENT)
+    /* GENERATED REGION: netplay action enum rows (see settings/settings_def_netplay_action.h). */
+ #define SETTINGS_DEF_ENUM_PASS
+ #define SETTINGS_DEF_STRINGS_PASS
+@@ -35430,6 +35433,12 @@ enum msg_hash_enums
+    MENU_LABEL(NFS_CLIENT_READAHEAD),
+    MENU_LABEL(NFS_CLIENT_BROWSE),
+ #endif
++#ifdef HAVE_PS3NETCLIENT
++   MENU_LABEL(PS3NET_CLIENT_SERVER),
++   MENU_LABEL(PS3NET_CLIENT_PORT),
++   MENU_LABEL(PS3NET_CLIENT_TIMEOUT),
++   MENU_LABEL(PS3NET_CLIENT_BROWSE),
++#endif
+ 
+    /* pix16 menu driver */
+    MSG_PIX16_HISTORY,
+--- a/msg_hash_lbl_str.h
++++ b/msg_hash_lbl_str.h
+@@ -4050,6 +4050,31 @@ extern const struct msg_hash_us_lbl_blob_s msg_hash_us_lbl_blob;
+ #else
+ #define MENU_ENUM_LABEL_NFS_CLIENT_BROWSE_STR "nfs_client_browse"
+ #endif
++#if defined(HAVE_MENU) && (((defined(HAVE_PS3NETCLIENT))))
++#define MENU_ENUM_LABEL_DEFERRED_PS3NET_CLIENT_SETTINGS_LIST_STR (msg_hash_us_lbl_blob.m_MENU_ENUM_LABEL_DEFERRED_PS3NET_CLIENT_SETTINGS_LIST)
++#else
++#define MENU_ENUM_LABEL_DEFERRED_PS3NET_CLIENT_SETTINGS_LIST_STR "deferred_ps3net_client_settings_list"
++#endif
++#if defined(HAVE_MENU) && (((defined(HAVE_PS3NETCLIENT))))
++#define MENU_ENUM_LABEL_PS3NET_CLIENT_SERVER_STR (msg_hash_us_lbl_blob.m_MENU_ENUM_LABEL_PS3NET_CLIENT_SERVER)
++#else
++#define MENU_ENUM_LABEL_PS3NET_CLIENT_SERVER_STR "ps3net_client_server"
++#endif
++#if defined(HAVE_MENU) && (((defined(HAVE_PS3NETCLIENT))))
++#define MENU_ENUM_LABEL_PS3NET_CLIENT_PORT_STR (msg_hash_us_lbl_blob.m_MENU_ENUM_LABEL_PS3NET_CLIENT_PORT)
++#else
++#define MENU_ENUM_LABEL_PS3NET_CLIENT_PORT_STR "ps3net_client_port"
++#endif
++#if defined(HAVE_MENU) && (((defined(HAVE_PS3NETCLIENT))))
++#define MENU_ENUM_LABEL_PS3NET_CLIENT_TIMEOUT_STR (msg_hash_us_lbl_blob.m_MENU_ENUM_LABEL_PS3NET_CLIENT_TIMEOUT)
++#else
++#define MENU_ENUM_LABEL_PS3NET_CLIENT_TIMEOUT_STR "ps3net_client_timeout"
++#endif
++#if defined(HAVE_MENU) && (((defined(HAVE_PS3NETCLIENT))))
++#define MENU_ENUM_LABEL_PS3NET_CLIENT_BROWSE_STR (msg_hash_us_lbl_blob.m_MENU_ENUM_LABEL_PS3NET_CLIENT_BROWSE)
++#else
++#define MENU_ENUM_LABEL_PS3NET_CLIENT_BROWSE_STR "ps3net_client_browse"
++#endif
+ #if defined(HAVE_MENU) && (((defined(HAVE_GAME_AI))))
+ #define MENU_ENUM_LABEL_QUICK_MENU_SHOW_GAME_AI_STR (msg_hash_us_lbl_blob.m_MENU_ENUM_LABEL_QUICK_MENU_SHOW_GAME_AI)
+ #else
+@@ -4240,6 +4265,11 @@ extern const struct msg_hash_us_lbl_blob_s msg_hash_us_lbl_blob;
+ #else
+ #define MENU_ENUM_LABEL_NFS_CLIENT_SETTINGS_STR "nfs_client_settings"
+ #endif
++#if defined(HAVE_MENU) && (((defined(HAVE_PS3NETCLIENT))))
++#define MENU_ENUM_LABEL_PS3NET_CLIENT_SETTINGS_STR (msg_hash_us_lbl_blob.m_MENU_ENUM_LABEL_PS3NET_CLIENT_SETTINGS)
++#else
++#define MENU_ENUM_LABEL_PS3NET_CLIENT_SETTINGS_STR "ps3net_client_settings"
++#endif
+ #if defined(HAVE_MENU) && (((defined(HAVE_MIST))))
+ #define MENU_ENUM_LABEL_CORE_MANAGER_STEAM_LIST_STR (msg_hash_us_lbl_blob.m_MENU_ENUM_LABEL_CORE_MANAGER_STEAM_LIST)
+ #else
+--- a/retroarch.c
++++ b/retroarch.c
+@@ -81,6 +81,9 @@
+ #ifdef HAVE_NFSCLIENT
+ #include "libretro-common/vfs/vfs_implementation_nfs.h"
+ #endif
++#ifdef HAVE_PS3NETCLIENT
++#include "libretro-common/vfs/vfs_implementation_ps3net.h"
++#endif
+ 
+ #include <features/features_cpu.h>
+ 
+@@ -528,6 +531,21 @@ void retroarch_nfs_init(void)
+ }
+ #endif
+ 
++#ifdef HAVE_PS3NETCLIENT
++static struct ps3net_settings ps3net_global_cfg;
++
++void retroarch_ps3net_init(void)
++{
++   settings_t *settings = config_get_ptr();
++
++   ps3net_global_cfg.server_address = settings->arrays.ps3net_server;
++   ps3net_global_cfg.port           = settings->uints.ps3net_port;
++   ps3net_global_cfg.timeout        = settings->uints.ps3net_timeout;
++
++   ps3net_init_cfg(&ps3net_global_cfg);
++}
++#endif
++
+ static location_driver_t location_null = {
+    NULL,
+    NULL,
+@@ -7363,6 +7381,9 @@ void main_exit(void *args)
+ #ifdef HAVE_NFSCLIENT
+    nfs_shutdown();
+ #endif
++#ifdef HAVE_PS3NETCLIENT
++   ps3net_shutdown();
++#endif
+ 
+    if (runloop_st->perfcnt_enable)
+    {
+@@ -7616,6 +7637,9 @@ int rarch_main(int argc, char *argv[], void *data)
+ #ifdef HAVE_NFSCLIENT
+    retroarch_nfs_init();
+ #endif
++#ifdef HAVE_PS3NETCLIENT
++   retroarch_ps3net_init();
++#endif
+ 
+    if (frontend_state_get_ptr()->current_frontend_ctx)
+    {
+@@ -9388,6 +9412,9 @@ static bool retroarch_parse_input_and_config(
+ #ifdef HAVE_NFSCLIENT
+       retroarch_nfs_init();
+ #endif
++#ifdef HAVE_PS3NETCLIENT
++      retroarch_ps3net_init();
++#endif
+ 
+       /* Remember the startup config path so "Save Main
+        * Configuration" can find it after config_replace()
+--- a/retroarch.h
++++ b/retroarch.h
+@@ -231,6 +231,9 @@ void retroarch_smb_init(void);
+ #ifdef HAVE_NFSCLIENT
+ void retroarch_nfs_init(void);
+ #endif
++#ifdef HAVE_PS3NETCLIENT
++void retroarch_ps3net_init(void);
++#endif
+ 
+ /* Audio */
+ 
+--- a/samples/menu/load_content_filter/load_content_filter_test.c
++++ b/samples/menu/load_content_filter/load_content_filter_test.c
+@@ -738,6 +738,83 @@ static void nfs_root_lanes(void)
+ }
+ #endif
+ 
++#ifdef HAVE_PS3NETCLIENT
++/* The configured PS3 Net Server: its root, the levels above it that
++ * Parent Directory skips, its titles, its entry in a file browser's
++ * drive list and in Load Content. Pure string work over the settings;
++ * nothing here reaches a server. */
++static void ps3net_root_set(const char *server)
++{
++   settings_t *settings = config_get_ptr();
++   strlcpy(settings->arrays.ps3net_server, server,
++         sizeof(settings->arrays.ps3net_server));
++}
++
++static bool ps3net_title_is(const char *path, const char *want)
++{
++   char s[PATH_MAX_LENGTH];
++   return menu_displaylist_ps3net_title_path(s, sizeof(s), path)
++       && string_is_equal(s, want);
++}
++
++static void ps3net_root_lanes(void)
++{
++   char root[PATH_MAX_LENGTH];
++   char small[16];
++
++   ps3net_root_set("");
++   CHECK(!menu_displaylist_build_ps3net_root(root, sizeof(root)),
++         "a PS3 Net Server root is built with no server set");
++   CHECK(!menu_displaylist_is_network_root("ps3net://127.0.0.1/"),
++         "ps3net:// is a configured root with no server set");
++
++   ps3net_root_set("127.0.0.1");
++   CHECK(   menu_displaylist_build_ps3net_root(root, sizeof(root))
++         && string_is_equal(root, "ps3net://127.0.0.1"),
++         "the PS3 Net Server root is the server address");
++   CHECK(menu_displaylist_is_network_root("ps3net://127.0.0.1"),
++         "the server address is not the PS3 Net Server root");
++   CHECK(menu_displaylist_is_network_root("ps3net://127.0.0.1/"),
++         "the server address with a slash is not the PS3 Net Server root");
++   CHECK(!menu_displaylist_is_network_root("ps3net://127.0.0.1/Roms"),
++         "a folder under the PS3 Net Server root is taken for the root");
++   CHECK(!menu_displaylist_is_network_root("ps3net://127.0.0.10"),
++         "another server sharing the name's start is taken for the root");
++   CHECK(ps3net_title_is("ps3net://127.0.0.1/Roms/snes",
++            "ps3net://127.0.0.1/Roms/snes"),
++         "a PS3 Net Server title keeps its share-relative path");
++   CHECK(!menu_displaylist_ps3net_title_path(root, sizeof(root),
++            "nfs://127.0.0.1/x"),
++         "an NFS title gains the PS3 Net Server path");
++   CHECK(!menu_displaylist_ps3net_title_path(small, sizeof(small),
++            "ps3net://127.0.0.1/Roms"),
++         "a PS3 Net Server title too long for its buffer is written cut");
++
++   /* the drive list offers the configured root */
++   CHECK(   open_list("", MENU_ENUM_LABEL_FILE_BROWSER_DIRECTORY,
++               DISPLAYLIST_DEFAULT)
++         && listed("ps3net://127.0.0.1"),
++         "a file browser's drive list does not offer the PS3 Net Server root");
++   back();
++
++   /* Load Content offers Browse PS3 Net Server while a server is set */
++   CHECK(   open_list(MENU_ENUM_LABEL_LOAD_CONTENT_LIST_STR,
++               MENU_ENUM_LABEL_LOAD_CONTENT_LIST,
++               DISPLAYLIST_LOAD_CONTENT_LIST)
++         && listed(msg_hash_to_str(MENU_ENUM_LABEL_VALUE_PS3NET_CLIENT_BROWSE)),
++         "Load Content does not offer Browse PS3 Net Server");
++   back();
++
++   ps3net_root_set("");
++   CHECK(   open_list(MENU_ENUM_LABEL_LOAD_CONTENT_LIST_STR,
++               MENU_ENUM_LABEL_LOAD_CONTENT_LIST,
++               DISPLAYLIST_LOAD_CONTENT_LIST)
++         && !listed(msg_hash_to_str(MENU_ENUM_LABEL_VALUE_PS3NET_CLIENT_BROWSE)),
++         "Load Content offers Browse PS3 Net Server with no server set");
++   back();
++}
++#endif
++
+ int main(int argc, char *argv[])
+ {
+    char cfg_path[512];
+@@ -873,6 +950,9 @@ int main(int argc, char *argv[])
+ #ifdef HAVE_NFSCLIENT
+    nfs_root_lanes();
+ #endif
++#ifdef HAVE_PS3NETCLIENT
++   ps3net_root_lanes();
++#endif
+ 
+    main_exit(NULL);
+ 
+--- a/samples/menu/network_settings/menu_network_settings_test.c
++++ b/samples/menu/network_settings/menu_network_settings_test.c
+@@ -1361,6 +1361,13 @@ int main(int argc, char *argv[])
+    CHECK(string_is_equal(msg_hash_to_str(MENU_ENUM_LABEL_NFS_CLIENT_SERVER), "nfs_client_server"),
+          "NFS setting labels resolve");
+ #endif
++#ifdef HAVE_PS3NETCLIENT
++   CHECK(string_is_equal(msg_hash_to_str(MENU_ENUM_LABEL_DEFERRED_PS3NET_CLIENT_SETTINGS_LIST),
++            MENU_ENUM_LABEL_DEFERRED_PS3NET_CLIENT_SETTINGS_LIST_STR),
++         "deferred PS3 Net Server settings list label resolves");
++   CHECK(string_is_equal(msg_hash_to_str(MENU_ENUM_LABEL_PS3NET_CLIENT_SERVER), "ps3net_client_server"),
++         "PS3 Net Server setting labels resolve");
++#endif
+ 
+    /* Settings > Network carries both entries */
+    n = open_list(DISPLAYLIST_NETWORK_SETTINGS_LIST,
+@@ -1373,6 +1380,9 @@ int main(int argc, char *argv[])
+ #ifdef HAVE_NFSCLIENT
+    CHECK(list_has_label(MENU_ENUM_LABEL_NFS_CLIENT_SETTINGS_STR), "NFS Network Settings is under Settings > Network");
+ #endif
++#ifdef HAVE_PS3NETCLIENT
++   CHECK(list_has_label(MENU_ENUM_LABEL_PS3NET_CLIENT_SETTINGS_STR), "PS3 Net Server Network Settings is under Settings > Network");
++#endif
+ 
+    /* the OK action each Network entry runs, to compare with the
+     * Cloud Sync screen's */
+@@ -1465,6 +1475,22 @@ int main(int argc, char *argv[])
+    CHECK(n > 0 && list_has_label(MENU_ENUM_LABEL_NFS_CLIENT_SERVER_STR), "NFS Network Settings screen has its rows");
+    CHECK(list_has_label(MENU_ENUM_LABEL_NFS_CLIENT_VERSION_STR), "NFS Version row is on it");
+ #endif
++#ifdef HAVE_PS3NETCLIENT
++   n = open_list(DISPLAYLIST_PS3NET_CLIENT_SETTINGS_LIST,
++         msg_hash_to_str(MENU_ENUM_LABEL_DEFERRED_PS3NET_CLIENT_SETTINGS_LIST),
++         MENU_ENUM_LABEL_DEFERRED_PS3NET_CLIENT_SETTINGS_LIST);
++   CHECK(n > 0 && list_has_label(MENU_ENUM_LABEL_PS3NET_CLIENT_SERVER_STR), "PS3 Net Server Network Settings screen has its rows");
++   CHECK(list_has_label(MENU_ENUM_LABEL_PS3NET_CLIENT_PORT_STR)
++         && list_has_label(MENU_ENUM_LABEL_PS3NET_CLIENT_TIMEOUT_STR),
++         "PS3 Net Server Port and Timeout rows are on it");
++   CHECK(config_get_ptr()->uints.ps3net_port == 38008
++         && DEFAULT_PS3NET_PORT == 38008,
++         "PS3 Net Server port defaults to 38008");
++   CHECK(pick_uint(MENU_ENUM_LABEL_PS3NET_CLIENT_TIMEOUT, "10") == 10,
++         "PS3 Net Server Timeout: picking 10 sets 10");
++   CHECK(pick_uint(MENU_ENUM_LABEL_PS3NET_CLIENT_TIMEOUT, "5") == 5,
++         "PS3 Net Server Timeout: picking 5 sets 5");
++#endif
+ 
+    /* picking a value from a setting's list sets that value: the lists
+     * start at the setting's minimum, not at 0 */
+@@ -1544,6 +1570,9 @@ int main(int argc, char *argv[])
+ #ifdef HAVE_NFSCLIENT
+    CHECK(!list_has_label(MENU_ENUM_LABEL_NFS_CLIENT_SETTINGS_STR), "NFS Network Settings is not in the Quick Menu");
+ #endif
++#ifdef HAVE_PS3NETCLIENT
++   CHECK(!list_has_label(MENU_ENUM_LABEL_PS3NET_CLIENT_SETTINGS_STR), "PS3 Net Server Network Settings is not in the Quick Menu");
++#endif
+ 
+    remove(cfg_path);
+    rmdir(fixture_dir);
+--- /dev/null
++++ b/samples/network/ps3net_retro/Makefile
+@@ -0,0 +1,19 @@
++ROOT   = ../../..
++COMMON = $(ROOT)/libretro-common
++CFLAGS ?= -O2 -g1
++CPPFLAGS += -I$(COMMON)/include -D_GNU_SOURCE
++SRC = vfs_test.c $(COMMON)/vfs/vfs_implementation_ps3net.c $(COMMON)/vfs/vfs_implementation.c \
++      $(COMMON)/streams/file_stream.c $(COMMON)/file/retro_dirent.c $(COMMON)/file/file_path.c \
++      $(COMMON)/file/file_path_io.c $(COMMON)/string/rstrtod.c $(COMMON)/compat/fopen_utf8.c \
++      $(COMMON)/net/net_ps3net.c $(COMMON)/net/net_socket.c $(COMMON)/net/net_compat.c \
++      $(COMMON)/features/features_cpu.c $(COMMON)/time/rtime.c $(COMMON)/compat/compat_strl.c \
++      $(COMMON)/string/stdstring.c $(COMMON)/encodings/encoding_utf.c
++
++all: vfs_test
++
++vfs_test: $(SRC)
++	$(CC) $(CPPFLAGS) -DHAVE_PS3NETCLIENT -I$(ROOT) $(CFLAGS) $(SRC) $(LDLIBS) -o $@
++
++clean:
++	rm -f vfs_test vfs_test.exe
++.PHONY: all clean
+--- /dev/null
++++ b/samples/network/ps3net_retro/vfs_test.c
+@@ -0,0 +1,320 @@
++/* The real vfs_implementation.c over the ps3net:// backend, against a
++ * live ps3netsrv: stat, listing, open/read/seek, errors, timeouts and
++ * concurrent open files. Usage: vfs_test [server [port]]
++ * Exit status is the number of failures. */
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++#include <stdint.h>
++#include <retro_timers.h>
++#include <net/net_compat.h>
++#include <features/features_cpu.h>
++#include <streams/file_stream.h>
++#include <file/file_path.h>
++#include <retro_dirent.h>
++#include <vfs/vfs.h>
++#include <vfs/vfs_implementation.h>
++#include <vfs/vfs_implementation_file.h>
++#include "libretro-common/vfs/vfs_implementation_ps3net.h"
++
++static int failures;
++
++#define CHECK(cond, what) do { \
++   if (cond) printf("ok:   %s\n", what); \
++   else { fprintf(stderr, "FAIL: %s (%s)\n", what, ps3net_get_last_error()); failures++; } \
++} while (0)
++
++/* ---- small SHA-256 ------------------------------------------------- */
++
++struct sha256
++{
++   uint32_t h[8];
++   uint64_t len;
++   uint8_t  buf[64];
++   size_t   n;
++};
++
++static uint32_t ror32(uint32_t x, int n) { return (x >> n) | (x << (32 - n)); }
++
++static void sha256_block(struct sha256 *s, const uint8_t *p)
++{
++   static const uint32_t k[64] = {
++      0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
++      0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
++      0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
++      0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
++      0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
++      0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
++      0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
++      0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
++   };
++   uint32_t w[64], a, b, c, d, e, f, g, h;
++   int i;
++   for (i = 0; i < 16; i++)
++      w[i] = ((uint32_t)p[i * 4] << 24) | ((uint32_t)p[i * 4 + 1] << 16)
++           | ((uint32_t)p[i * 4 + 2] << 8) | p[i * 4 + 3];
++   for (i = 16; i < 64; i++)
++   {
++      uint32_t s0 = ror32(w[i - 15], 7) ^ ror32(w[i - 15], 18) ^ (w[i - 15] >> 3);
++      uint32_t s1 = ror32(w[i - 2], 17) ^ ror32(w[i - 2], 19) ^ (w[i - 2] >> 10);
++      w[i] = w[i - 16] + s0 + w[i - 7] + s1;
++   }
++   a = s->h[0]; b = s->h[1]; c = s->h[2]; d = s->h[3];
++   e = s->h[4]; f = s->h[5]; g = s->h[6]; h = s->h[7];
++   for (i = 0; i < 64; i++)
++   {
++      uint32_t S1 = ror32(e, 6) ^ ror32(e, 11) ^ ror32(e, 25);
++      uint32_t ch = (e & f) ^ (~e & g);
++      uint32_t t1 = h + S1 + ch + k[i] + w[i];
++      uint32_t S0 = ror32(a, 2) ^ ror32(a, 13) ^ ror32(a, 22);
++      uint32_t maj = (a & b) ^ (a & c) ^ (b & c);
++      uint32_t t2 = S0 + maj;
++      h = g; g = f; f = e; e = d + t1;
++      d = c; c = b; b = a; a = t1 + t2;
++   }
++   s->h[0] += a; s->h[1] += b; s->h[2] += c; s->h[3] += d;
++   s->h[4] += e; s->h[5] += f; s->h[6] += g; s->h[7] += h;
++}
++
++static void sha256_init(struct sha256 *s)
++{
++   s->h[0] = 0x6a09e667; s->h[1] = 0xbb67ae85; s->h[2] = 0x3c6ef372; s->h[3] = 0xa54ff53a;
++   s->h[4] = 0x510e527f; s->h[5] = 0x9b05688c; s->h[6] = 0x1f83d9ab; s->h[7] = 0x5be0cd19;
++   s->len = 0; s->n = 0;
++}
++
++static void sha256_update(struct sha256 *s, const void *data, size_t len)
++{
++   const uint8_t *p = (const uint8_t*)data;
++   s->len += len;
++   while (len)
++   {
++      size_t take = 64 - s->n;
++      if (take > len)
++         take = len;
++      memcpy(s->buf + s->n, p, take);
++      s->n += take;
++      p += take;
++      len -= take;
++      if (s->n == 64)
++      {
++         sha256_block(s, s->buf);
++         s->n = 0;
++      }
++   }
++}
++
++static void sha256_hex(struct sha256 *s, char *out)
++{
++   uint64_t bits = s->len * 8;
++   uint8_t pad = 0x80;
++   int i;
++   sha256_update(s, &pad, 1);
++   pad = 0;
++   while (s->n != 56)
++      sha256_update(s, &pad, 1);
++   for (i = 7; i >= 0; i--)
++   {
++      uint8_t b = (uint8_t)(bits >> (i * 8));
++      sha256_update(s, &b, 1);
++   }
++   for (i = 0; i < 8; i++)
++      sprintf(out + i * 8, "%08x", s->h[i]);
++   out[64] = '\0';
++}
++
++/* ---- tests --------------------------------------------------------- */
++
++static const char *DIR_URL = "ps3net://127.0.0.1/Roms/Nintendo - Super Nintendo Entertainment System";
++static const char *ROM_URL = "ps3net://127.0.0.1/Roms/Nintendo - Super Nintendo Entertainment System/Chrono Trigger (USA).zip";
++static const char *ROM_SHA = "f8ee4aa41e5d78f0a5da4707febf0f2c985a563ff80d83f75a754afb57d8aff3";
++
++static int list_count(const char *url, int *found_chrono, int64_t *chrono_size, int64_t *chrono_mtime)
++{
++   struct RDIR *d;
++   int count = 0;
++   if (found_chrono) *found_chrono = 0;
++   d = retro_opendir(url);
++   if (!d)
++      return -1;
++   while (retro_readdir(d))
++   {
++      const char *name = retro_dirent_get_name(d);
++      count++;
++      if (name && strcmp(name, "Chrono Trigger (USA).zip") == 0)
++      {
++         int64_t size = 0, mtime = 0;
++         int flags = retro_dirent_stat(d, &size, &mtime);
++         if (found_chrono)
++         {
++            *found_chrono = 1;
++            if (chrono_size) *chrono_size = size;
++            if (chrono_mtime) *chrono_mtime = mtime;
++         }
++         if (!(flags & RETRO_VFS_STAT_IS_VALID)
++               || retro_dirent_is_dir(d, NULL))
++         {
++            retro_closedir(d);
++            return -2;
++         }
++      }
++   }
++   /* an ended listing stays ended and closes cleanly */
++   if (retro_readdir(d))
++   {
++      retro_closedir(d);
++      return -3;
++   }
++   retro_closedir(d);
++   return count;
++}
++
++int main(int argc, char **argv)
++{
++   const char *server = argc > 1 ? argv[1] : "127.0.0.1";
++   unsigned port      = argc > 2 ? (unsigned)atoi(argv[2]) : 38008;
++   struct ps3net_settings cfg;
++   char url[1024];
++   int count, found, i;
++   int64_t size = 0, mtime = 0;
++   RFILE *f;
++
++   network_init();
++   memset(&cfg, 0, sizeof(cfg));
++   cfg.server_address = server;
++   cfg.port           = port;
++   cfg.timeout        = 5;
++   if (!ps3net_init_cfg(&cfg))
++   {
++      fprintf(stderr, "FAIL: ps3net_init_cfg\n");
++      return 1;
++   }
++
++   /* stat */
++   size = -1; mtime = -1;
++   CHECK((retro_vfs_stat_64_impl(DIR_URL, &size) & (RETRO_VFS_STAT_IS_VALID | RETRO_VFS_STAT_IS_DIRECTORY)) == (RETRO_VFS_STAT_IS_VALID | RETRO_VFS_STAT_IS_DIRECTORY),
++         "stat lists the ROM folder as a directory");
++   size = -1; mtime = -1;
++   CHECK(retro_vfs_stat_64_impl(ROM_URL, &size) == RETRO_VFS_STAT_IS_VALID
++         && size == 3074628
++         && retro_vfs_get_mtime_impl(ROM_URL, &mtime) == 0
++         && mtime == 1735042702,
++         "stat gives the ROM's size and mtime");
++
++   /* listing: 53 entries, metadata from the directory entry itself */
++   count = list_count(DIR_URL, &found, &size, &mtime);
++   CHECK(count == 53, "listing the ROM folder returns 53 entries");
++   CHECK(found && size == 3074628 && mtime == 1735042702,
++         "directory entry carries size and mtime");
++   CHECK(list_count(DIR_URL, NULL, NULL, NULL) == 53,
++         "listing it again ends cleanly with the same count");
++
++   /* open + read whole file + sha256 */
++   f = filestream_open(ROM_URL, RETRO_VFS_FILE_ACCESS_READ,
++         RETRO_VFS_FILE_ACCESS_HINT_NONE);
++   CHECK(f != NULL && filestream_get_size(f) == 3074628,
++         "open and size over the VFS");
++   if (f)
++   {
++      size_t cap = 3074628, got = 0;
++      uint8_t *data = (uint8_t*)malloc(cap);
++      struct sha256 h;
++      char hex[65];
++      sha256_init(&h);
++      while (got < cap)
++      {
++         int64_t r = filestream_read(f, data + got, cap - got);
++         if (r <= 0)
++            break;
++         sha256_update(&h, data + got, (size_t)r);
++         got += (size_t)r;
++      }
++      sha256_hex(&h, hex);
++      CHECK(got == cap && strcmp(hex, ROM_SHA) == 0,
++            "read whole ROM: sha256 matches the server's");
++
++      /* read at a mid-file offset via seek */
++      {
++         uint8_t slice[4096];
++         uint8_t want[4096];
++         memcpy(want, data + 1000000, sizeof(want));
++         CHECK(filestream_seek(f, 1000000, RETRO_VFS_SEEK_POSITION_START) == 0
++               && filestream_tell(f) == 1000000
++               && filestream_read(f, slice, sizeof(slice)) == (int64_t)sizeof(slice)
++               && memcmp(slice, want, sizeof(slice)) == 0,
++               "seek and read at a mid-file offset");
++      }
++      /* read at end returns 0 */
++      CHECK(filestream_seek(f, 0, RETRO_VFS_SEEK_POSITION_END) == 0
++            && filestream_read(f, &size, 4) == 0,
++            "read at end of file returns 0");
++      filestream_close(f);
++      free(data);
++   }
++
++   /* missing path: clean error and reason string */
++   snprintf(url, sizeof(url), "%s/no-such-file.zip", DIR_URL);
++   CHECK(!path_is_valid(url) && strstr(ps3net_get_last_error(), "not found") != NULL,
++         "missing file fails with a reason");
++   snprintf(url, sizeof(url), "%s/no-such-dir", DIR_URL);
++   {
++      struct RDIR *d = retro_opendir(url);
++      CHECK(d == NULL && *ps3net_get_last_error() != '\0',
++            "missing directory fails with a reason");
++      if (d) retro_closedir(d);
++   }
++
++   /* .. paths are refused before reaching the server */
++   snprintf(url, sizeof(url), "ps3net://127.0.0.1/Roms/../etc/passwd");
++   CHECK(!path_is_valid(url) && strstr(ps3net_get_last_error(), "..") != NULL,
++         "a path with '..' is refused locally");
++
++   /* several files open at once (the .cue / .bin pair case) */
++   {
++      RFILE *a = filestream_open("ps3net://127.0.0.1/PSXISO/Ace Combat 2 (USA).cue",
++            RETRO_VFS_FILE_ACCESS_READ, RETRO_VFS_FILE_ACCESS_HINT_NONE);
++      RFILE *b = filestream_open("ps3net://127.0.0.1/PSXISO/Ace Combat 2 (USA).bin",
++            RETRO_VFS_FILE_ACCESS_READ, RETRO_VFS_FILE_ACCESS_HINT_NONE);
++      uint8_t ba[64], bb[64];
++      int64_t ra = a ? filestream_read(a, ba, sizeof(ba)) : -1;
++      int64_t rb = b ? filestream_read(b, bb, sizeof(bb)) : -1;
++      CHECK(a && b && ra > 0 && rb > 0,
++            "two files open at once both read");
++      if (a) filestream_close(a);
++      if (b) filestream_close(b);
++   }
++
++   /* a closed port fails promptly with a reason */
++   cfg.port    = 1;
++   cfg.timeout = 5;
++   ps3net_init_cfg(&cfg);
++   {
++      retro_time_t started = cpu_features_get_time_usec();
++      RFILE *bad = filestream_open(ROM_URL, RETRO_VFS_FILE_ACCESS_READ,
++            RETRO_VFS_FILE_ACCESS_HINT_NONE);
++      retro_time_t elapsed = cpu_features_get_time_usec() - started;
++      CHECK(bad == NULL && *ps3net_get_last_error() != '\0'
++            && elapsed < 3000000,
++            "closed port fails fast with an error string");
++      if (bad) filestream_close(bad);
++   }
++
++   /* read-only: writing fails cleanly */
++   cfg.port = port;
++   ps3net_init_cfg(&cfg);
++   {
++      RFILE *w = filestream_open(ROM_URL, RETRO_VFS_FILE_ACCESS_WRITE,
++            RETRO_VFS_FILE_ACCESS_HINT_NONE);
++      CHECK(w == NULL && strstr(ps3net_get_last_error(), "read-only") != NULL,
++            "write mode is refused");
++      if (w) filestream_close(w);
++   }
++   (void)i;
++   if (failures)
++   {
++      fprintf(stderr, "%d failure(s)\n", failures);
++      return failures;
++   }
++   printf("ok: PS3 Net Server VFS tests passed\n");
++   return 0;
++}
+--- a/settings/settings_def_netplay_action.h
++++ b/settings/settings_def_netplay_action.h
+@@ -16,3 +16,9 @@ S_ACTION(NFS_CLIENT_SETTINGS,
+       "NFS Network Settings",
+       "Configure NFS export settings.")
+ #endif
++#ifdef HAVE_PS3NETCLIENT
++S_ACTION(PS3NET_CLIENT_SETTINGS,
++      "ps3net_client_settings",
++      "PS3 Net Server Network Settings",
++      "Configure PS3 Net Server settings.")
++#endif
+--- a/tasks/task_content.c
++++ b/tasks/task_content.c
+@@ -105,6 +105,9 @@ void win32_window_release_kept(void);
+ #ifdef HAVE_NFSCLIENT
+ #include "../libretro-common/vfs/vfs_implementation_nfs.h"
+ #endif
++#ifdef HAVE_PS3NETCLIENT
++#include "../libretro-common/vfs/vfs_implementation_ps3net.h"
++#endif
+ #include "patch_stream.h"
+ #include "tasks_internal.h"
+ #include "task_content_prefetch.h"
+@@ -1490,11 +1493,13 @@ static void content_file_apply_overrides(
+  *
+  * Returns : true if successful, otherwise false.
+  **/
+-#if defined(HAVE_SMBCLIENT) || defined(HAVE_NFSCLIENT)
+-/* smb:// or nfs://: a path only the VFS can open. */
++#if defined(HAVE_SMBCLIENT) || defined(HAVE_NFSCLIENT) || defined(HAVE_PS3NETCLIENT)
++/* smb://, nfs:// or ps3net://: a path only the VFS can open. */
+ static bool content_path_is_network(const char *path)
+ {
+-   return path && (string_starts_with(path, "smb://") || string_starts_with(path, "nfs://"));
++   return path && (string_starts_with(path, "smb://")
++         || string_starts_with(path, "nfs://")
++         || string_starts_with(path, "ps3net://"));
+ }
+ #endif
+ 
+@@ -1515,7 +1520,7 @@ static bool content_file_list_build(
+ {
+    size_t i;
+    content_information_ctx_t unpatched;
+-#if defined(__WINRT__) || defined(HAVE_SMBCLIENT) || defined(HAVE_NFSCLIENT)
++#if defined(__WINRT__) || defined(HAVE_SMBCLIENT) || defined(HAVE_NFSCLIENT) || defined(HAVE_PS3NETCLIENT)
+    rarch_system_info_t *sys_info              = &runloop_state_get_ptr()->system;
+ #endif
+ 
+@@ -1611,11 +1616,11 @@ static bool content_file_list_build(
+                      valid_exts, &content_path, err_string))
+                return false;
+ #endif
+-#if defined(HAVE_SMBCLIENT) || defined(HAVE_NFSCLIENT)
++#if defined(HAVE_SMBCLIENT) || defined(HAVE_NFSCLIENT) || defined(HAVE_PS3NETCLIENT)
+             /* Network content for a core that reads paths itself: an
+-             * smb:// or nfs:// path means nothing to its fopen(), so
+-             * the file is staged into the cache directory and the
+-             * copy handed over (and removed when the content is
++             * smb://, nfs:// or ps3net:// path means nothing to its
++             * fopen(), so the file is staged into the cache directory
++             * and the copy handed over (and removed when the content is
+              * unloaded). A core that goes through the VFS streams the
+              * original, which is what keeps large disc images usable.
+              * Compressed content was extracted through the VFS above
+@@ -1682,6 +1687,10 @@ static bool content_file_list_build(
+ #ifdef HAVE_NFSCLIENT
+                      if (content_path[0] == 'n')
+                         RARCH_ERR("[Content] NFS: %s\n", nfs_get_last_error());
++#endif
++#ifdef HAVE_PS3NETCLIENT
++                     if (string_starts_with(content_path, "ps3net://"))
++                        RARCH_ERR("[Content] PS3NET: %s\n", ps3net_get_last_error());
+ #endif
+                      filestream_delete(part_path);
+                      filestream_delete(stage_dir);
+--- a/tools/sublabel_map_check.py
++++ b/tools/sublabel_map_check.py
+@@ -25,7 +25,7 @@ ROW = re.compile(r'\{\s*(MENU_ENUM_LABEL_\w+)\s*,\s*(MENU_ENUM_SUBLABEL_\w+)\s*\
+ # every label any guarded row names has to exist in the probe
+ DEFINES = [
+     'RARCH_INTERNAL', 'HAVE_MENU', 'HAVE_CONFIGFILE', 'HAVE_NETWORKING',
+-    'HAVE_SSL', 'HAVE_NFSCLIENT', 'HAVE_SMBCLIENT', 'HAVE_MCP',
++    'HAVE_SSL', 'HAVE_NFSCLIENT', 'HAVE_SMBCLIENT', 'HAVE_PS3NETCLIENT', 'HAVE_MCP',
+     'HAVE_KEYCHAIN', 'HAVE_CRYPTO', 'HAVE_VIDEO_FILTER', 'HAVE_WINRAWINPUT',
+     'HAVE_CORE_SIGNING_TEST_KEY', '_WIN32',
+ ]

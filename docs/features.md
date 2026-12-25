@@ -38,6 +38,7 @@ To set one up, see [configure the main features](configuring.md).
 | --- | --- | --- | --- |
 | Systems in the menu | A list per `ROMS/<system>/` folder that holds games, with the system's icon | PS3 | [Systems in the menu](online.md#systems-in-the-menu) |
 | Box art | Covers and title screens, downloaded as you browse | PS3 (downloads and menu speed; picture seen in RPCS3) | [Box art](online.md#box-art) |
+| PS3 Net Server | Browse and stream games from a ps3netsrv share on the LAN, without copying them to the PS3 | PS3 and host tests against a live server | [PS3 Net Server](ps3netsrv.md) |
 
 ## Online
 
