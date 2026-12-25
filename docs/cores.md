@@ -33,8 +33,9 @@ shared row separately. Genesis Plus GX appears for Mega Drive and for Master Sys
 PicoDrive appears for Mega Drive and for 32X. The [build list](../cores.txt)
 lists Genesis Plus GX under Mega Drive and Master System, which covers Game Gear.
 
-These cores also run systems with a list of their own that are **not tested on a PS3 yet**, and not counted
-above: Sega CD and SG-1000 (Genesis Plus GX) and ColecoVision (blueMSX).
+These cores also run systems with a list of their own, not counted above because **no real game was tested**:
+Sega CD and SG-1000 (Genesis Plus GX) and ColecoVision (blueMSX). On 25 December 2026, small test programs for SG-1000 and
+ColecoVision and the Sega CD BIOS's CD player screen ran at about 60 FPS on the PS3.
 
 [Choose a core](playing-games.md#choosing-a-core) · [Find BIOS files](bios.md) ·
 [Measurement details](#measurement-details)

@@ -76,7 +76,7 @@ full 50 FPS most of the time, with short dips. Other games may be slower or not 
 - **Saving:** games save to a memory card (VMU) file in RetroRSX's saves folder, the same one for all games. There are no save states.
 - **Speed:** keep **Quick Menu → Core Options → Processor** on Recompiler and **SPUs** on On. The Interpreter runs at about half speed even in a
   simple test, so use it only to find out why a game doesn't start.
-- Not tested: HEN, sound by ear, rumble.
+- Not tested: HEN, rumble.
 
 ## Save and resume
 
