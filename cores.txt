@@ -13,7 +13,7 @@
 # fbneo (full), commented out: it links since RetroArch's --no-toc-sort, but takes about 192 MB of the
 # 209 MB a program gets before it loads a game (docs/internal/fbneo-system32.md). Its SUBSET
 # builds need REGEN_HEADERS=1 (Perl) to regenerate the driver list from the subset's own drivers.
-# Set aside on 2026-12-17, marked #aside below: 18 rarely used systems and 5 alternates that
+# Set aside on 2026-12-17, marked #aside below: 16 rarely used systems and 5 alternates that
 # duplicate a good default (with the next candidates behind them, PicoDrive for Master System
 # and MAME 2000). To add one back, delete its #aside marker; see docs/internal/removed-cores.md.
 # Marked #nobuild below: desmume2015, stella and mame2010 fail to compile for the PS3, so trying
@@ -32,8 +32,8 @@ gba            1  mgba                 https://github.com/libretro/mgba.git     
 gba            2  gpsp                 https://github.com/libretro/gpsp.git                        master     6d362f608b1ea758062c8a0720f921946229ecf6  Makefile           .                    -
 gba            3  vba_next             https://github.com/libretro/vba-next.git                    master     3368846492beb2632d8d6b013582abb3b720689e  Makefile.libretro  .                    -
 virtualboy     1  mednafen_vb          https://github.com/libretro/beetle-vb-libretro.git          master     3d8052cfee21bf3987545edc684c37f150155d4f  Makefile           .                    -
-#aside pokemini       1  pokemini             https://github.com/libretro/PokeMini.git                    master     132111b76343559860532a1ccc094f93f1ed5650  Makefile           .                    -
-#aside gameandwatch   1  gw                   https://github.com/libretro/gw-libretro.git                 master     864cffd1a73acfecc79c9e9daec9f45d71b44efd  Makefile           .                    -
+pokemini       1  pokemini             https://github.com/libretro/PokeMini.git                    master     132111b76343559860532a1ccc094f93f1ed5650  Makefile           .                    -
+gameandwatch   1  gw                   https://github.com/libretro/gw-libretro.git                 master     864cffd1a73acfecc79c9e9daec9f45d71b44efd  Makefile           .                    -
 #nobuild nds            1  desmume2015          https://github.com/libretro/desmume2015.git                 master     422b688009ccb9f2917c086a8fe79c8cecb030ae  Makefile.libretro  desmume              -
 megadrive      1  genesis_plus_gx      https://github.com/libretro/Genesis-Plus-GX.git             master     51348f65738b0c75f4b8b4488fbc67645e3769af  Makefile.libretro  .                    -
 megadrive      2  picodrive            https://github.com/libretro/picodrive.git                   master     1890c2932234c9d30f4cd3851d02228baae8f09e  Makefile.libretro  .                    -

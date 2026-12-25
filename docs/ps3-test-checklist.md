@@ -30,7 +30,7 @@ used shorter measurement windows. A startup-only pass doesn’t establish gamepl
 ## 1. Install
 
 - [ ] On a clean install, try `retrorsx-0.2.0-portable.pkg` first. Check that RetroRSX appears on the XMB and opens without emulation cores. Exit to the XMB. Skip this check if cores are already installed. Installing portable won’t remove them.
-- [ ] Install `retrorsx-0.2.0-full.pkg`. Check **Load Core** for Mr.Boom, Nestopia and PCSX ReARMed. The package contains 44 distinct core executables. Updates can leave older cores in the list.
+- [ ] Install `retrorsx-0.2.0-full.pkg`. Check **Load Core** for Mr.Boom, Nestopia and PCSX ReARMed. The package contains 46 distinct core executables. Updates can leave older cores in the list.
 - [ ] Check that the PS3’s confirm button selects a menu item and the other face button (Cross or Circle) goes back. Record any saved button swap setting.
 - [ ] Check that `/dev_hdd0/home/<user>/retrorsx/` exists. If official RetroArch (`SSNE10001`) is installed, confirm it still starts with its own settings.
 - [ ] Under **Settings → Logging**, enable **Logging Verbosity** and **Log to File**. After a failure, copy `/dev_hdd0/home/<user>/retrorsx/retroarch-log.txt` before starting another core. Each start overwrites the log.
@@ -75,6 +75,8 @@ To show FPS: *Settings → User Interface → On-Screen Notifications → Notifi
 | Beetle VB | `virtualboy/VB Racing (FlashBoy Version) (PVBCC).vb` |
 | Stella 2014 | `atari2600/Sheep It Up/sheepitup_ntsc.a26` |
 | vecx | `vectrex/Bedlam (USA, Europe).vec` |
+| PokeMini | `pokemini/Touhou - Bad Apple.min` |
+| GW | `gameandwatch/egg.mgw` |
 
 ### Games and engines
 

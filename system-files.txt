@@ -4,3 +4,5 @@ bluemsx	system/bluemsx/Databases	Databases
 bluemsx	system/bluemsx/Machines/MSX - C-BIOS	Machines/MSX - C-BIOS
 bluemsx	system/bluemsx/Machines/MSX2 - C-BIOS	Machines/MSX2 - C-BIOS
 bluemsx	system/bluemsx/Machines/MSX2+ - C-BIOS	Machines/MSX2+ - C-BIOS
+# The machine only: its BIOS, coleco.rom, is not free
+bluemsx	system/bluemsx/Machines/COL - ColecoVision/config.ini	Machines/COL - ColecoVision/config.ini

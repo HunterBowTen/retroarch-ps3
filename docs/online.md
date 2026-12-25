@@ -41,7 +41,7 @@ cores with this release's when they differ.
 - Each core is a whole RetroRSX program, so a core only works with the same
   version of RetroRSX. The downloader only offers cores of your version.
 - The download holds the core only. The free system files some cores use
-  (blueMSX's databases and C-BIOS) are not in it. For MSX, unpack
+  (blueMSX's databases, C-BIOS and ColecoVision settings) are not in it. For MSX and ColecoVision, unpack
   [blueMSX's full zip](https://hunterbowten.github.io/retroarch-ps3/v0.2.0/bluemsx_libretro_psl1ght.zip)
   [by hand](updating.md#add-a-core-to-portable), or use the full package.
 - On the first start RetroArch may ask to download "downloadable files (menu assets,
@@ -79,7 +79,8 @@ Nintendo 64 and GameCube lists work differently: see [external emulators](extern
 | `megadrive/`, `gba/` | Mega Drive, Game Boy Advance |
 | `gb/` | Game Boy (`.gb`), Game Boy Color (`.gbc`) |
 | `arcade/`, `neogeo/`, `cps/` | MAME 2003-Plus, Neo Geo, CPS-1 and CPS-2 (ZIP sets) |
-| `mastersystem/`, `gamegear/` | Master System, Game Gear |
+| `mastersystem/`, `gamegear/`, `sg1000/` | Master System, Game Gear, SG-1000 |
+| `segacd/` | Sega CD: `.cue`, `.chd`, `.m3u` |
 | `pcengine/` | PC Engine (`.pce`), PC Engine CD (`.cue`, `.chd`) |
 | `ports/doom/` | Doom (`.wad`) |
 | `atari2600/`, `sega32x/` | Atari 2600, 32X |
@@ -87,7 +88,8 @@ Nintendo 64 and GameCube lists work differently: see [external emulators](extern
 | `c64/`, `amiga/`, `zxspectrum/`, `msx/`, `amstradcpc/` | C64, Amiga, ZX Spectrum, MSX, Amstrad CPC |
 | `wonderswan/`, `virtualboy/` | WonderSwan Color and WonderSwan, Virtual Boy |
 | `atarilynx/`, `atari7800/`, `supergrafx/`, `atari800/` | Atari Lynx, Atari 7800, SuperGrafx, Atari 8-bit |
-| `intellivision/`, `vectrex/` | Intellivision, Vectrex |
+| `intellivision/`, `vectrex/`, `colecovision/` | Intellivision, Vectrex, ColecoVision |
+| `pokemini/`, `gameandwatch/` | Pokémon Mini, Game & Watch (the list is named *Handheld Electronic Game*) |
 
 Games may sit in subfolders (one folder per game is fine), except in `arcade/`, `neogeo/`,
 `cps/` and `ports/doom/`, where only the top of the folder is read.

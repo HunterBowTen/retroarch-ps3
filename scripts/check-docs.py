@@ -74,23 +74,23 @@ def check_tables():
             near = abs(float(rate.split("–")[0]) / float(target) - 1) <= 0.03
             check(near == (speed == "Near target"), f"Check rate for {core}")
     check(not any(measured.values()), f"Unmatched measurements: {+measured}")
-    check(results == {("Content", "Near target"): 29, ("Content", "Below target"): 1,
+    check(results == {("Content", "Near target"): 31, ("Content", "Below target"): 1,
                       ("Startup", "Near target"): 6, ("Missing files", "Unknown"): 1,
                       ("Untested", "Unknown"): 9}, f"Review core totals: {results}")
-    for label in ("29 content tests", "1 slower game", "6 startup screens", "1 stopped", "9 untested"):
+    for label in ("31 content tests", "1 slower game", "6 startup screens", "1 stopped", "9 untested"):
         check("| " + label in CORES, f"Review core summary: {label}")
-    check(len(re.findall(r"^\| `", (DOCS / "bios.md").read_text().split(MARK)[-1], re.M)) == 44,
-          "Expected 44 BIOS reference rows")
+    check(len(re.findall(r"^\| `", (DOCS / "bios.md").read_text().split(MARK)[-1], re.M)) == 46,
+          "Expected 46 BIOS reference rows")
     for kind in ("full", "portable"):
         check(f"retrorsx-{VERSION}-{kind}.pkg" in README, f"Check {kind} version")
     candidates = {line.split()[2] for line in (ROOT / "cores.txt").read_text().splitlines()
                   if line.strip() and not line.startswith("#")}
     check(all(len(row) == 4 and row[3].isdigit() for row in inputs), "Bad matrix row")
-    check(len(labels) == len(inputs) + 2 == 37 and labels == set(samples) | {"outrun-cannonball"},
+    check(len(labels) == len(inputs) + 2 == 39 and labels == set(samples) | {"outrun-cannonball"},
           "Compare active matrix with hardware evidence")
     tested = {row[1] for row in inputs}
     check(tested <= candidates, f"Removed matrix cores: {tested - candidates}")
-    print("46 combinations, core totals, package names and active matrix OK")
+    print("48 combinations, core totals, package names and active matrix OK")
     return tested
 
 
@@ -117,8 +117,8 @@ def check_build(write):
     with (dist / "results.tsv").open() as data:
         rows = [r for r in csv.DictReader(data, delimiter="\t") if r["result"] == "ok"]
     cores = {r["core"] for r in rows}
-    check(Counter(r["role"] for r in rows) == {"default": 39, "alternate": 7}
-          and len(cores) == 44, "Expected the complete build. Check dist/results.tsv.")
+    check(Counter(r["role"] for r in rows) == {"default": 41, "alternate": 7}
+          and len(cores) == 46, "Expected the complete build. Check dist/results.tsv.")
     for kind in ("full", "portable"):
         check((dist / f"retrorsx-{VERSION}-{kind}.pkg").stat().st_size > 0, f"Empty {kind} PKG")
     for folder, suffix in ((stage / "cores", "_libretro_psl1ght.SELF"),

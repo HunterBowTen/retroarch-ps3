@@ -9,11 +9,11 @@ shows which game file to open and where to put firmware.
 
 ## PS3 test results
 
-We ran 36 of the 46 system and core combinations on a PS3 with firmware 4.93 and Cobra 8.5.
+We ran 38 of the 48 system and core combinations on a PS3 with firmware 4.93 and Cobra 8.5.
 
 | Result | What the test showed |
 | --- | --- |
-| 29 content tests | Games, demos and test programs ran near full speed in short samples. |
+| 31 content tests | Games, demos and test programs ran near full speed in short samples. |
 | 1 slower game | Quake II ran at 53–60 FPS, depending on the scene. |
 | 6 startup screens | The computers' own start screens ran near full speed; no game was tried. |
 | 1 stopped for missing files | Cannonball asked for OutRun ROMs. |
@@ -28,10 +28,13 @@ only the computer’s own screen was tested. Neither establishes sustained gamep
 Systems are listed by popularity, in [the menu's order](online.md#order-of-the-systems) where
 they have a list there.
 
-The tables count **46 combinations** across 44 cores. Count each core in a
+The tables count **48 combinations** across 46 cores. Count each core in a
 shared row separately. Genesis Plus GX appears for Mega Drive and for Master System / Game Gear.
 PicoDrive appears for Mega Drive and for 32X. The [build list](../cores.txt)
 lists Genesis Plus GX under Mega Drive and Master System, which covers Game Gear.
+
+These cores also run systems with a list of their own that are **not tested on a PS3 yet**, and not counted
+above: Sega CD and SG-1000 (Genesis Plus GX) and ColecoVision (blueMSX).
 
 [Choose a core](playing-games.md#choosing-a-core) · [Find BIOS files](bios.md) ·
 [Measurement details](#measurement-details)
@@ -65,6 +68,8 @@ lists Genesis Plus GX under Mega Drive and Master System, which covers Game Gear
 | SuperGrafx | Beetle SuperGrafx | Pad test | 59.6 / 59.8 | 352×240 | — | Content | Near target |
 | Intellivision | FreeIntv | 4-Tris | 60.0 / 60 | 352×224 | Needs the `exec.bin` and `grom.bin` BIOS; without them it stops at a message | Content | Near target |
 | Vectrex | vecx | Bedlam | 50.1 / 50 | 330×410 | — | Content | Near target |
+| Pokémon Mini | PokeMini | Bad Apple demo | 59.9 / 60 | 384×256 | — | Content | Near target |
+| Game & Watch | GW | Egg | 59.6 / 60 | 128×128 | — | Content | Near target |
 
 ## Arcade
 
@@ -106,7 +111,7 @@ lists Genesis Plus GX under Mega Drive and Master System, which covers Game Gear
   Uzebox (uzem, 34 of 60), Commodore 128 (VICE x128, 30 of 50) and the exact C64
   model (VICE x64sc, 27 of 50). Threaded video and other settings didn’t bring
   any of them near full speed.
-- **Set aside as rarely used** (17 December 2026): Pokémon Mini, Game & Watch, Odyssey², Fairchild Channel F, LowRes NX, Commodore VIC-20, Plus/4, PET and CBM-II, ZX81, Thomson, NEC PC-88 and PC-98, Sharp X1, Elektronika BK, Palm OS, TI-83 and Rick Dangerous. Most of them built and ran on a PS3. They can return in a later release.
+- **Set aside as rarely used** (17 December 2026): Odyssey², Fairchild Channel F, LowRes NX, Commodore VIC-20, Plus/4, PET and CBM-II, ZX81, Thomson, NEC PC-88 and PC-98, Sharp X1, Elektronika BK, Palm OS, TI-83 and Rick Dangerous. Most of them built and ran on a PS3. They can return in a later release.
 - **Alternates set aside** (17 December 2026): MAME 2003, Gearsystem, Beetle Lynx, fMSX and CrocoDS. Each duplicates a good default: MAME 2003-Plus, Genesis Plus GX, Handy, blueMSX and Caprice32.
 - **Nintendo DS:** too slow. In an RPCS3 experiment, DeSmuME 2015 came out at an estimated
   14–27 FPS of 60 on a PS3 under load, with picture errors. It has no fast mode (recompiler)

@@ -15,7 +15,7 @@ RetroRSX installs alongside the official version and keeps its cores, settings a
 You need a PS3 that can install homebrew packages. We tested on custom firmware (CFW).
 HEN is untested.
 
-- **Full package** (~250 MB) includes all 44 cores and Mr.Boom.
+- **Full package** (~250 MB) includes all 46 cores and Mr.Boom.
 - **[Portable package][pkg_portable]** (~10 MB) includes just the menu. [Download cores](docs/online.md#core-downloader) as you need them.
 
 [Back up your saves](docs/updating.md#back-up-first) before updating.

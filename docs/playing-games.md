@@ -44,7 +44,7 @@ controller, check Port 2 and try a two-player game such as Mr.Boom.
 | Game Boy Advance | mGBA | gpSP |
 | Game Boy / Color | Gearboy | Gambatte |
 | Arcade | Match the archive to the emulator | Alien Arena ran with MAME 2003-Plus |
-| Master System / Game Gear | Genesis Plus GX | — |
+| Master System / Game Gear / SG-1000 / Sega CD | Genesis Plus GX | — |
 
 These are starting points from the [build list](../cores.txt) and [hardware tests](cores.md).
 For 32X use PicoDrive. Knuckles' Chaotix ran at full speed on custom firmware with Cobra, and at half speed without it ([results](cores.md#consoles-and-handhelds)).

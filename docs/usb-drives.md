@@ -126,6 +126,8 @@ a particular game has been tested. See the [PS3 results](cores.md) for coverage.
 | `gb/` | Game Boy / Game Boy Color | Gearboy, Gambatte | gb, gbc |
 | `mastersystem/` | Master System | Genesis Plus GX | sms |
 | `gamegear/` | Game Gear | Genesis Plus GX | gg |
+| `segacd/` | Sega CD / Mega-CD | Genesis Plus GX | cue + bin, chd; needs the [BIOS](bios.md#common-cases) |
+| `sg1000/` | SG-1000 | Genesis Plus GX | sg |
 | `pcengine/` | PC Engine / TurboGrafx-16 | Beetle PCE Fast | pce, cue + bin (CD) |
 | `atari2600/` | Atari 2600 | Stella 2014 | a26, bin |
 | `dreamcast/` | Dreamcast | NotDC | gdi, cue + bin, cdi, chd |
@@ -139,6 +141,9 @@ a particular game has been tested. See the [PS3 results](cores.md) for coverage.
 | `supergrafx/` | SuperGrafx | Beetle SuperGrafx | sgx, pce |
 | `intellivision/` | Intellivision | FreeIntv | int, rom, bin |
 | `vectrex/` | Vectrex | vecx | vec, bin |
+| `colecovision/` | ColecoVision | blueMSX | col; needs the [BIOS](bios.md#common-cases) |
+| `pokemini/` | Pokémon Mini | PokeMini | min |
+| `gameandwatch/` | Game & Watch | GW | mgw |
 
 Nintendo 64 (`n64/`) and GameCube (`gamecube/`) games need an emulator that you install separately, and a
 FAT32 drive: see [external emulators](external-emulators.md).

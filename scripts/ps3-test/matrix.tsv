@@ -23,7 +23,7 @@ wswan-mednafen	mednafen_wswan	wonderswan/swandriving.wsc	10
 vb-mednafen	mednafen_vb	virtualboy/VB Racing (FlashBoy Version) (PVBCC).vb	10
 a2600-stella2014	stella2014	atari2600/Sheep It Up/sheepitup_ntsc.a26	8
 vectrex-vecx	vecx	vectrex/Bedlam (USA, Europe).vec	8
-#aside pokemini	pokemini	pokemini/Touhou - Bad Apple.min	10
+pokemini	pokemini	pokemini/Touhou - Bad Apple.min	10
 #aside lowresnx	lowresnx	lowresnx/Air_Racer.nx	8
 doom-prboom	prboom	ports/doom/Doom (Shareware)/Doom/doom1.wad	15
 quake-tyrquake	tyrquake	ports/quake/id1/pak0.pak	20
@@ -46,4 +46,4 @@ outrun-cannonball	cannonball		15
 #aside pc88-quasi88	quasi88		15
 #aside bk-bk	bk		15
 #aside ti83-numero	numero		15
-#aside gw-egg	gw	gameandwatch/egg.mgw	15
+gw-egg	gw	gameandwatch/egg.mgw	15

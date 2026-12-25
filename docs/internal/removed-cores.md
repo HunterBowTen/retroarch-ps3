@@ -99,8 +99,6 @@ checks, and rebuild.
 
 | System | Core | Result on the PS3 |
 | --- | --- | --- |
-| Pokémon Mini | pokemini | Bad Apple demo, 59.9 of 60 FPS |
-| Game & Watch | gw | Egg, 59.6 of 60 FPS |
 | LowRes NX | lowresnx | Air Racer, 59.9 of 60 FPS |
 | Rick Dangerous | xrick | Game, 25.0 of 25 FPS |
 | Commodore VIC-20 | vice_xvic | BASIC screen, 50.0 of 50 FPS |
@@ -119,6 +117,9 @@ checks, and rebuild.
 | Palm OS | mu | Untested (needs BIOS) |
 
 The full package went from 66 cores and 331 MB to 48 cores and 252 MB.
+
+Pokémon Mini (`pokemini`) and Game & Watch (`gw`) were in this table too. They came back on 24 December 2026,
+with a list of their own in the menu.
 
 ### Alternates set aside the same day
 

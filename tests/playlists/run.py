@@ -166,6 +166,26 @@ check("HarissaCube wins over the external launcher on NTFS",
 check("HarissaCube scans only supported discs", native["scan_file_exts"] == "iso|gcm|ciso"
       and native["scan_search_recursively"] and not native["scan_search_archives"])
 
+# Systems whose list uses a core that another system brought in, and the cores that came back
+reset()
+templates = Path("/pkg/defaults/playlists")
+generate[3] = "/src/build/src/libretro-core-info"
+subprocess.run(generate + ["genesis_plus_gx", "bluemsx", "pokemini", "gw"], check=True)
+for name, folder, game, core in (
+        ("Sega - Mega-CD - Sega CD", "segacd", "a.cue", "genesis_plus_gx"),
+        ("Sega - SG-1000", "sg1000", "a.sg", "genesis_plus_gx"),
+        ("Coleco - ColecoVision", "colecovision", "a.col", "bluemsx"),
+        ("Nintendo - Pokemon Mini", "pokemini", "a.min", "pokemini"),
+        ("Handheld Electronic Game", "gameandwatch", "a.mgw", "gw")):
+    games("/dev_usb000", folder, [game])
+    follow()
+    made = LISTS / f"{name}.lpl"
+    d = json.loads(made.read_text()) if made.exists() else {}
+    check(f"{name}: made for {folder}/, starts in {core}",
+          d.get("scan_content_dir") == f"/dev_usb000/ROMS/{folder}"
+          and d["default_core_path"].endswith(f"/{core}_libretro_psl1ght.SELF")
+          and game.split(".")[1] in d["scan_file_exts"].split("|"))
+
 if os.path.isdir("/real"):
     reset()
     before = {}

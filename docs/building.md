@@ -134,8 +134,8 @@ The build script tries them in that order:
 3. Remaining candidates are skipped. A system with no successful core is omitted.
 
 A core can serve more than one system. For 0.2.0, the full build
-selected 38 defaults and 7 alternates. Genesis Plus GX and PicoDrive each
-appear twice, leaving 43 distinct executables. To check a new full build,
+selects 41 defaults and 7 alternates. Genesis Plus GX and PicoDrive each
+appear twice, leaving 46 distinct executables. To check a new full build,
 run these commands before building a smaller selection:
 
 ```sh

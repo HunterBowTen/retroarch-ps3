@@ -10,7 +10,7 @@ To set one up, see [configure the main features](configuring.md).
 
 | Feature | What you get | Checked on | More |
 | --- | --- | --- | --- |
-| 44 cores | Consoles, handhelds, arcade, computers and game engines | PS3: 36 of 46 system and core pairs | [Systems and cores](cores.md) |
+| 46 cores | Consoles, handhelds, arcade, computers and game engines | PS3: 38 of 48 system and core pairs | [Systems and cores](cores.md) |
 | PlayStation at full speed | PCSX-ReARMed with a working recompiler: Tekken 3 at 60 FPS | PS3 | [Choosing a core](playing-games.md#choosing-a-core) |
 | Dreamcast (experimental) | NotDC as a core: Sonic Adventure at about 50 of 50 FPS. Needs your own BIOS | PS3 (one game) | [Dreamcast](playing-games.md#dreamcast) |
 | 32X at full speed | PicoDrive with a working recompiler: Knuckles' Chaotix at 60 FPS, 30 without it. Needs Cobra | PS3 (one game) | [Choosing a core](playing-games.md#choosing-a-core) |

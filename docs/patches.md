@@ -62,6 +62,7 @@ of the commit's title. Newer commits have no number.
 | [358d388](https://github.com/HunterBowTen/RetroArch/commit/358d388182) | ps3 | Launchers named `external_*` start emulators that are applications of their own ([external emulators](external-emulators.md)): RetroRSX never starts with one, and their game lists use the emulator's own folder on the internal drive |
 | [56e2730](https://github.com/HunterBowTen/RetroArch/commit/56e2730593) | ps3 | A game started from a playlist uses its own core's info for rewind and netplay, not that of the core before |
 | [c8d4a3f](https://github.com/HunterBowTen/RetroArch/commit/c8d4a3f366) | ps3 | A game without a save gets the one RetroArch PSX CE has for it, copied to the running core's save folder ([what carries over](updating.md#saves-from-retroarch-psx-ce)); `retrorsx/import_saves.c` |
+| [a837e9e](https://github.com/HunterBowTen/RetroArch/commit/a837e9e483) | ps3 | Places in the menu order for the Sega CD, SG-1000, ColecoVision, Pokémon Mini and Game & Watch lists |
 | none | rsx | CRT TV Picture (240p): on a 480 or 576 row screen each game line fills exactly two rows, so both fields of a CRT TV match |
 
 ### Network and extras (18 December 2026)
@@ -190,3 +191,4 @@ needs testing because of the loop errors below.
 - [Core metadata · 0001-bluemsx-msx-rom-optional](../patches/core-info/0001-bluemsx-msx-rom-optional.patch)
 - [Core metadata · 0002-fbneo-segas32](../patches/core-info/0002-fbneo-segas32.patch)
 - [Core metadata · 0003-notdc](../patches/core-info/0003-notdc.patch)
+- [Core metadata · 0004-bluemsx-colecovision-bios](../patches/core-info/0004-bluemsx-colecovision-bios.patch)

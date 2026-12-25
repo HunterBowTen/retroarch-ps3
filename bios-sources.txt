@@ -89,3 +89,5 @@ fuse/256s-1.rom	bios/Sinclair/ZX Spectrum/256s-1.rom	16384	643861ad34831b255bf2e
 fuse/256s-2.rom	bios/Sinclair/ZX Spectrum/256s-2.rom	16384	d8ad507b1c915a9acfe0d73957082926
 fuse/256s-3.rom	bios/Sinclair/ZX Spectrum/256s-3.rom	16384	ce0723f9bc02f4948c15d3b3230ae831
 ecwolf.pk3	bios/Id Software/Wolfenstein 3D/ecwolf.pk3	178755	c011b428819eea4a80b455c245a5a04d
+bios.min	bios/Nintendo/Pokemon Mini/bios.min	4096	1e4fb124a3a886865acb574f388c803d
+Machines/COL - ColecoVision/coleco.rom	bios/Coleco/ColecoVision/BIOS.col	8192	2c66f5911e5b42b8ebe113403548eee7

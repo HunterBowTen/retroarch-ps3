@@ -9,7 +9,7 @@ You need a PS3 that installs homebrew packages (CFW; HEN is untested).
 
 | Package | Size | Choose it when |
 | --- | --- | --- |
-| `retrorsx-0.2.0-full.pkg` | ~250 MB | You want all 44 cores at once. Works offline, except bezels, box art and the online features. |
+| `retrorsx-0.2.0-full.pkg` | ~250 MB | You want all 46 cores at once. Works offline, except bezels, box art and the online features. |
 | `retrorsx-0.2.0-portable.pkg` | ~10 MB | You want the menu alone and will add cores yourself. |
 
 1. Copy the package to the root of a [FAT32 USB drive](usb-drives.md#drive-format). The PS3's
@@ -80,7 +80,7 @@ Put your games in one folder per system under `ROMS` at the root of the USB driv
 | Kind | Folders | What to copy |
 | --- | --- | --- |
 | Cartridge consoles and handhelds | `nes/`, `snes/`, `gb/`, `gba/`, `megadrive/`, `mastersystem/`, `gamegear/`, `pcengine/` and others | The game file (`.nes`, `.sfc`, `.gba`, …); ZIP and 7z also work |
-| CD systems | `psx/`, `pcengine/`, `neogeocd/` | A `.cue` with all its `.bin` tracks in one folder, or one `.chd` |
+| CD systems | `psx/`, `segacd/`, `pcengine/`, `neogeocd/` | A `.cue` with all its `.bin` tracks in one folder, or one `.chd` |
 | Arcade | `arcade/`, `neogeo/`, `cps/` | The ZIP as it is, from the romset the core expects; Neo Geo needs `neogeo.zip` beside it |
 | Computers | `amiga/`, `c64/`, `zxspectrum/`, `amstradcpc/`, `msx/`, `atari800/`, `dos/` | Disk or tape images; for DOS, one folder per game |
 | Game engines | `ports/doom/`, `ports/quake/`, `ports/quake2/`, `ports/wolf3d/`, `ports/cavestory/` | The game's data files |
