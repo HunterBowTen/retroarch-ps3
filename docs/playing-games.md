@@ -47,7 +47,7 @@ controller, check Port 2 and try a two-player game such as Mr.Boom.
 | Master System / Game Gear | Genesis Plus GX | — |
 
 These are starting points from the [build list](../cores.txt) and [hardware tests](cores.md).
-For 32X use PicoDrive. Its Mega Drive result doesn’t establish 32X performance.
+For 32X use PicoDrive. Knuckles' Chaotix ran at full speed on custom firmware with Cobra, and at half speed without it ([results](cores.md#consoles-and-handhelds)).
 
 ### PlayStation: this core or the PS3's own emulator
 

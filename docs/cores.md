@@ -9,15 +9,15 @@ shows which game file to open and where to put firmware.
 
 ## PS3 test results
 
-We ran 34 of the 45 system and core combinations on a PS3 with firmware 4.93 and Cobra 8.5.
+We ran 35 of the 45 system and core combinations on a PS3 with firmware 4.93 and Cobra 8.5.
 
 | Result | What the test showed |
 | --- | --- |
-| 27 content tests | Games, demos and test programs ran near full speed in short samples. |
+| 28 content tests | Games, demos and test programs ran near full speed in short samples. |
 | 1 slower game | Quake II ran at 53–60 FPS, depending on the scene. |
 | 6 startup screens | The computers' own start screens ran near full speed; no game was tried. |
 | 1 stopped for missing files | Cannonball asked for OutRun ROMs. |
-| 10 untested | Waiting for a suitable test game or firmware. |
+| 9 untested | Waiting for a suitable test game or firmware. |
 
 ## How to read the results
 
@@ -30,7 +30,7 @@ they have a list there.
 
 The tables count **45 combinations** across 43 cores. Count each core in a
 shared row separately. Genesis Plus GX appears for Mega Drive and for Master System / Game Gear.
-PicoDrive ran Mega Drive content, while 32X remains untested. The [build list](../cores.txt)
+PicoDrive appears for Mega Drive and for 32X. The [build list](../cores.txt)
 lists Genesis Plus GX under Mega Drive and Master System, which covers Game Gear.
 
 [Choose a core](playing-games.md#choosing-a-core) · [Find BIOS files](bios.md) ·
@@ -54,7 +54,7 @@ lists Genesis Plus GX under Mega Drive and Master System, which covers Game Gear
 | Master System / Game Gear | Genesis Plus GX | Button test (Game Gear) | 58.7 / 59.9 | 160×144 | — | Content | Near target |
 | PC Engine / TurboGrafx-16 | Beetle PCE Fast | Pad test | 59.9 / 59.8 | 256×243 | — | Content | Near target |
 | Atari 2600 | Stella 2014 | Sheep It Up | 60.0 / 59.9 | 320×210 | — | Content | Near target |
-| 32X | PicoDrive | — | — | — | — | Untested | Unknown |
+| 32X | PicoDrive | Knuckles' Chaotix | 60.0 / 60 | 320×240 | First level, running and jumping. Recompiler enabled, up to 131 FPS with fast-forward. Without it (HEN, or no Cobra): 30 FPS | Content | Near target |
 | Neo Geo Pocket / Color | Beetle NeoPop | Gears of Fate | 59.7 / 60.3 | 160×152 | — | Content | Near target |
 | Neo Geo CD | NeoCD | — | — | — | needs BIOS | Untested | Unknown |
 | WonderSwan / Color | Beetle WonderSwan | Swan Driving | 59.9 / 60.4 | 224×144 | — | Content | Near target |

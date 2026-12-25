@@ -58,3 +58,4 @@ recheck	nes-nestopia	59.9 fps	256x224 @ 60.0988
 recheck	intv-freeintv	60.0 fps	352x224 @ 60.0000
 recheck	amiga-puae	50.1 fps	360x287 @ 50.0000
 recheck	quake2-vitaquake2	56.1 fps	320x240 @ 60.0000
+recheck	32x-chaotix	60.0 fps	320x240 @ 60.0000

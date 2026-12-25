@@ -24,6 +24,7 @@ their list and run inside RetroRSX, with its menu over them, at the speed of the
 | --- | --- | --- |
 | Test programs, interpreter | 59.9 fields a second | **28.1 with SPUs off, 28.5 with them on** |
 | Test program, recompiler, SPUs on | can't run generated code | **59.9 fields a second**, full speed; emulation 1.8 ms a field instead of 34.8 |
+| Sonic Adventure (Europe, 50 Hz), recompiler, SPUs on | | **about 50 fields a second, full speed**, with dips; emulation 9 to 12 ms a field in 3D |
 | Three to five starts in one session | same memory each time | no trend: 29.6 to 33.7 MB left |
 | Draw jobs on SPUs | works with the dynamic interpreter; the other modes are RPCS3's own faults | 144 of 144, none late |
 | NotDC's self-test | | 19,515 checks, 0 failed |
@@ -34,10 +35,22 @@ their list and run inside RetroRSX, with its menu over them, at the speed of the
 - **The recompiler runs on the PS3** (24 December 2026, evening), from the program's own text segment, at the first try and without a freeze. Reset, Close Content and
   a second start work; 23.5 MB of memory left, 25.6 after the log fix below. Step 5 is done, and no PS3MAPI memory is needed.
 - NotDC wrote two lines into the log at every field with the recompiler: the filter in `libretro.cpp` missed them, because GCC turns `printf` into `puts`. Fixed.
-- **Not tested:** a real BIOS and real games, sound by ear, memory cards, rumble.
+- **The first commercial game runs** (24 December 2026, evening): Sonic Adventure (Europe), `.cue` with three tracks on the NTFS drive, with the owner's `dc_boot.bin` and
+  `dc_flash.bin`. From its list through the TV setting, the title, the demos (Red Mountain is one), the menus and a new game to the fight with Chaos 0. About 25,000 fields,
+  no freeze. The 3D scenes draw 30 pictures a second. Speed reports, one for every 60 fields:
 
-**Next:** real games. They need the owner's `dc_boot.bin` in `USRDIR/system/dc/`; without it a game ends with a message. The test program is only a triangle, a square and
-a tone, so its speed says little about a real game's.
+  | | Reports | Median | Mean | Below 47 | Below 40 |
+  | --- | --- | --- | --- | --- | --- |
+  | Title and demos | 168 | 49.9 | 48.1 | 29 | 16 |
+  | New game, with its scenes and the first fight | 107 | 49.9 | 48.3 | 16 | 7 |
+
+  The slowest second was 20.4. Not looked into: some dips came while a screenshot was being saved, others may be new scenes being compiled. 17 to 25 MB of memory left.
+- **Memory cards work as far as writing:** the game found the cards and wrote its save into `vmu_save_A1.bin`. Loading it after a restart is not tested.
+- NotDC prefers `dc_flash_wb.bin`, its own copy of the flash, to `dc_flash.bin`. After adding a real `dc_flash.bin`, delete the copy.
+- `[CDI] ERROR: bad version` in the log is harmless with a `.cue`: NotDC tries the CDI format first.
+- **Not tested:** other games, 60 Hz games, sound by ear, loading a save, rumble.
+
+**Next:** more games, a 60 Hz one first: it has 16.7 ms a field instead of 20. Then the dips.
 
 ## The limits, and how to get past each
 
