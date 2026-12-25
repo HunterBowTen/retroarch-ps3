@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  *
- * EXPERIMENT: replaces NotDC's ps3/ps3_input.cpp (GPLv3), with the same functions. RetroArch reads the pads.
+ * Replaces NotDC's ps3/ps3_input.cpp (GPLv3), with the same functions. RetroArch reads the pads.
  */
 #include "types.h"
 #include "dc_pad_bits.h"

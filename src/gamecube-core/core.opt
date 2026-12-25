@@ -1,0 +1,4 @@
+harissacube_cpu = "Recompiler"
+harissacube_drawing = "RSX"
+harissacube_thread = "On"
+harissacube_lists = "In place"

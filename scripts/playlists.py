@@ -36,6 +36,7 @@ PLAYLISTS = [
     ("Sega - Master System - Mark III", "mastersystem", "mastersystem", "sms", True, True),
     ("Sega - Game Gear", "gamegear", "mastersystem", "gg", True, True),
     ("Sega - 32X", "sega32x", "32x", "32x", True, True),
+    ("Sega - Dreamcast", "dreamcast", "dreamcast", "gdi|cue|cdi|chd|mds|nrg", True, False),
     ("Sony - PlayStation", "psx", "psx", "cue|chd|pbp|m3u", True, False),
     ("NEC - PC Engine - TurboGrafx 16", "pcengine", "pce", "pce", True, True),
     ("NEC - PC Engine CD - TurboGrafx-CD", "pcengine", "pce", "cue|chd", True, False),
@@ -68,12 +69,14 @@ PLAYLISTS = [
 EXTERNAL = [
     ("Nintendo - Nintendo 64", "n64", "salsa64", "z64|n64|v64", "/dev_hdd0/salsa64"),
     ("Nintendo - GameCube", "gamecube", "playcube", "iso|gcm|rvz|ciso|gcz", "/dev_hdd0/GCISO"),
-    ("Sega - Dreamcast", "dreamcast", "notdc", "gdi|cue|cdi|chd|mds|nrg", "/dev_hdd0/data/NotDC/discs"),
 ]
 EXTERNAL_INFO = Path(__file__).resolve().parent.parent / "src/external-emulators/info"
 # Emulators that also exist as a core of ours, and the core's info file. Not in cores.txt yet: experiments.
 SOURCES = Path(__file__).resolve().parent.parent / "src"
-BUILTIN = {"salsa64": SOURCES / "n64-core/salsa64_libretro.info", "notdc": SOURCES / "dreamcast-core/notdc_libretro.info"}
+BUILTIN = {
+    "salsa64": ("salsa64", SOURCES / "n64-core/salsa64_libretro.info"),
+    "playcube": ("harissacube", SOURCES / "gamecube-core/harissacube_libretro.info"),
+}
 
 
 def info_field(path, key):
@@ -112,6 +115,15 @@ def write(dest, name, playlist):
     (dest / f"{name}.lpl").write_text(json.dumps(playlist, indent=2) + "\n")
 
 
+def builtin_playlist(emulator, title_id):
+    core, info = BUILTIN[emulator]
+    name, folder = next(row[:2] for row in EXTERNAL if row[2] == emulator)
+    path = f"/dev_hdd0/game/{title_id}/USRDIR/cores/{core}_libretro_psl1ght.SELF"
+    # Only external launchers have internal_content_dir. It excludes NTFS and exFAT.
+    return name, playlist_of(folder, path, info_field(info, "display_name"),
+                             info_field(info, "supported_extensions"), True, False)
+
+
 def main():
     info, cores_txt, title_id, dest = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3], Path(sys.argv[4])
     shipped = set(sys.argv[5:])
@@ -133,10 +145,9 @@ def main():
         write(dest, name, playlist_of(folder, core_path, core_name, exts, recursive, archives))
     external = 0
     for name, folder, emulator, exts, internal in EXTERNAL:
-        if emulator in BUILTIN and emulator in shipped:
-            core_path = f"/dev_hdd0/game/{title_id}/USRDIR/cores/{emulator}_libretro_psl1ght.SELF"
-            write(dest, name, playlist_of(folder, core_path, info_field(BUILTIN[emulator], "display_name"), exts, True, False))
-            print(f"{name}: in the core {emulator}")
+        if emulator in BUILTIN and BUILTIN[emulator][0] in shipped:
+            write(dest, *builtin_playlist(emulator, title_id))
+            print(f"{name}: in the core {BUILTIN[emulator][0]}")
             continue
         if not (dest.resolve().parents[1] / f"cores/external_{emulator}_libretro_psl1ght.SELF").is_file():
             continue

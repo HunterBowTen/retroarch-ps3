@@ -1,6 +1,7 @@
 # Credits
 
 - [RetroArch](https://github.com/libretro/RetroArch) and the libretro cores, by their authors.
+- [NotDC](https://github.com/Mayo1970/NotDC-PS3) by Mayo1970 (GPLv3): the Dreamcast core's engine.
 - [PSL1GHT](https://github.com/ps3dev/PSL1GHT) and [ps3toolchain](https://github.com/ps3dev/ps3toolchain):
   the open-source PS3 SDK and toolchain.
 - Menu icons and fonts from [retroarch-assets](https://github.com/libretro/retroarch-assets) (Ozone and the

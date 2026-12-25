@@ -32,7 +32,4 @@ bool emulator_installed(const struct emulator *emu, char *s, size_t len);
  * exist only inside RetroRSX, and an archive is unpacked only by it */
 bool emulator_can_reach(const char *game);
 
-/* APP_VER in a title's PARAM.SFO ("01.00"), "" when it can't be read */
-void emulator_version(const struct emulator *emu, char *s, size_t len);
-
 #endif

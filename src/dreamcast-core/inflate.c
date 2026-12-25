@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  *
- * EXPERIMENT: the four zlib functions that NotDC's CHD reader calls, on RetroArch's own decompressor. The reader
+ * The four zlib functions that NotDC's CHD reader calls, on RetroArch's own decompressor. The reader
  * always gives a whole raw stream and room for all of it. */
 #include <encodings/deflate.h>
 #include "zlib.h"

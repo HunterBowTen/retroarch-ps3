@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  *
- * EXPERIMENT: NotDC's Dreamcast engine as a libretro core. Not built by scripts/build.sh and not in any release:
- * see docs/internal/dreamcast-core-next.md and scripts/dreamcast-core.sh. Replaces NotDC's ps3/ps3_main.cpp,
+ * NotDC's Dreamcast engine as a libretro core: see docs/internal/dreamcast-core-next.md and
+ * patches/cores/NotDC-PS3, whose Makefile.libretro builds it. Replaces NotDC's ps3/ps3_main.cpp,
  * ps3_menu.cpp, ps3_ui.cpp and ps3_shot.cpp (GPLv3).
  *
  * NotDC's processor loop runs until something stops it, and goes on where it was when it is called again. At
@@ -67,7 +67,7 @@ void TermRenderer();
 void ps3_input_init();
 void ps3_rumble_stop(void);
 void mem_SaveFlash();
-void dc_core_wait_drawn(void);  /* added to ps3_rend.cpp by scripts/dreamcast-core.sh */
+void dc_core_wait_drawn(void);  /* added to ps3_rend.cpp by patches/cores/NotDC-PS3 */
 extern u32 spg_VblankCountTotal;
 
 extern "C" void bm_Reset() {}
@@ -171,7 +171,7 @@ extern "C" int ps3_local_offset_seconds()
 	return (zone + (summer == 1 ? 60 : summer)) * 60;
 }
 
-/* Where the memory cards are (maple_devs.cpp, changed by scripts/dreamcast-core.sh). */
+/* Where the memory cards are (maple_devs.cpp, changed by patches/cores/NotDC-PS3). */
 extern "C" const char *dc_vmu_dir(void) { return vmu_dir; }
 
 /* ---- the menu and its text: the frontend has its own ---- */
@@ -367,7 +367,7 @@ void retro_deinit(void) {}
 void retro_get_system_info(struct retro_system_info *info)
 {
 	memset(info, 0, sizeof *info);
-	info->library_name = "NotDC (experiment)";
+	info->library_name = "NotDC";
 	info->library_version = "0.8.3";
 	info->valid_extensions = "gdi|cue|cdi|chd|mds|nrg|elf";
 	info->need_fullpath = true;
@@ -437,7 +437,7 @@ bool retro_load_game(const struct retro_game_info *game)
 		return false;
 	if (!bios_folder(folder, sizeof folder) && !is_elf(game->path))
 	{
-		message("Dreamcast: dc_boot.bin is missing in system/dc");
+		message("Dreamcast: the BIOS is missing. Copy dc_boot.bin to system/dc");
 		return false;
 	}
 	mkdir(folder, 0777);
@@ -560,8 +560,12 @@ void retro_run(void)
 
 void retro_reset(void)
 {
-	if (started)
-		Reset_DC(true);
+	if (!started)
+		return;
+	/* As when the console is switched on. After a "manual" reset of the processor alone a real BIOS asks the hardware for
+	 * this one (SB_SFRES = 0x7611) and waits for it in an endless loop: NotDC resets only the peripherals then. */
+	mem_SaveFlash();
+	Reset_DC(false);
 }
 
 void retro_unload_game(void)

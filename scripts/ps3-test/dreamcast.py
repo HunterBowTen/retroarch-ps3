@@ -1,20 +1,18 @@
 #!/usr/bin/env python3
-"""dreamcast.py: the test of the experimental Dreamcast core on a PS3 (docs/internal/dreamcast-core-next.md).
+"""dreamcast.py: tests the Dreamcast core on a PS3 (docs/internal/dreamcast-core-next.md).
 
   install                takes the console's lock, backs up retroarch.cfg, copies the core, its settings
-                         (src/dreamcast-core/core.cfg) and our test program, turns the log and the network commands on.
+                         (defaults/config/NotDC) and our test program, turns the log and the network commands on.
                          RetroRSX must be closed
   core                   only copies the core and the test program again
   opt KEY=VALUE...       the core's options for the next start of a game: cpu=Interpreter|Recompiler spu=On|Off
                          render_thread=On|Off resolution=640x480|960x720. What is not named is as at first:
-                         Interpreter, Off, Off, 640x480
+                         Recompiler, On, Off, 640x480
   run NAME|PS3PATH [SECS]      starts the test program (pvrtest) or a game, waits (default 15 s), then prints what the
                          core logged and takes a screenshot
   report [NAME] [LINES]  the same without starting anything
-  stage                  on the Mac: adds the core and its Dreamcast list to the package that build.sh --all left in
-                         build/stage (after n64.py stage, if that core shall be in it too)
-  update                 copies the core, its menu entry and the menu's fonts from that package into the installed
-                         RetroRSX, which must be the build that n64.py update put there. RetroRSX must be closed
+  update                 copies the core, its menu entry and the menu's fonts from the package that build.sh --all left
+                         in build/stage into the installed RetroRSX. RetroRSX must be closed
   clean                  deletes what install copied, puts retroarch.cfg back, frees the lock. RetroRSX must be closed.
                          After update, the core and its settings stay
 
@@ -35,17 +33,17 @@ import ps3  # noqa: E402
 
 ROOT = n64.ROOT
 SELF = "notdc_libretro_psl1ght.SELF"
-CORE = f"{ROOT}/build/dreamcast-core/{SELF}"
-PROGRAM = f"{ROOT}/build/dreamcast-core/pvrtest.elf"
-SOURCE = f"{ROOT}/src/dreamcast-core"
+CORE = f"{ROOT}/build/out/{SELF}"
+PROGRAM = f"{ROOT}/build/out/pvrtest.elf"
+CONFIG = f"{ROOT}/defaults/config/NotDC/NotDC.cfg"
 INFO = "info/notdc_libretro.info"
-NAME = "NotDC (experiment)"
+NAME = "NotDC"
 GAMES = f"{ps3.USER}/dctest"
 OPTIONS = f"{ps3.USER}/config/{NAME}"
 BACKUP = os.path.expanduser("~/.config/ps3-run/dreamcast-test-retroarch.cfg")
 MAKE_PROGRAM = f"{ROOT}/scripts/dreamcast-core-testrom.py"
 TAG, ENGINE_TAG, PREFIX, EXT = "[Dreamcast] ", "[NotDC] ", "notdc", "elf"
-AT_FIRST = {"cpu": "Interpreter", "spu": "Off", "render_thread": "Off", "resolution": "640x480"}
+AT_FIRST = {"cpu": "Recompiler", "spu": "On", "render_thread": "Off", "resolution": "640x480"}
 
 
 def put(f, local, there):
@@ -81,7 +79,7 @@ def core():
         n64.folder(f, OPTIONS)
         put(f, CORE, f"{ps3.CORES}/{SELF}")
         put(f, PROGRAM, f"{GAMES}/{os.path.basename(PROGRAM)}")
-        put(f, f"{SOURCE}/core.cfg", f"{OPTIONS}/{NAME}.cfg")
+        put(f, CONFIG, f"{OPTIONS}/{NAME}.cfg")
 
 
 def opt(pairs):
@@ -121,21 +119,10 @@ def run(what, secs):
     report(re.sub(r"\W+", "-", name))
 
 
-def stage():
-    lists = f"{n64.STAGE}/defaults/playlists"
-    shutil.copy(CORE, f"{n64.STAGE}/cores/{SELF}")
-    shutil.copy(f"{SOURCE}/notdc_libretro.info", f"{n64.STAGE}/{INFO}")
-    os.makedirs(f"{n64.STAGE}/defaults/config/{NAME}", exist_ok=True)
-    shutil.copy(f"{SOURCE}/core.cfg", f"{n64.STAGE}/defaults/config/{NAME}/{NAME}.cfg")
-    cores = [n.split("_libretro_")[0] for n in sorted(os.listdir(f"{n64.STAGE}/cores")) if n.endswith(".SELF")]
-    subprocess.run([sys.executable, "-I", f"{ROOT}/scripts/playlists.py", f"{ROOT}/build/src/libretro-core-info",
-                    f"{ROOT}/cores.txt", n64.USRDIR.split("/")[3], lists, *cores], check=True)
-
-
 def update():
     n64.closed()
     if not os.path.exists(f"{n64.STAGE}/{INFO}"):
-        sys.exit("run stage first")
+        sys.exit("no core in build/stage: run scripts/build.sh --all first")
     files = [f"cores/{SELF}", INFO, "defaults/playlists/Sega - Dreamcast.lpl", f"defaults/config/{NAME}/{NAME}.cfg",
              "assets/ozone/regular.ttf", "assets/ozone/bold.ttf", "assets/xmb/monochrome/font.ttf",
              "assets/pkg/chinese-fallback-font.ttf", "assets/pkg/korean-fallback-font.ttf"]
@@ -179,8 +166,8 @@ def clean():
 
 def main(a):
     try:
-        if a in (["install"], ["core"], ["stage"], ["update"], ["clean"]):
-            {"install": install, "core": core, "stage": stage, "update": update, "clean": clean}[a[0]]()
+        if a in (["install"], ["core"], ["update"], ["clean"]):
+            {"install": install, "core": core, "update": update, "clean": clean}[a[0]]()
         elif a[:1] == ["opt"]:
             opt(a[1:])
         elif a[:1] == ["run"] and len(a) in (2, 3):

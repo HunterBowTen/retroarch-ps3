@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  *
- * EXPERIMENT: replaces NotDC's ps3/ps3_audio.cpp (GPLv3), with the same functions. The ring and the step from
+ * Replaces NotDC's ps3/ps3_audio.cpp (GPLv3), with the same functions. The ring and the step from
  * 44.1 to 48 kHz are as there. RetroArch plays the sound, so nothing opens the PS3's audio port, and nothing
  * waits for the ring: retro_run empties it after each field.
  */

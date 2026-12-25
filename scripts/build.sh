@@ -211,6 +211,10 @@ build_core() {
   local pdir tree="$SRC/cores/$core" log="$LOGS/core-$core.log" lib key foreign
   pdir="$ROOT/patches/cores/$(basename "$url" .git)"
   key="$commit $args $(patch_id "$pdir") $TOOLCHAIN_ID"
+  # NotDC's libretro side is ours, and it draws through RetroArch's RSX interface.
+  if [ "$core" = notdc ]; then
+    key="$key $(cat "$ROOT"/src/dreamcast-core/* "$RA/libretro-common/include/libretro_rsx.h" | shasum -a 256 | cut -c1-16)"
+  fi
   if [ -f "$OUT/$core.a" ] && [ "$(cat "$OUT/$core.a.key" 2>/dev/null)" = "$key" ]; then
     # The library may come from another run's cache, without its source, which holds the
     # system files that ship_system_files copies.
@@ -229,7 +233,8 @@ build_core() {
   touch "$RUN/$core.start"
   [ "$args" = "-" ] && args=""
   # $args is unquoted on purpose: it holds whole make arguments, split on spaces.
-  ( cd "$tree/$dir" && $MAKE -f "$mk" platform=psl1ght $args -j"$JOBS" ) >> "$log" 2>&1 < /dev/null ||
+  # RETRORSX and RETROARCH: for a core whose libretro side is in src/ (NotDC).
+  ( cd "$tree/$dir" && RETRORSX="$ROOT" RETROARCH="$RA" $MAKE -f "$mk" platform=psl1ght $args -j"$JOBS" ) >> "$log" 2>&1 < /dev/null ||
     { echo "build failed" > "$RUN/$core"; show_tail "$log"; return 1; }
   lib="$(find "$tree" -name "${core}_libretro_psl1ght.a" -newer "$RUN/$core.start" | head -n 1)"
   [ -n "$lib" ] || lib="$(find "$tree" -name '*_libretro_psl1ght.a' -newer "$RUN/$core.start" | head -n 1)"

@@ -12,8 +12,10 @@ their list and run inside RetroRSX, with its menu over them, at the speed of the
 - **Engine:** [NotDC](https://github.com/Mayo1970/NotDC-PS3) 0.8.3, GPLv3, so a core could be released. The source is in
   `build/dreamcast-inputs/notdc-083.tgz` on the development Mac. It compiles with this project's toolchain.
 - **Memory:** 36.5 MB to spare on paper, if NotDC and RetroRSX share one RSX buffer.
-- **The core exists:** `src/dreamcast-core/`, built by `scripts/dreamcast-core.sh`, tested with `scripts/ps3-test/dreamcast.py`
-  ([what was built](#built-so-far)). The Dreamcast list starts it.
+- **The core is in the build** since 24 December 2026, for release 0.2.0: a row of `cores.txt`, built by `scripts/build.sh dreamcast`. NotDC's source with
+  [our patch](../../patches/cores/NotDC-PS3/0001-libretro-core.patch), the libretro side in `src/dreamcast-core/`, its info file in `patches/core-info/0003-notdc.patch`,
+  its settings in `defaults/config/NotDC/`. Tested with `scripts/ps3-test/dreamcast.py` ([what was built](#built-so-far)).
+- The launcher for the separate NotDC application is gone: 0.8.3 couldn't open the chosen game.
 - NotDC does not start without the player's own BIOS file, `dc_boot.bin`. `dc_flash.bin` is optional.
 
 ## Built so far
@@ -45,10 +47,14 @@ their list and run inside RetroRSX, with its menu over them, at the speed of the
   | New game, with its scenes and the first fight | 107 | 49.9 | 48.3 | 16 | 7 |
 
   The slowest second was 20.4. Not looked into: some dips came while a screenshot was being saved, others may be new scenes being compiled. 17 to 25 MB of memory left.
-- **Memory cards work as far as writing:** the game found the cards and wrote its save into `vmu_save_A1.bin`. Loading it after a restart is not tested.
+- **Memory cards work:** the game writes its save into `savefiles/NotDC/vmu_save_A1.bin`, and after RetroRSX was closed and started again it found the file and went straight
+  to *Select a file*. The file was new, with no progress in it: going on from a later point in the game is not tested.
+- **Reset is a full power-on reset** (`Reset_DC(false)`). With NotDC's "manual" reset a real BIOS hung on a black screen, its processor at `a000011c`: it asks the hardware for a
+  reset of the whole console (`SB_SFRES = 0x7611`) and waits for it in an endless loop, and NotDC resets only the peripherals then. Our test programs don't show this. Fixed and
+  tested with Sonic Adventure on 24 December 2026, with the core from the 0.2.0 packages: Reset, Close Content and a second start from the list.
 - NotDC prefers `dc_flash_wb.bin`, its own copy of the flash, to `dc_flash.bin`. After adding a real `dc_flash.bin`, delete the copy.
 - `[CDI] ERROR: bad version` in the log is harmless with a `.cue`: NotDC tries the CDI format first.
-- **Not tested:** other games, 60 Hz games, sound by ear, loading a save, rumble.
+- **Not tested:** other games, 60 Hz games, sound by ear, a save with progress, rumble, HEN.
 
 **Next:** more games, a 60 Hz one first: it has 16.7 ms a field instead of 20. Then the dips.
 
@@ -70,8 +76,6 @@ their list and run inside RetroRSX, with its menu over them, at the speed of the
 - One session on the PS3 at a time: check `ps3.py status` and the lock. If the lock is held, ask the owner.
 - Don't touch the owner's games, saves or settings, and never send `SAVE_STATE` in their games.
 - BIOS and commercial games come from the owner and never go into the repository. Ask before any download, with file, source and size.
-- An experiment stays out of `cores.txt` and the release until it plays well: `src/dreamcast-core/` and
-  `scripts/dreamcast-core.sh`, like the Nintendo 64.
 
 ## Steps
 
@@ -162,8 +166,8 @@ RetroRSX's saves folder. Analog triggers. 50 Hz games.
 
 ### 8. The menu
 
-- `BUILTIN` in `scripts/playlists.py`: a row for `notdc` with the core's info file. The list then starts the core instead of the
-  launcher. It already has its icon and its place in the order.
+**Done:** `cores.txt` and `PLAYLISTS` in `scripts/playlists.py`. The first plan was:
+
 - Build, `stage` and `update` as in [step 5 of the System 32 plan](fbneo-system32-next.md#5-build-and-install). `n64.py stage` removes
   the Dreamcast list, so change that.
 - `scripts/ps3-test/menu-play.py "Sega - Dreamcast" GAME`.

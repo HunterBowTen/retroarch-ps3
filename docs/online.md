@@ -69,7 +69,7 @@ Refresh again after you copy new games. Games start in the system's default core
 (the full package) or ask for a core (the portable package). A list you delete
 comes back at the next start while its folder exists: rename the folder to hide
 a system. Lists already in your `playlists` folder are never replaced.
-Nintendo 64, GameCube and Dreamcast lists work differently: see [external emulators](external-emulators.md).
+Nintendo 64 and GameCube lists work differently: see [external emulators](external-emulators.md).
 
 | Folder | Lists |
 | --- | --- |

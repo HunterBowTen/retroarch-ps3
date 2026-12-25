@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  *
- * EXPERIMENT: replaces NotDC's ps3/ps3_video.c (GPLv3), with the same functions.
+ * Replaces NotDC's ps3/ps3_video.c (GPLv3), with the same functions.
  *
  * NotDC starts the RSX, sets the TV mode and flips. In a core the frontend does that, so here the "display
  * buffers" are pictures in video memory. A finished one is handed to RetroArch, which draws it. Both sides

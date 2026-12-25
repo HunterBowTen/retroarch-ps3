@@ -10,8 +10,9 @@ To set one up, see [configure the main features](configuring.md).
 
 | Feature | What you get | Checked on | More |
 | --- | --- | --- | --- |
-| 43 cores | Consoles, handhelds, arcade, computers and game engines | PS3: 35 of 45 system and core pairs | [Systems and cores](cores.md) |
+| 44 cores | Consoles, handhelds, arcade, computers and game engines | PS3: 36 of 46 system and core pairs | [Systems and cores](cores.md) |
 | PlayStation at full speed | PCSX-ReARMed with a working recompiler: Tekken 3 at 60 FPS | PS3 | [Choosing a core](playing-games.md#choosing-a-core) |
+| Dreamcast (experimental) | NotDC as a core: Sonic Adventure at about 50 of 50 FPS. Needs your own BIOS | PS3 (one game) | [Dreamcast](playing-games.md#dreamcast) |
 | 32X at full speed | PicoDrive with a working recompiler: Knuckles' Chaotix at 60 FPS, 30 without it. Needs Cobra | PS3 (one game) | [Choosing a core](playing-games.md#choosing-a-core) |
 | Save states | Save and load anywhere, with a small screenshot | PS3 (loading hung in mGBA and Beetle VB on 19 December; not seen again on the 21st, cause unknown) | [Save and resume](playing-games.md#save-and-resume) |
 | Resume where you left off | 17 cores save on exit and load on start | PS3 for 15 cores; ProSystem and Handy in RPCS3 only | [Resume](online.md#resume-where-you-left-off) |
@@ -59,7 +60,7 @@ All of these need the PS3 connected to the internet.
 | --- | --- | --- | --- |
 | Installs beside RetroArch | Its own title ID (`RRSX00001`), settings and saves | PS3 | [Updating](updating.md) |
 | Saves from RetroArch PSX CE | In-game saves of the older PS3 port, picked up when you start a game | PS3 (SNES, with a test save); the other systems in tests on a computer | [What carries over](updating.md#saves-from-retroarch-psx-ce) |
-| Nintendo 64, GameCube and Dreamcast | Lists your games and starts Salsa64, PlayCube or NotDC, which you install separately | RPCS3 (experimental, no real games) | [External emulators](external-emulators.md) |
+| Nintendo 64 and GameCube | Lists your games and starts Salsa64 or PlayCube, which you install separately | RPCS3 (experimental, no real games) | [External emulators](external-emulators.md) |
 | Back to multiMAN | Quit a game started from multiMAN's Retro column and return there | RPCS3 (experimental) | [multiMAN](usb-drives.md#launching-from-multiman) |
 
 ## Not supported

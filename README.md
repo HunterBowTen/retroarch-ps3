@@ -15,7 +15,7 @@ RetroRSX installs alongside the official version and keeps its cores, settings a
 You need a PS3 that can install homebrew packages. We tested on custom firmware (CFW).
 HEN is untested.
 
-- **Full package** (~250 MB) includes all 43 cores and Mr.Boom.
+- **Full package** (~250 MB) includes all 44 cores and Mr.Boom.
 - **[Portable package][pkg_portable]** (~10 MB) includes just the menu. [Download cores](docs/online.md#core-downloader) as you need them.
 
 [Back up your saves](docs/updating.md#back-up-first) before updating.
@@ -34,16 +34,18 @@ Some systems also need [BIOS files](docs/bios.md).
 
 - Sega 32X games now run up to three times faster: Knuckles' Chaotix plays at a steady 60 FPS. Needs custom firmware with Cobra.
   [Test results](docs/cores.md#consoles-and-handhelds)
+- Dreamcast games run inside RetroRSX: Sonic Adventure plays at about full speed, with short dips. Needs your own BIOS file.
+  [How to set it up](docs/playing-games.md#dreamcast) (experimental)
 - For real 240p on a CRT TV, install [CRT Toolset](https://github.com/Gabarsolon/ps3-240p/releases/latest) (custom firmware 4.93 only)
   and turn 240p on there before you start RetroRSX. [How to set it up](docs/online.md#crt-tv-240p)
-- For Nintendo 64, GameCube and Dreamcast games, install [Salsa64](https://github.com/ricowp81/Salsa64/releases), PlayCube or [NotDC](https://github.com/Mayo1970/NotDC-PS3/releases): RetroRSX lists the
+- For Nintendo 64 and GameCube games, install [Salsa64](https://github.com/ricowp81/Salsa64/releases) or PlayCube: RetroRSX lists the
   games and starts these emulators, but doesn't include them. [How to set it up](docs/external-emulators.md) (experimental)
 - Coming from [RetroArch_PSX_CE](https://github.com/crystalct/RetroArch_PSX_CE)? Its in-game saves work out of the box: start a game
   and RetroRSX picks up your progress. Keep it installed until you have opened your games. [What carries over](docs/updating.md#saves-from-retroarch-psx-ce)
 
 ## Guides
 
-- [Installation and file locations](docs/installing.md) · [USB drives](docs/usb-drives.md) · [Nintendo 64, GameCube and Dreamcast](docs/external-emulators.md) · [Updates and backups](docs/updating.md)
+- [Installation and file locations](docs/installing.md) · [USB drives](docs/usb-drives.md) · [Nintendo 64 and GameCube](docs/external-emulators.md) · [Updates and backups](docs/updating.md)
 - [Controls and saves](docs/playing-games.md) · [Settings](docs/configuring.md) · [Netplay and downloads](docs/online.md) · [Troubleshooting](docs/troubleshooting.md)
 - [Build from source](docs/building.md) · [PS3 patches](docs/patches.md) · [Test checklist](docs/ps3-test-checklist.md) · [Releasing](docs/releasing.md)
 

@@ -2,6 +2,9 @@
 
 Built on 24 December 2026. For players: [external emulators](../external-emulators.md).
 
+**NotDC's launcher was taken out the same day:** RetroRSX has [its engine as a core](dreamcast-core-next.md), and NotDC 0.8.3 couldn't open the chosen game.
+What is said about NotDC below is kept for the record.
+
 ## How it works
 
 Each emulator has a small launcher program, `USRDIR/cores/external_<id>_libretro_psl1ght.SELF`, with an info file.

@@ -144,6 +144,28 @@ if "internal_content_dir" in Path(LISTS_C).read_text():
 else:
     print("skip  external emulators: not in this RetroArch")
 
+# Exercise the package generator and RetroArch's real startup code together.
+reset()
+templates = Path("/pkg/defaults/playlists")
+cube = "Nintendo - GameCube.lpl"
+Path("/pkg/cores").mkdir()
+Path("/pkg/cores/external_playcube_libretro_psl1ght.SELF").touch()
+generate = [sys.executable, "-I", "/src/scripts/playlists.py", "/tmp", "/src/cores.txt", "RRSX00001", str(templates)]
+subprocess.run(generate, check=True)
+app = json.loads((templates / cube).read_text())
+check("release keeps the PlayCube launcher", app["default_core_path"].endswith("/external_playcube_libretro_psl1ght.SELF")
+      and app["internal_content_dir"] == "/dev_hdd0/GCISO")
+subprocess.run(generate + ["harissacube"], check=True)
+games("/ntfs1a:", "gamecube", ["Example.iso"])
+follow("/ntfs1a:/")
+native = json.loads((LISTS / cube).read_text())
+check("HarissaCube wins over the external launcher on NTFS",
+      native["scan_content_dir"] == "/ntfs1a:/ROMS/gamecube" and "internal_content_dir" not in native
+      and native["default_core_path"] == "/dev_hdd0/game/RRSX00001/USRDIR/cores/harissacube_libretro_psl1ght.SELF"
+      and native["default_core_name"] == "Nintendo - GameCube (HarissaCube)")
+check("HarissaCube scans only supported discs", native["scan_file_exts"] == "iso|gcm|ciso"
+      and native["scan_search_recursively"] and not native["scan_search_archives"])
+
 if os.path.isdir("/real"):
     reset()
     before = {}

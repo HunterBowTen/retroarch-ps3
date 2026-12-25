@@ -262,6 +262,25 @@ If PlayCube itself is too slow, stop here: B can't be faster.
 Recompiler, then the RSX renderer, then sound on the SPUs, then memory cards and controls. Write that plan when step 3 is done: by then
 the Dreamcast core has answered the same questions.
 
-### 5. The menu
+### 5. The private menu integration
 
-As in [the Dreamcast plan](dreamcast-core-next.md#8-the-menu), with `playcube` in `BUILTIN`. Way A needs no change.
+Use an existing RetroRSX CFW installation and the matching RetroArch build objects. From the repository root run
+
+```sh
+PS3DEV="$HOME/.ps3toolchain/nightly-2026-10-11/ps3dev" bash scripts/gamecube-core.sh build/gamecube-inputs/harissacube
+python3 -I scripts/ps3-test/gamecube.py update
+```
+
+The first command links the core in `build/gamecube-core` and prepares `menu/USRDIR` there. The second requires
+the PS3 at the XMB. It copies the previous files to a dated folder under the test output directory, installs the
+core, its info, defaults and playlist template, then marks the core info cache for refresh. It leaves existing
+user lists and settings alone. The test-only `install` command instead selects Interpreter and enables diagnostics.
+
+Use **Load Core → Nintendo - GameCube (HarissaCube)** or open **Nintendo - GameCube** in the playlists.
+Put ISO, GCM or CISO files under `ROMS/gamecube` on FAT32, NTFS or exFAT, or in `/dev_hdd0/ROMS/gamecube`.
+For more games use **Settings → Playlists → Manage Playlists → Nintendo - GameCube → Refresh Playlist**.
+If a previous PlayCube list points at a different folder, back up that list and move it out of the user's
+playlists directory before restarting RetroRSX. The template only seeds a missing list.
+
+New users on CFW get Recompiler, RSX, a second drawing thread and in-place lists. Use Interpreter in RPCS3.
+The private files stay outside the release stage and updater. Normal packages continue to use the PlayCube launcher.

@@ -73,7 +73,7 @@ Not available at our pin: `GET_LOG` (needs `HAVE_MCP`), and most keys of `GET_CO
 |---|---|
 | `scripts/ps3-test/ps3.py` | the console: `status`, `launch`, `quit`, `cmd`, `menu`, `fps`, `wait-playing`, `load`, `press`, `popup`, `xmb-shot`, `shot`, `get`, `put`, `ls`, `rm`, `log`, `cfg-get`, `cfg-set`. Run it without arguments for help |
 | `scripts/ps3-test/n64.py` | the [test of the experimental Nintendo 64 core](n64-core-ps3-test.md): `files`, `install`, `cpu`, `run`, `report`, `stage` and `update` (a whole build over FTP), `clean` |
-| `scripts/ps3-test/dreamcast.py` | the same for the [Dreamcast core](dreamcast-core-next.md): `install`, `core`, `opt`, `run`, `report`, `stage`, `update`, `clean` |
+| `scripts/ps3-test/dreamcast.py` | the same for the [Dreamcast core](dreamcast-core-next.md): `install`, `core`, `opt`, `run`, `report`, `update`, `clean` |
 | `scripts/ps3-test/gamecube.py` | the same for the private [GameCube core](gamecube-core-next.md#built-so-far), without `stage` and `update` |
 | `scripts/ps3-test/segas32.py` | the [first tests of the Sega System 32 core](fbneo-system32-tests.md): `prepare`, `install`, `no-game`, `start`, `play`, `set`, `clean` |
 | `scripts/ps3-test/menu-play.py` | starts a game from its system's list, as a person does: `menu-play.py "Nintendo - Nintendo 64" Styx` |

@@ -6,7 +6,7 @@
 #
 # HARISSACUBE_SOURCE is a checkout of https://github.com/kernel64/HarissaCube; it is copied, not changed. Needs a tree
 # that scripts/build.sh has built RetroArch in (build/src/RetroArch).
-# Result: build/gamecube-core/harissacube_libretro_psl1ght.SELF.
+# Result: build/gamecube-core/harissacube_libretro_psl1ght.SELF and a private menu overlay in menu/USRDIR.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 [ $# = 1 ] && [ -f "$1/core/hw/cx_system.cpp" ] || { sed -n '2,10p' "$0" | cut -c3-; exit 2; }
@@ -172,18 +172,20 @@ $MAKE -C "$OUT/src" -f "$OUT/core.mk" -k -j"$JOBS" BUILD="$OUT/obj" \
 
 echo "linking RetroArch"
 # As in scripts/n64-core.sh: RetroArch's objects are kept, only the link runs.
-cp "$OUT/obj/core.a" "$RA/libretro_psl1ght.a"
 cd "$RA"
 export PS3_USB_DRIVES="$ROOT/build/out/usb-drives"
 info="$($MAKE -s -f Makefile.psl1ght info MACHDEP="-D__PSL1GHT__ -D__PS3__ -mcpu=cell")"
 objs="$(echo "$info" | sed -n 's/^OBJ: //p')"
 parts="$(ls griffin/griffin_part*.o 2>/dev/null | tr '\n' ' ')"
 [ -z "$parts" ] || objs="${objs/griffin\/griffin.o/$parts}"
-rm -f "$RA/retroarch_psl1ght.elf" "$RA/retroarch_psl1ght.self"
+libs="$(echo "$info" | sed -n 's/^LIBS: //p')"
+[[ "$libs" = *-lretro_psl1ght* ]] || { echo "RetroArch core library missing"; exit 1; }
 keep=(); for o in $objs; do keep+=(-o "$o"); done
-$MAKE -f Makefile.psl1ght "${keep[@]}" MACHDEP="-D__PSL1GHT__ -D__PS3__ -mcpu=cell $F" "OBJ=$objs" \
+$MAKE -f Makefile.psl1ght "${keep[@]}" -W "$OUT/obj/core.a" MACHDEP="-D__PSL1GHT__ -D__PS3__ -mcpu=cell $F" \
+  "OBJ=$objs $OUT/obj/core.a" "LIBS=${libs/-lretro_psl1ght/}" "BUILDDIR=$OUT/stripped" \
+  "ELF_TARGET=$OUT/harissacube.elf" "SELF_TARGET=$OUT/harissacube.self" \
   "LDFLAGS=$(echo "$info" | sed -n 's/^LDFLAGS: //p') -mno-sum-in-toc -Wl,-Map,$OUT/link.map" > "$OUT/link.log" 2>&1 ||
   { grep -vE '^(CC|CXX|deflated|processing)' "$OUT/link.log" | tail -n 40; exit 1; }
-cp "$RA/retroarch_psl1ght.elf" "$OUT/harissacube.elf"
-cp "$RA/retroarch_psl1ght.self" "$OUT/harissacube_libretro_psl1ght.SELF"
+cp "$OUT/harissacube.self" "$OUT/harissacube_libretro_psl1ght.SELF"
+python3 -I "$ROOT/scripts/ps3-test/gamecube.py" stage
 ls -l "$OUT/harissacube_libretro_psl1ght.SELF"
