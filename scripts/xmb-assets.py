@@ -14,7 +14,7 @@ Ozone, Inter UI merged with M+ (their README.md files).
 "split" moves what only the XMB menu uses out of a package's USRDIR/assets into ZIP (the
 portable package; patch 0026 fetches the zip when XMB starts without its font): XMB's font
 and its menu icons. The system icons stay, as the load-content animation shows them under
-any menu, and so do the icons the notifications use.
+any menu, and so do the icons the notifications use and the button glyphs of Ozone's footer.
 """
 import re
 import shutil
@@ -36,10 +36,12 @@ def split(assets, zip_path):
     theme = assets / "xmb" / "monochrome"
     # a system icon comes with a "-content" twin, the icon of the system's games
     systems = {i.stem.removesuffix("-content") for i in (theme / "png").glob("*-content.png")}
+    # Ozone's footer reads the button glyphs from this folder on the PS3
+    glyphs = {i.stem for i in (Path(__file__).resolve().parent.parent / "assets/button-glyphs/xmb").glob("*.png")}
     moved = [theme / "font.ttf"]
     for icon in sorted((theme / "png").glob("*.png")):
         name = icon.stem.removesuffix("-content")
-        if name not in WIDGET_ICONS and name not in systems:
+        if name not in WIDGET_ICONS and name not in systems and name not in glyphs:
             moved.append(icon)
     zip_path.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
@@ -59,10 +61,15 @@ theme = src / "xmb" / "monochrome"
 cores = {line.split()[2] for line in cores_txt.read_text().splitlines()
          if line.strip() and not line.startswith("#")}
 databases = set()
+# The external emulators' systems too (src/external-emulators)
+infos = sorted((Path(__file__).resolve().parent.parent / "src/external-emulators/info").glob("*.info"))
 for core in cores:
-    path = info / f"{core}_libretro.info"
-    if not path.exists():
-        continue
+    # Our own info file for a core whose libretro side is in src/
+    own = sorted((Path(__file__).resolve().parent.parent / "src").glob(f"*/{core}_libretro.info"))
+    path = own[0] if own else info / f"{core}_libretro.info"
+    if path.exists():
+        infos.append(path)
+for path in infos:
     match = re.search(r'^database\s*=\s*"([^"]*)"', path.read_text(), re.M)
     if match:
         databases.update(d.strip() for d in match.group(1).split("|") if d.strip())
@@ -100,6 +107,12 @@ for menu, icons in (("ozone", ozone / "png" / "icons"), ("xmb", out / "png")):
             shutil.copy2(icon, target)
             coloured += 1
 shutil.copy2(game_icons / "README.md", dest / "GAME-ICONS.md")
+# The PS3 controller's button glyphs over the generic button icons (scripts/button-glyphs.py).
+glyphs = 0
+for menu, icons in (("ozone", ozone / "png" / "icons"), ("xmb", out / "png")):
+    for icon in sorted((game_icons.parent / "button-glyphs" / menu).glob("*.png")):
+        shutil.copy2(icon, icons / icon.name)
+        glyphs += 1
 for name in ("regular.ttf", "bold.ttf", "README.md"):
     shutil.copy2(ozone_src / name, ozone / name)
 shutil.copy2(src / "COPYING", dest / "COPYING")
@@ -108,4 +121,4 @@ shutil.copy2(src / "COPYING", dest / "COPYING")
 for sound in sorted((src / "sounds").iterdir()):
     if sound.name != "bgm.ogg":
         shutil.copy2(sound, dest / "sounds" / sound.name)
-print(f"XMB Monochrome: {kept} icons, Ozone: {ozone_kept} icons, {coloured} in colour, for {len(databases)} system databases")
+print(f"XMB Monochrome: {kept} icons, Ozone: {ozone_kept} icons, {coloured} in colour, {glyphs} button glyphs, for {len(databases)} system databases")

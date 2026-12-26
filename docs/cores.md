@@ -9,15 +9,15 @@ shows which game file to open and where to put firmware.
 
 ## PS3 test results
 
-We ran 34 of the 45 system and core combinations on a PS3 with firmware 4.93 and Cobra 8.5.
+We ran 38 of the 48 system and core combinations on a PS3 with firmware 4.93 and Cobra 8.5.
 
 | Result | What the test showed |
 | --- | --- |
-| 27 content tests | Games, demos and test programs ran near full speed in short samples. |
+| 31 content tests | Games, demos and test programs ran near full speed in short samples. |
 | 1 slower game | Quake II ran at 53–60 FPS, depending on the scene. |
 | 6 startup screens | The computers' own start screens ran near full speed; no game was tried. |
 | 1 stopped for missing files | Cannonball asked for OutRun ROMs. |
-| 10 untested | Waiting for a suitable test game or firmware. |
+| 9 untested | Waiting for a suitable test game or firmware. |
 
 ## How to read the results
 
@@ -28,10 +28,14 @@ only the computer’s own screen was tested. Neither establishes sustained gamep
 Systems are listed by popularity, in [the menu's order](online.md#order-of-the-systems) where
 they have a list there.
 
-The tables count **45 combinations** across 43 cores. Count each core in a
+The tables count **48 combinations** across 46 cores. Count each core in a
 shared row separately. Genesis Plus GX appears for Mega Drive and for Master System / Game Gear.
-PicoDrive ran Mega Drive content, while 32X remains untested. The [build list](../cores.txt)
+PicoDrive appears for Mega Drive and for 32X. The [build list](../cores.txt)
 lists Genesis Plus GX under Mega Drive and Master System, which covers Game Gear.
+
+These cores also run systems with a list of their own, not counted above because **no real game was tested**:
+Sega CD and SG-1000 (Genesis Plus GX) and ColecoVision (blueMSX). On 25 December 2026, small test programs for SG-1000 and
+ColecoVision and the Sega CD BIOS's CD player screen ran at about 60 FPS on the PS3.
 
 [Choose a core](playing-games.md#choosing-a-core) · [Find BIOS files](bios.md) ·
 [Measurement details](#measurement-details)
@@ -41,35 +45,38 @@ lists Genesis Plus GX under Mega Drive and Master System, which covers Game Gear
 | System | Core | Tested with | FPS on PS3 | Resolution | Settings and notes | Coverage | Speed |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | PlayStation | PCSX-ReARMed | 240p Test Suite | 59.9 / 60 | 256×240 | Dynamic Recompiler enabled (lightrec). The same test reached 20 FPS with the interpreter and up to 119 FPS with fast-forward | Content | Near target |
+| Nintendo 64 | Salsa64 | A European game | 49.9 / 50 | 640×480 | Needs Cobra, or HEN (not yet tested). [What works](nintendo-64.md) | Content | Near target |
 | SNES / Super Famicom | Snes9x | 240p Test Suite | 61.4 / 60.1 | 256×224 | — | Content | Near target |
 | SNES / Super Famicom | Snes9x 2010 | 240p Test Suite | 60.0 / 60.1 | 256×224 | — | Content | Near target |
-| NES / Famicom | Nestopia | 240p Test Suite | 59.9 / 60.1 | 256×224 | RetroRSX turns the core’s composite NTSC filter off for a sharp picture | Content | Near target |
-| NES / Famicom | FCEUmm | Spacegulls | 60.1 / 60.1 | 256×224 | — | Content | Near target |
 | Mega Drive / Genesis | Genesis Plus GX | 240p Test Suite | 59.9 / 59.9 | 256×192 | — | Content | Near target |
 | Mega Drive / Genesis | PicoDrive | 240p Test Suite | 59.9 / 60 | 320×240 | — | Content | Near target |
-| Game Boy Advance | mGBA | Celeste Classic | 59.9 / 59.7 | 240×160 | — | Content | Near target |
-| Game Boy Advance | gpSP | Celeste Classic | 60.0 / 59.7 | 240×160 | — | Content | Near target |
-| Game Boy / Color | Gearboy | Tobu Tobu Girl | 59.8 / 59.7 | 160×144 | — | Content | Near target |
-| Game Boy / Color | Gambatte | Tobu Tobu Girl | 59.9 / 59.7 | 160×144 | — | Content | Near target |
+| NES / Famicom | Nestopia | 240p Test Suite | 59.9 / 60.1 | 256×224 | RetroRSX turns the core’s composite NTSC filter off for a sharp picture | Content | Near target |
+| NES / Famicom | FCEUmm | Homebrew game | 60.1 / 60.1 | 256×224 | — | Content | Near target |
+| Game Boy Advance | mGBA | Homebrew game | 59.9 / 59.7 | 240×160 | — | Content | Near target |
+| Game Boy Advance | gpSP | Homebrew game | 60.0 / 59.7 | 240×160 | — | Content | Near target |
+| Game Boy / Color | Gearboy | Homebrew game | 59.8 / 59.7 | 160×144 | — | Content | Near target |
+| Game Boy / Color | Gambatte | Homebrew game | 59.9 / 59.7 | 160×144 | — | Content | Near target |
 | Master System / Game Gear | Genesis Plus GX | Button test (Game Gear) | 58.7 / 59.9 | 160×144 | — | Content | Near target |
 | PC Engine / TurboGrafx-16 | Beetle PCE Fast | Pad test | 59.9 / 59.8 | 256×243 | — | Content | Near target |
-| Atari 2600 | Stella 2014 | Sheep It Up | 60.0 / 59.9 | 320×210 | — | Content | Near target |
-| 32X | PicoDrive | — | — | — | — | Untested | Unknown |
-| Neo Geo Pocket / Color | Beetle NeoPop | Gears of Fate | 59.7 / 60.3 | 160×152 | — | Content | Near target |
+| Atari 2600 | Stella 2014 | Homebrew game | 60.0 / 59.9 | 320×210 | — | Content | Near target |
+| 32X | PicoDrive | One game | 60.0 / 60 | 320×240 | Measured in play. Recompiler enabled, up to 131 FPS with fast-forward. Without it (no PS3MAPI): 30 FPS | Content | Near target |
+| Neo Geo Pocket / Color | Beetle NeoPop | Homebrew game | 59.7 / 60.3 | 160×152 | — | Content | Near target |
 | Neo Geo CD | NeoCD | — | — | — | needs BIOS | Untested | Unknown |
-| WonderSwan / Color | Beetle WonderSwan | Swan Driving | 59.9 / 60.4 | 224×144 | — | Content | Near target |
-| Virtual Boy | Beetle VB | VB Racing | 50.3 / 50.3 | 384×224 | Threaded video: 30 FPS without it | Content | Near target |
+| WonderSwan / Color | Beetle WonderSwan | Homebrew game | 59.9 / 60.4 | 224×144 | — | Content | Near target |
+| Virtual Boy | Beetle VB | Homebrew game | 50.3 / 50.3 | 384×224 | Threaded video: 30 FPS without it | Content | Near target |
 | Atari Lynx | Handy | — | — | — | needs BIOS | Untested | Unknown |
 | Atari 7800 | ProSystem | — | — | — | RPCS3: menu | Untested | Unknown |
 | SuperGrafx | Beetle SuperGrafx | Pad test | 59.6 / 59.8 | 352×240 | — | Content | Near target |
-| Intellivision | FreeIntv | 4-Tris | 60.0 / 60 | 352×224 | Needs the `exec.bin` and `grom.bin` BIOS; without them it stops at a message | Content | Near target |
-| Vectrex | vecx | Bedlam | 50.1 / 50 | 330×410 | — | Content | Near target |
+| Intellivision | FreeIntv | Homebrew game | 60.0 / 60 | 352×224 | Needs the `exec.bin` and `grom.bin` BIOS; without them it stops at a message | Content | Near target |
+| Vectrex | vecx | A game | 50.1 / 50 | 330×410 | — | Content | Near target |
+| Pokémon Mini | PokeMini | Demo | 59.9 / 60 | 384×256 | — | Content | Near target |
+| Game & Watch | GW | A game | 59.6 / 60 | 128×128 | — | Content | Near target |
 
 ## Arcade
 
 | System | Core | Tested with | FPS on PS3 | Resolution | Settings and notes | Coverage | Speed |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Arcade (MAME 0.78 era) | MAME 2003-Plus | Alien Arena | 59.9 / 60 | 304×256 | — | Content | Near target |
+| Arcade (MAME 0.78 era) | MAME 2003-Plus | A free game | 59.9 / 60 | 304×256 | — | Content | Near target |
 | Neo Geo | FinalBurn Neo (neogeo subset), FB Alpha 2012 Neo Geo | — | — | — | needs BIOS | Untested | Unknown |
 | Capcom CPS-1 / CPS-2 | FinalBurn Neo (cps12 subset), FB Alpha 2012 CPS-2 | — | — | — | RPCS3: menu | Untested | Unknown |
 | Arcade (FB Alpha) | FB Alpha 2012 | — | — | — | RPCS3: menu | Untested | Unknown |
@@ -80,7 +87,7 @@ lists Genesis Plus GX under Mega Drive and Master System, which covers Game Gear
 
 | System | Core | Tested with | FPS on PS3 | Resolution | Settings and notes | Coverage | Speed |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| DOS | DOSBox-SVN | Commander Keen 1 | 59.9 / 60 | 320×200 | 5,000 fixed CPU cycles: the default 10,000 ran at 31 FPS | Content | Near target |
+| DOS | DOSBox-SVN | A shareware game | 59.9 / 60 | 320×200 | 5,000 fixed CPU cycles: the default 10,000 ran at 31 FPS | Content | Near target |
 | Commodore 64 | VICE x64 | BASIC screen | 50.1 / 50.1 | 384×272 | The fast C64 model. The exact one, x64sc, was removed: 27 FPS | Startup | Near target |
 | Amiga | PUAE | AROS start screen | 50.1 / 50 | 360×287 | Threaded video. Earlier builds reached 41–45, or 30 without it | Startup | Near target |
 | ZX Spectrum | Fuse | BASIC screen | 50.1 / 50 | 320×240 | — | Startup | Near target |
@@ -96,7 +103,7 @@ lists Genesis Plus GX under Mega Drive and Master System, which covers Game Gear
 | Quake | TyrQuake | Shareware demo | 59.9 / 60 | 320×200 | — | Content | Near target |
 | Quake II | vitaQuake 2 | Demo version | 56.1 / 60 | 320×240 | 53–60 depending on the scene; 56.1 is the average over 60 seconds. Software renderer at 320×240 (17 FPS at 960×544), threaded video | Content | Below target |
 | Wolfenstein 3D | ECWolf | Shareware | 35.1 / 35 | 320×200 | The game’s own 35 FPS | Content | Near target |
-| Cave Story | NXEngine | Cave Story | 59.9 / 60 | 320×240 | — | Content | Near target |
+| Cave Story | NXEngine | The game | 59.9 / 60 | 320×240 | — | Content | Near target |
 | Mr.Boom | Mr.Boom | Built-in game | 59.9 / 60 | 320×200 | — | Content | Near target |
 
 ## Not included
@@ -105,12 +112,33 @@ lists Genesis Plus GX under Mega Drive and Master System, which covers Game Gear
   Uzebox (uzem, 34 of 60), Commodore 128 (VICE x128, 30 of 50) and the exact C64
   model (VICE x64sc, 27 of 50). Threaded video and other settings didn’t bring
   any of them near full speed.
-- **Set aside as rarely used** (17 December 2026): Pokémon Mini, Game & Watch, Odyssey², Fairchild Channel F, LowRes NX, Commodore VIC-20, Plus/4, PET and CBM-II, ZX81, Thomson, NEC PC-88 and PC-98, Sharp X1, Elektronika BK, Palm OS, TI-83 and Rick Dangerous. Most of them built and ran on a PS3. They can return in a later release.
+- **Set aside as rarely used** (17 December 2026): Odyssey², Fairchild Channel F, LowRes NX, Commodore VIC-20, Plus/4, PET and CBM-II, ZX81, Thomson, NEC PC-88 and PC-98, Sharp X1, Elektronika BK, Palm OS, TI-83 and Rick Dangerous. Most of them built and ran on a PS3. They can return in a later release.
 - **Alternates set aside** (17 December 2026): MAME 2003, Gearsystem, Beetle Lynx, fMSX and CrocoDS. Each duplicates a good default: MAME 2003-Plus, Genesis Plus GX, Handy, blueMSX and Caprice32.
 - **Nintendo DS:** too slow. In an RPCS3 experiment, DeSmuME 2015 came out at an estimated
   14–27 FPS of 60 on a PS3 under load, with picture errors. It has no fast mode (recompiler)
   for the PS3’s processor. Not measured on a PS3.
 - **PSP, PS2 and later systems:** too heavy for RetroArch on the PS3.
+- **Dreamcast and GameCube:** see [Planned for later releases](#planned-for-later-releases).
+
+## Planned for later releases
+
+Plans, not promises: nothing here has a date.
+
+- **Nintendo 64, much faster:** a second core, Cell64, with a goal of up to four times the speed of today's core.
+- **Dreamcast and GameCube cores:** not easy, but doable. The table below shows where they stand.
+- **Better cores for the systems RetroRSX already has:** more speed, fewer picture and sound errors, and tests of the
+  [combinations that are still untested](#ps3-test-results).
+
+### Built, not released yet
+
+These were built and tried on a PS3 during the work on 0.2.56, and left out because they aren't good enough to play yet.
+None of them is in the packages or in the menu.
+
+| System | What exists | Why it waits |
+| --- | --- | --- |
+| Dreamcast | A core built from the engine of [NotDC](https://github.com/Mayo1970/NotDC-PS3). A game reached about 50 of 50 FPS on a PS3 | Sound problems, frame drops and picture errors in play |
+| GameCube | A list that starts the separate PlayCube application, and an experimental core for private use | The same problems in play; the core is far too slow, and its engine's licence doesn't allow releasing it |
+| Sega System 32 (arcade) | A FinalBurn Neo core with only these games | No game has run on a PS3 yet, so its speed isn't known |
 
 ## Measurement details
 

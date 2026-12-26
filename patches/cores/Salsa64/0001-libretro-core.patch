@@ -1,0 +1,78 @@
+Subject: Salsa64's engine as a libretro core of RetroRSX
+
+Makefile.libretro builds the Nintendo 64 engine with the libretro side in src/n64-core of RetroRSX. It leaves
+out the three GPLv2-only files (RetroArch is GPLv3), Salsa64's menu, its SPU programs and its own output.
+
+Upstream: not sent (RetroRSX only)
+---
+diff --git a/Makefile.libretro b/Makefile.libretro
+new file mode 100644
+index 0000000..e6de1d0
+--- /dev/null
++++ b/Makefile.libretro
+@@ -0,0 +1,65 @@
++# RetroRSX: Salsa64's Nintendo 64 engine as a static libretro core. The libretro side is src/n64-core of
++# RetroRSX. scripts/build.sh sets RETRORSX (its repository), RETROARCH (the RetroArch tree, for libretro.h and
++# libretro_rsx.h) and PSL1GHT. No SPU code, no menu, no sound or video output of Salsa64's own.
++CORE    := $(RETRORSX)/src/n64-core
++SHADERS := $(RETRORSX)/third_party/rsxkit-shaders
++B       := build-libretro
++KIT     := $(B)/rsxkit
++CC      := ppu-gcc
++# Data in few sections, so the core's TOC stays small (RetroRSX's docs/internal/toc-limit.md)
++FLAGS   := -std=gnu11 -O2 -mcpu=cell -mhard-float -mno-relative-jumptables -ffunction-sections -fno-data-sections \
++           -fno-merge-constants -mno-sum-in-toc -ffp-contract=off -fno-math-errno -D__PSL1GHT__ -D__PS3__ -w \
++           -DN64_RSX -DN64_REC -I$(PSL1GHT)/ppu/include -I$(PSL1GHT)/ppu/include/simdmath -Isrc \
++           -Ilib/spukit/include -I$(RETROARCH)/libretro-common/include -I$(KIT) -Ilib/rsxkit/include -I$(CORE)
++
++# GPLv2 only (from GLideN64): RetroArch is GPLv3, so a released core can't hold them. src/n64-core/left_out.c
++# stands in. Without them: Rogue Squadron, Battle for Naboo, Indiana Jones and Acclaim's lighting.
++LEFT_OUT := src/rsp/gfx/f3dex2acclaim.c src/rsp/gfx/f5rogue.c src/rsp/gfx/f5indy.c
++ENGINE   := $(filter-out $(LEFT_OUT),$(wildcard src/core/*.c src/cpu/*.c src/rsp/gfx/*.c src/rsp/audio/*.c \
++            src/rsp/jpeg/*.c src/rsp/lle/*.c)) $(patsubst %,src/rdp/%.c,targets mask32 vmatch layer8 gfxdump blackbox) \
++            src/host/raster.c src/platform/ps3/rec_cache.c
++# Not video.c (src/n64-core/rsxkit_core.c replaces it), nor the menu's text and the system font
++RSXKIT   := diag draw3d dsta fb fifo fpcache fpgen fprog post sifm target wait
++OURS     := libretro code_cache rsxkit_core rdp_core left_out
++PROGRAMS := $(wildcard $(SHADERS)/rsxkit_*.vpo $(SHADERS)/rsxkit_*.fpo)
++
++obj   = $(B)/obj/$(subst /,_,$(basename $(1))).o
++OBJS := $(foreach f,$(ENGINE),$(call obj,$(f))) $(patsubst %,$(B)/obj/kit_%.o,$(RSXKIT)) \
++        $(patsubst %,$(B)/obj/core_%.o,$(OURS)) $(patsubst $(SHADERS)/%,$(B)/obj/%.o,$(PROGRAMS))
++
++.PHONY: core
++core: salsa64_libretro_psl1ght.a
++
++# The graphics library with its label 255 moved to 244 (RetroArch's RSX driver uses 255), and the drawing code
++# with 30 MB shared with the RSX, not 34, to fit RetroArch's buffer: no room for pictures between two of the
++# game's (never on in the core), 2 MB for loose textures, not 2.25, and nothing rounded up.
++$(KIT)/.done: $(wildcard lib/rsxkit/src/*.c lib/rsxkit/src/*.h) src/rdp/rdp.c
++	@rm -rf $(KIT) && mkdir -p $(KIT)
++	@cp lib/rsxkit/src/*.c lib/rsxkit/src/*.h $(KIT)/
++	@sed 's/^#define RSXKIT_LABEL_FINISH 255/#define RSXKIT_LABEL_FINISH 244/' lib/rsxkit/src/internal.h > $(KIT)/internal.h
++	@grep -q 'RSXKIT_LABEL_FINISH 244' $(KIT)/internal.h
++	@sed -E -e 's/^(#define CMD_INTERP +).*/\10u/' -e 's/^(#define TEX_BYTES +).*/\1(2u << 20)/' \
++	  -e 's/^(_Static_assert\(SET_BYTES == \()6656u/\15632u/' -e 's/^(#define SETS_BYTES +).*/\1(SETS * SET_BYTES)/' \
++	  -e 's/^(#define FB_BYTES +).*/\1(ZUP_OFF + ZUP_BYTES)/' src/rdp/rdp.c > $(KIT)/rdp_small.c
++	@test "$$(diff src/rdp/rdp.c $(KIT)/rdp_small.c | grep -c '^>')" = 5
++	@touch $@
++
++define compile
++$(1): $(2) $(3) | $(KIT)/.done
++	@mkdir -p $$(dir $$@)
++	@echo "CC $(2)"
++	@$$(CC) $$(FLAGS) -c $(2) -o $$@
++endef
++$(foreach f,$(ENGINE),$(eval $(call compile,$(call obj,$(f)),$(f),)))
++$(foreach f,$(RSXKIT),$(eval $(call compile,$(B)/obj/kit_$(f).o,$(KIT)/$(f).c,$(KIT)/.done)))
++$(foreach f,$(OURS),$(eval $(call compile,$(B)/obj/core_$(f).o,$(CORE)/$(f).c,$(wildcard $(CORE)/*.h) $(KIT)/.done)))
++$(patsubst %,$(KIT)/%.c,$(RSXKIT)): $(KIT)/.done
++
++# bin2s names the symbols after the file: rsxkit_<name>_vpo, as fb.c declares them
++$(B)/obj/%.o: $(SHADERS)/%
++	@mkdir -p $(dir $@)
++	@bin2s -a 64 $< | ppu-as -o $@
++
++salsa64_libretro_psl1ght.a: $(OBJS)
++	@rm -f $@
++	@ppu-ar rcs $@ $^

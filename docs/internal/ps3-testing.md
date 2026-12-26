@@ -12,7 +12,7 @@ the owner's settings safe. The approach follows PKG Manager's console tooling, w
 | webMAN MOD | 1.47.50h (NTFS, Full): web server on port 80, anonymous FTP on port 21 |
 | Network | Wi-Fi on the LAN. The address is in `PS3_IP` or in `~/.config/ps3-run/hosts` (`PS3_HOST=...`) |
 | RetroRSX | title `RRSX00001`, user folder `/dev_hdd0/home/00000001/retrorsx` |
-| Games | the SSD at `/dev_usb001/ROMS` (`/dev_usb000` when it is the only drive) |
+| Games | the SSD at `/dev_usb001/ROMS` (`/dev_usb000` when it is the only drive). On 24 December 2026 it was NTFS: `/ntfs1a:/ROMS` in RetroRSX, `/dev_ntfs0:/ROMS` over FTP. Over FTP webMAN only reads NTFS: uploads and new folders are refused |
 
 The owner turns the console on and off. When it does not answer, say so and test in RPCS3; don't wait.
 
@@ -72,6 +72,14 @@ Not available at our pin: `GET_LOG` (needs `HAVE_MCP`), and most keys of `GET_CO
 | Tool | What it does |
 |---|---|
 | `scripts/ps3-test/ps3.py` | the console: `status`, `launch`, `quit`, `cmd`, `menu`, `fps`, `wait-playing`, `load`, `press`, `popup`, `xmb-shot`, `shot`, `get`, `put`, `ls`, `rm`, `log`, `cfg-get`, `cfg-set`. Run it without arguments for help |
+| `scripts/ps3-test/avtap.py` | records and measures the live sound, frame times and picture of a debug build: [live sound and video](live-av.md) |
+| `scripts/ps3-test/sync-build.py` | installs a staged build (`build/stage`) over FTP: programs and changed files; lists, and with `--prune` deletes, cores and lists the build no longer has |
+| `scripts/ps3-test/crashes.py` | lists the debug kernel's crash reports (`ps3core-*.log`), saves them, and names the functions of a backtrace with `--elf` |
+| `scripts/ps3-test/n64.py` | the [test of the experimental Nintendo 64 core](n64-core-ps3-test.md): `files`, `install`, `cpu`, `run`, `report`, `stage` and `update` (a whole build over FTP), `clean` |
+| `scripts/ps3-test/dreamcast.py` | the same for the [Dreamcast core](dreamcast-core-next.md): `install`, `core`, `opt`, `run`, `report`, `update`, `clean` |
+| `scripts/ps3-test/gamecube.py` | the same for the private [GameCube core](gamecube-core-next.md#built-so-far), without `stage` and `update` |
+| `scripts/ps3-test/segas32.py` | the [first tests of the Sega System 32 core](fbneo-system32-tests.md): `prepare`, `install`, `no-game`, `start`, `play`, `set`, `clean` |
+| `scripts/ps3-test/menu-play.py` | starts a game from its system's list, as a person does: `menu-play.py "Nintendo - Nintendo 64" Styx` |
 | `scripts/ps3-test/ps3test.sh` | runs rows of `matrix.tsv` (one game per core) through network commands and records FPS, screenshots and log errors |
 | `scripts/ps3-test/ffspeed.sh` | fast-forward speed per core |
 | `scripts/ps3-test/resume-test.sh` | Resume per core (rows of `matrix.tsv`): auto load at start, FPS, auto save on Close Content |
@@ -80,6 +88,7 @@ Not available at our pin: `GET_LOG` (needs `HAVE_MCP`), and most keys of `GET_CO
 | `scripts/ps3-test/fetch-test-roms.py` | copies `matrix.tsv`'s games from the PS3's SSD to `~/.cache/retrorsx-test-roms`, for RPCS3 |
 | `scripts/ps3-test/rpcs3-matrix.sh` | `matrix.tsv` in RPCS3: plays, FPS, sound level, screenshot, log errors per row |
 | `scripts/ps3-test/menu-tour.py` | opens every Settings page two deep over `MENU` commands and flags pages that fail or come up empty; changes nothing |
+| `scripts/ps3-test/crt-tv-rows.py` | counts the row pairs that differ between a CRT TV's two fields, in a whole-screen screenshot of a 480 or 576 row output |
 | `scripts/ps3-test/doc-menu-paths.py` | walks every **A → B → C** menu path in the docs (`--quick` for Quick Menu paths, with a game running) |
 
 Outputs go to `~/.playwright-mcp/output/<topic>-<date>/`, never into the repository.
@@ -138,11 +147,12 @@ as `-C`, so a join can't be started from there.
   four times. `GET_STATUS` over UDP is safe.
 - Never send webMAN's `/videorec.ps3` (video recording). On the XMB it answered nothing and wrote no file;
   with a game running in RetroRSX it froze the console (ping only, 19 December 2026). For a video, use an
-  HDMI capture card or record RPCS3.
+  HDMI capture card, the [live tap](live-av.md) or RPCS3.
 - Don't fetch webMAN's `/index.ps3` or `/setup.ps3`: the console stopped answering right after both were
   requested (19 December 2026, cause not confirmed).
 - Never write over FTP to a path containing `/res/`.
 - webMAN's FTP listing can leave out a file that a download returns. To check for a new file, download it.
+  `ps3.py shot` can therefore return the screenshot before the one it just took: look at the clock in the picture, or take two.
 - A title started by webMAN gets `argv[0] = /app_home/PS3_GAME/USRDIR/EBOOT.BIN`, not its `/dev_hdd0` path.
 - Never type the owner's passwords or account details (RetroAchievements, PSN). The owner logs in.
 - Leave the owner's games, saves and settings as they were. Keep backups of anything you replace under the

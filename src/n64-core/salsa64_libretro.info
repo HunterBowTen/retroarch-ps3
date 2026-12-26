@@ -1,0 +1,24 @@
+# Software Information
+display_name = "Nintendo - Nintendo 64 (Salsa64)"
+authors = "ricowp81"
+supported_extensions = "z64|n64|v64"
+corename = "Salsa64"
+categories = "Emulator"
+license = "GPLv2+"
+permissions = ""
+display_version = "0.2.16"
+
+# Hardware Information
+manufacturer = "Nintendo"
+systemname = "Nintendo 64"
+systemid = "nintendo_64"
+
+# Libretro Features
+database = "Nintendo - Nintendo 64"
+supports_no_game = "false"
+savestate = "false"
+cheats = "false"
+needs_fullpath = "true"
+hw_render = "true"
+
+description = "The Nintendo 64 engine of Salsa64 as a core of RetroRSX. Not every game works. Games keep their saves; save states are not supported."

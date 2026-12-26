@@ -98,12 +98,12 @@ print(f"audio: {len(a) // 2 / 48000:.1f} s, peak {max(map(abs, a), default=0)}, 
     # hold SECS BUTTON [TAP...]: holds BUTTON for SECS while tapping the others in turn.
     secs="$2"; held=$(keysym "$3"); shift 3; taps=(); for k in "$@"; do taps+=("$(keysym "$k")"); done
     ux sh -c '
-      win=$(xdotool search --name "'"$TITLE"'" 2>/dev/null | head -1); xdotool windowactivate --sync "$win" >/dev/null 2>&1
+      win=$(xdotool search --name "'"$TITLE"'|^FPS:" 2>/dev/null | head -1); xdotool windowactivate --sync "$win" >/dev/null 2>&1
       held=$1; secs=$2; shift 2; end=$(( $(date +%s) + secs )); xdotool keydown "$held"
       while [ "$(date +%s)" -lt "$end" ]; do
         for k in "$@"; do xdotool keydown "$k"; sleep 0.25; xdotool keyup "$k"; sleep 0.5; done
         [ $# -eq 0 ] && sleep 0.5
-      done; xdotool keyup "$held"' hold "$held" "$secs" "${taps[@]}" ;;
+      done; xdotool keyup "$held"' hold "$held" "$secs" ${taps[@]+"${taps[@]}"} ;;
   keys)
     shift; list=()
     for k in "$@"; do
@@ -111,7 +111,7 @@ print(f"audio: {len(a) // 2 / 48000:.1f} s, peak {max(map(abs, a), default=0)}, 
       for ((i = 0; i < n; i++)); do list+=("$(keysym "$k")"); done
     done
     ux sh -c '
-      win=$(xdotool search --name "'"$TITLE"'" 2>/dev/null | head -1)
+      win=$(xdotool search --name "'"$TITLE"'|^FPS:" 2>/dev/null | head -1)
       [ -n "$win" ] || { echo "no game window" >&2; exit 1; }
       xdotool windowactivate --sync "$win" >/dev/null 2>&1 || xdotool windowfocus --sync "$win"
       for k in "$@"; do xdotool keydown "$k"; sleep 0.12; xdotool keyup "$k"; sleep 0.35; done' keys "${list[@]}" ;;

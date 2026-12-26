@@ -4,7 +4,7 @@ set -uo pipefail
 
 usage() {
   cat >&2 <<'EOF'
-usage: scripts/build.sh [--all] [--portable] [SYSTEM...]
+usage: scripts/build.sh [--all] [--portable] [--retroarch DIR] [SYSTEM...]
 
 Builds RetroArch and the cores of each SYSTEM in cores.txt (default: smoke-test),
 then packs them into a PKG in dist/, and each core into its own zip in
@@ -14,11 +14,18 @@ dist/cores/. --all builds every system but smoke-test.
 in the menu; cores are added later from the per-core zips, or from the menu
 (Online Updater > Core Downloader) out of the dist/updater files.
 
+--retroarch builds RetroArch from a local clone instead of the pinned commit, with
+its uncommitted changes and new files. The clone itself is not touched. For testing
+only: the packages are named -local, and the release workflow refuses it.
+
 A system's cores are tried in order of preference: the first core that builds
 becomes its default, the next one its alternate. A core that fails is logged
 and the next one is tried.
 
 Environment:
+  AVTAP   1 for a debug build whose sound and video can be measured over the network
+          (docs/internal/live-av.md). Needs --retroarch. Packages go to build/avtap,
+          never to dist/: anyone on the network could listen in
   PS3DEV  the ps3toolchain install with PSL1GHT (required),
           e.g. ~/.ps3toolchain/nightly-2026-10-11/ps3dev
   JOBS    parallel jobs (default: half the CPUs)
@@ -59,10 +66,10 @@ die() { say "error: $*"; exit 1; }
 show_tail() { say "log: $1"; tail -n 15 "$1" | sed 's/^/    /' >&2; }
 
 # A short hash of the patches in a folder; empty when it has none.
-patch_id() { cat "$1"/*.patch 2>/dev/null | shasum -a 256 | cut -c1-16; }
+patch_id() { [ -n "$1" ] && cat "$1"/*.patch 2>/dev/null | shasum -a 256 | cut -c1-16; }
 
 # Puts one commit of a repository into dir with the patches of pdir applied, or keeps dir
-# if it already holds that commit with those patches. An optional fifth argument names
+# if it already holds that commit with those patches (pdir may be empty). An optional fifth argument names
 # other inputs built into the tree: a change in it also starts the tree afresh.
 prepare() {
   local url="$1" commit="$2" dir="$3" pdir="$4" extra="${5:-}" stamp p
@@ -76,11 +83,39 @@ prepare() {
   if [ -f "$dir/.gitmodules" ]; then
     git -C "$dir" submodule update -q --init --recursive --depth 1 || return 1
   fi
-  for p in "$pdir"/*.patch; do
+  for p in ${pdir:+"$pdir"/*.patch}; do
     [ -e "$p" ] || continue
     echo "applying $(basename "$p")"
     git -C "$dir" apply --whitespace=nowarn "$p" || { echo "$(basename "$p") does not apply"; return 1; }
   done
+  printf '%s\n' "$stamp" > "$dir/.retroarch-ps3-stamp"
+}
+
+# RetroArch into dir: the pinned commit of our branch, which holds RetroRSX's changes, or
+# with --retroarch the local clone's files. An unchanged clone is not copied again.
+prepare_retroarch() {
+  local dir="$1" from="$RETROARCH_DIR" head state stamp
+  if [ -z "$from" ]; then
+    prepare "$RETROARCH_REPO" "$RETROARCH_COMMIT" "$dir" "" "$RA_IDENTITY"
+    return
+  fi
+  case "$dir" in "$SRC"/*) ;; *) die "refusing to copy outside $SRC: $dir" ;; esac
+  head="$(git -C "$from" rev-parse HEAD)" || return 1
+  state="$( { git -C "$from" diff --binary HEAD
+    git -C "$from" ls-files -z -o --exclude-standard | ( cd "$from" && xargs -0 shasum ); } |
+    shasum -a 256 | cut -c1-16)"
+  stamp="local $head $state $TOOLCHAIN_ID $RA_IDENTITY"
+  [ "$(cat "$dir/.retroarch-ps3-stamp" 2>/dev/null)" = "$stamp" ] && return 0
+  rm -rf "$dir" && mkdir -p "$dir" &&
+    git -C "$dir" init -q &&
+    git -C "$dir" fetch -q --depth 1 "$from" "$head" &&
+    git -C "$dir" -c advice.detachedHead=false checkout -q FETCH_HEAD || return 1
+  if ! git -C "$from" diff --quiet HEAD; then
+    git -C "$from" diff --binary HEAD | git -C "$dir" apply --whitespace=nowarn || return 1
+  fi
+  if [ -n "$(git -C "$from" ls-files -o --exclude-standard | head -n 1)" ]; then
+    ( cd "$from" && git ls-files -z -o --exclude-standard | tar -c --null -T - -f - ) | tar -x -C "$dir" -f - || return 1
+  fi
   printf '%s\n' "$stamp" > "$dir/.retroarch-ps3-stamp"
 }
 
@@ -179,7 +214,16 @@ build_core() {
   local pdir tree="$SRC/cores/$core" log="$LOGS/core-$core.log" lib key foreign
   pdir="$ROOT/patches/cores/$(basename "$url" .git)"
   key="$commit $args $(patch_id "$pdir") $TOOLCHAIN_ID"
-  if [ -f "$OUT/$core.a" ] && [ "$(cat "$OUT/$core.a.key" 2>/dev/null)" = "$key" ]; then
+  # NotDC's libretro side is ours, and it draws through RetroArch's RSX interface.
+  if [ "$core" = notdc ]; then
+    key="$key $(cat "$ROOT"/src/dreamcast-core/* "$RA/libretro-common/include/libretro_rsx.h" | shasum -a 256 | cut -c1-16)"
+  fi
+  # So is Salsa64's (Nintendo 64), with the compiled shaders of its graphics library.
+  if [ "$core" = salsa64 ]; then
+    key="$key $(cat "$ROOT"/src/n64-core/* "$ROOT"/third_party/rsxkit-shaders/* "$RA/libretro-common/include/libretro_rsx.h" | shasum -a 256 | cut -c1-16)"
+  fi
+  if [ -f "$OUT/$core.a" ] && [ "$(cat "$OUT/$core.a.key" 2>/dev/null)" = "$key" ] &&
+     { [ "$core" != salsa64 ] || [ -f "$OUT/$core.ld" ]; }; then
     # The library may come from another run's cache, without its source, which holds the
     # system files that ship_system_files copies.
     if grep -v '^#' "$ROOT/system-files.txt" | cut -f1 | grep -qxF "$core"; then
@@ -197,7 +241,8 @@ build_core() {
   touch "$RUN/$core.start"
   [ "$args" = "-" ] && args=""
   # $args is unquoted on purpose: it holds whole make arguments, split on spaces.
-  ( cd "$tree/$dir" && $MAKE -f "$mk" platform=psl1ght $args -j"$JOBS" ) >> "$log" 2>&1 < /dev/null ||
+  # RETRORSX and RETROARCH: for a core whose libretro side is in src/ (NotDC).
+  ( cd "$tree/$dir" && RETRORSX="$ROOT" RETROARCH="$RA" $MAKE -f "$mk" platform=psl1ght $args -j"$JOBS" ) >> "$log" 2>&1 < /dev/null ||
     { echo "build failed" > "$RUN/$core"; show_tail "$log"; return 1; }
   lib="$(find "$tree" -name "${core}_libretro_psl1ght.a" -newer "$RUN/$core.start" | head -n 1)"
   [ -n "$lib" ] || lib="$(find "$tree" -name '*_libretro_psl1ght.a' -newer "$RUN/$core.start" | head -n 1)"
@@ -210,6 +255,11 @@ build_core() {
     echo "host objects in the library ($foreign)" > "$RUN/$core"
     say "core $core: $foreign objects in $lib are not PowerPC"
     return 1
+  fi
+  # Salsa64's linker script for its code cache goes with the library: link_core needs it, and a
+  # library from another run's cache comes without its source.
+  if [ "$core" = salsa64 ]; then
+    cp "$tree/mk/rec-cache.ld" "$OUT/$core.ld" || { echo "no mk/rec-cache.ld" > "$RUN/$core"; return 1; }
   fi
   cp "$lib" "$OUT/$core.a" && printf '%s\n' "$key" > "$OUT/$core.a.key"
 }
@@ -235,15 +285,60 @@ ra_obj() {
   printf 'OBJ=%s\n' "$objs"
 }
 
+# The external emulators' launchers: src/external-emulators, one small SELF per info file
+# there, into $EXTERNAL_OUT. They sit among the cores, so the RetroArch tree $1 must know
+# not to start with one (retrorsx/external.h); an older pin gets none.
+EXTERNAL_OUT="$BUILD/external-emulators"
+build_external() {
+  local src="$ROOT/src/external-emulators" log="$LOGS/external-emulators.log" info id cflags key
+  if [ ! -f "$1/retrorsx/external.h" ]; then
+    say "external emulators: left out, this RetroArch has no retrorsx/external.h"
+    rm -rf "$EXTERNAL_OUT" && mkdir -p "$EXTERNAL_OUT"
+    return
+  fi
+  cflags="-O2 -mcpu=cell -Wall -std=gnu99 -I$PS3DEV/ppu/include -DRETRORSX_ID=\"$TITLE_ID\""
+  key="$(cat "$src"/*.[ch] "$src"/info/* 2>/dev/null | shasum -a 256 | cut -c1-16) $cflags $TOOLCHAIN_ID"
+  [ "$(cat "$EXTERNAL_OUT/key" 2>/dev/null)" = "$key" ] && return 0
+  say "external emulators: building the launchers"
+  rm -rf "$EXTERNAL_OUT" && mkdir -p "$EXTERNAL_OUT/obj" && : > "$log" || return 1
+  for info in "$src"/info/external_*_libretro.info; do
+    [ -f "$info" ] || continue  # none in this release: the Nintendo 64 is a core
+    id="$(basename "$info" _libretro.info)"
+    # shellcheck disable=SC2086
+    ppu-gcc $cflags -DEMULATOR="\"${id#external_}\"" "$src"/*.c -L"$PS3DEV/ppu/lib" \
+        -lrsx -lgcm_sys -lnp -lsysutil -lsysmodule -lio -llv2 -lrt -lm -o "$EXTERNAL_OUT/obj/$id.elf" >> "$log" 2>&1 &&
+      ppu-strip "$EXTERNAL_OUT/obj/$id.elf" >> "$log" 2>&1 &&
+      sprxlinker "$EXTERNAL_OUT/obj/$id.elf" >> "$log" 2>&1 &&
+      make_self "$EXTERNAL_OUT/obj/$id.elf" "$EXTERNAL_OUT/${id}_libretro_psl1ght.SELF" >> "$log" 2>&1 ||
+      { show_tail "$log"; return 1; }
+  done
+  printf '%s\n' "$key" > "$EXTERNAL_OUT/key"
+}
+
+# A core's info file: our own for a core whose libretro side is in src/, else libretro's.
+core_info() {
+  local own
+  own="$(ls "$ROOT"/src/*/"$1"_libretro.info 2>/dev/null | head -n 1)"
+  if [ -n "$own" ]; then printf '%s\n' "$own"; else printf '%s\n' "$INFO_SRC/$1_libretro.info"; fi
+}
+
 # Links RetroArch with a core into $OUT/<core>_libretro_psl1ght.SELF.
 link_core() {
-  local core="$1"
+  local core="$1" ld
   local log="$LOGS/link-$core.log"
+  local extra=()
   say "core $core: linking RetroArch"
   cp "$OUT/$core.a" "$RA/libretro_psl1ght.a"
   # The ELF depends only on RetroArch's objects, so a new core would not relink it.
   rm -f "$RA/retroarch_psl1ght.elf" "$RA/retroarch_psl1ght.self"
-  ( cd "$RA" && CFLAGS="$RA_CFLAGS" $MAKE -f Makefile.psl1ght -j"$JOBS" "$MACHDEP" "$RA_OBJ" "${RA_IDS[@]}" ${RA_CC[@]+"${RA_CC[@]}"} ) > "$log" 2>&1 < /dev/null &&
+  if [ "$core" = salsa64 ]; then
+    # The recompiler's code cache for HEN: 32 MB at the end of the text segment, the one place where HEN lets a
+    # program write code. Salsa64's linker script puts it there (docs/internal/n64-core-memory.md).
+    ld="$(cd "$RA" && $MAKE -s -f Makefile.psl1ght info "$MACHDEP" | sed -n 's/^LDFLAGS: //p')" && [ -n "$ld" ] ||
+      { echo "link failed" > "$RUN/$core"; return 1; }
+    extra=("LDFLAGS=$ld -T $OUT/$core.ld -T lv2.ld")
+  fi
+  ( cd "$RA" && CFLAGS="$RA_CFLAGS" $MAKE -f Makefile.psl1ght -j"$JOBS" "$MACHDEP" "$RA_OBJ" "${RA_IDS[@]}" ${RA_CC[@]+"${RA_CC[@]}"} ${extra[@]+"${extra[@]}"} ) > "$log" 2>&1 < /dev/null &&
     [ -f "$RA/retroarch_psl1ght.self" ] ||
     { echo "link failed" > "$RUN/$core"; show_tail "$log"; return 1; }
   cp "$RA/retroarch_psl1ght.self" "$OUT/${core}_libretro_psl1ght.SELF"
@@ -299,10 +394,15 @@ try_core() {
 systems=""
 label=""
 portable=0
+RETROARCH_DIR=""
 while [ $# -gt 0 ]; do
   case "$1" in
     -h|--help) usage; exit 0 ;;
     --portable) portable=1 ;;
+    --retroarch)
+      [ $# -ge 2 ] || { usage; exit 2; }
+      RETROARCH_DIR="$2"
+      shift ;;
     --all)
       systems="$(grep -v '^#' "$ROOT/cores.txt" | awk '$1 != "smoke-test" && !seen[$1]++ {print $1}')"
       label=full ;;
@@ -312,6 +412,12 @@ while [ $# -gt 0 ]; do
   shift
 done
 [ -n "$systems" ] || [ $portable -eq 1 ] || systems=smoke-test
+STAGE="$BUILD/stage"
+if [ "${AVTAP:-0}" = 1 ]; then
+  [ -n "$RETROARCH_DIR" ] || die "AVTAP=1 is for local tests: it needs --retroarch"
+  DIST="$BUILD/avtap"
+  STAGE="$BUILD/avtap/stage"
+fi
 for s in $systems; do
   [ -n "$(system_lines "$s")" ] || die "no system '$s' in cores.txt"
 done
@@ -327,6 +433,16 @@ fi
 
 # Pins and toolchain.
 . "$ROOT/versions.env"
+if [ -n "$RETROARCH_DIR" ]; then
+  [ -z "${GITHUB_ACTIONS:-}" ] || die "--retroarch is for local tests: a release builds the pinned commit"
+  RETROARCH_DIR="$(git -C "$RETROARCH_DIR" rev-parse --show-toplevel 2>/dev/null)" ||
+    die "--retroarch needs a git clone of RetroArch"
+  # build/src is replaced by the copy, so the source cannot be in there.
+  case "$RETROARCH_DIR/" in "$BUILD"/*) die "--retroarch needs your own clone, not a folder in build/" ;; esac
+  [ -f "$RETROARCH_DIR/Makefile.psl1ght" ] || die "no RetroArch in $RETROARCH_DIR"
+  git -C "$RETROARCH_DIR" merge-base --is-ancestor "$RETROARCH_COMMIT" HEAD 2>/dev/null ||
+    die "$RETROARCH_DIR is not on a branch with RetroRSX's changes (${RETROARCH_COMMIT:0:7}): switch it to retrorsx"
+fi
 [ -n "${PS3DEV:-}" ] || die "set PS3DEV to the ps3toolchain install, e.g. ~/.ps3toolchain/nightly-2026-10-11/ps3dev"
 [ -x "$PS3DEV/ppu/bin/ppu-gcc" ] || die "no ppu-gcc in $PS3DEV/ppu/bin"
 [ -f "$PS3DEV/ppu_rules" ] || die "no PSL1GHT in $PS3DEV (ppu_rules is missing)"
@@ -389,6 +505,7 @@ RA_FEATURES="$RA_FEATURES -DHAVE_LANGEXTRA -DHAVE_RUNAHEAD -DHAVE_CLOUDSYNC"
 RA_FEATURES="$RA_FEATURES -DHAVE_AUDIOMIXER -DHAVE_RVORBIS -DHAVE_RWAV"
 # Only English is in the binary; the other languages are packs a user downloads (patch 0025).
 RA_FEATURES="$RA_FEATURES -DPS3_LANG_PACKS"
+if [ "${AVTAP:-0}" = 1 ]; then RA_FEATURES="$RA_FEATURES -DHAVE_AVTAP"; fi
 # The Core Downloader's list: this version's folder on the downloads site (patch 0012).
 UPDATER_URL="$DOWNLOADS_SITE/v$VERSION/"
 UPDATER_INDEX=index-extended
@@ -406,16 +523,20 @@ case "$v_major $v_minor $v_patch ${v_rest:-}" in
   [0-9]" "[0-9]" "[0-9]" " | [0-9]" "[0-9]" "[1-9][0-9]" ") APP_VER="$(printf '%d%d.%02d' "$v_major" "$v_minor" "$v_patch")" ;;
   *) die "VERSION must be MAJOR.MINOR.PATCH with MAJOR and MINOR below 10 and PATCH below 100, not $VERSION" ;;
 esac
-PKG_BASE="$DIST/$(printf '%s' "$NAME" | tr '[:upper:]' '[:lower:]')-$VERSION"
+PKG_BASE="$DIST/$(printf '%s' "$NAME" | tr '[:upper:]' '[:lower:]')-$VERSION${RETROARCH_DIR:+-local}"
 
 mkdir -p "$SRC/cores" "$LOGS" "$OUT" "$DIST"
 rm -rf "$RUN" && mkdir -p "$RUN"
 say "PS3DEV $PS3DEV: $(ppu-gcc --version | head -n 1)"
 
-# RetroArch at the pin, with patches/retroarch applied. Kept between runs while the pin and patches stay the same.
-say "RetroArch ${RETROARCH_COMMIT:0:7}: preparing"
-prepare "$RETROARCH_REPO" "$RETROARCH_COMMIT" "$RA" "$ROOT/patches/retroarch" "$RA_IDENTITY" > "$LOGS/retroarch-fetch.log" 2>&1 < /dev/null ||
-  { show_tail "$LOGS/retroarch-fetch.log"; die "could not fetch or patch RetroArch"; }
+# RetroArch with RetroRSX's changes. Kept between runs while its source stays the same.
+if [ -n "$RETROARCH_DIR" ]; then
+  say "RetroArch from $RETROARCH_DIR: $(git -C "$RETROARCH_DIR" rev-parse --abbrev-ref HEAD), $(git -C "$RETROARCH_DIR" rev-list --count "$RETROARCH_COMMIT..HEAD") commits after the pin, $(git -C "$RETROARCH_DIR" status --porcelain | wc -l | tr -d ' ') uncommitted files"
+else
+  say "RetroArch ${RETROARCH_COMMIT:0:7}: preparing"
+fi
+prepare_retroarch "$RA" > "$LOGS/retroarch-fetch.log" 2>&1 < /dev/null ||
+  { show_tail "$LOGS/retroarch-fetch.log"; die "could not fetch RetroArch"; }
 
 prepare "$CORE_INFO_REPO" "$CORE_INFO_COMMIT" "$INFO_SRC" "$ROOT/patches/core-info" > "$LOGS/core-info-fetch.log" 2>&1 < /dev/null ||
   { show_tail "$LOGS/core-info-fetch.log"; die "could not fetch libretro-core-info"; }
@@ -429,6 +550,8 @@ fetch_bezels > "$LOGS/bezels-fetch.log" 2>&1 < /dev/null ||
 # names it (patch 0030).
 build_usb_drives || die "could not build the NTFS and exFAT library"
 export PS3_USB_DRIVES="$USB_DRIVES"
+
+build_external "$RA" || die "could not build the external emulators' launchers"
 
 RA_OBJ="$(ra_obj "$RA")" || die "could not list RetroArch's objects"
 
@@ -459,6 +582,14 @@ new_stage() {
     rm -rf "$stage/USRDIR/overlays/bezels" || die "could not zip the bezels"
   # Where the BIOS Downloader finds each missing file (patch 0024).
   cp "$ROOT/bios-sources.txt" "$stage/USRDIR/bios-sources.txt"
+  # The external emulators' launchers and their info files.
+  for info in "$EXTERNAL_OUT"/external_*.SELF; do
+    [ -f "$info" ] || continue
+    core="$(basename "$info" _libretro_psl1ght.SELF)"
+    cp "$info" "$stage/USRDIR/cores/" &&
+      cp "$ROOT/src/external-emulators/info/${core}_libretro.info" "$stage/USRDIR/info/" ||
+      die "could not copy the external emulators' launchers"
+  done
   # Empty system playlists, seeded for each ROMS folder found on a drive (patch 0013).
   python3 -I "$ROOT/scripts/playlists.py" "$INFO_SRC" "$ROOT/cores.txt" "$TITLE_ID" \
     "$stage/USRDIR/defaults/playlists" "$@" >&2 || die "could not write the system playlists"
@@ -466,7 +597,7 @@ new_stage() {
   # installs have names. The full package gets its cores' own below.
   if [ $# -eq 0 ]; then
     for core in $(grep -v '^#' "$ROOT/cores.txt" | awk '{print $3}' | sort -u); do
-      info="$INFO_SRC/${core}_libretro.info"
+      info="$(core_info "$core")"
       if [ -f "$info" ]; then cp "$info" "$stage/USRDIR/info/"; fi
     done
   fi
@@ -475,19 +606,21 @@ new_stage() {
   # The menu's icons and font (XMB, the PS3's default menu since patch 0010).
   python3 -I "$ROOT/scripts/xmb-assets.py" "$ASSETS_SRC" "$INFO_SRC" "$ROOT/cores.txt" "$stage/USRDIR/assets" >&2 ||
     die "could not copy the XMB assets"
+  # Without the Chinese and Korean characters, which go to assets/pkg: 6 MB less memory in every game
+  python3 -I "$ROOT/scripts/menu-fonts.py" "$stage/USRDIR/assets" >&2 || die "could not split the menu's fonts"
   # RetroRSX's own wallpaper, to pick in the menu; not the default, as any menu image
   # halves the menu's frame rate on a PS3.
   mkdir -p "$stage/USRDIR/assets/wallpapers" &&
     cp "$ROOT/assets/menu-wallpaper.png" "$stage/USRDIR/assets/wallpapers/retrorsx.png" ||
     die "could not copy the wallpaper"
-  # The XMB's title, ID and version: RetroArch's PARAM.SFO with only those changed, and the
-  # category CB instead of HG (HDD game), so RetroRSX sits with applications such as PKG
-  # Manager instead of among the games.
+  # The XMB's title, ID and version: RetroArch's PARAM.SFO with only those changed. The category
+  # is HG (HDD game), as in RetroArch: the icon is in the XMB's Game column. CB, used up to
+  # 0.1.84, puts it under Network, where people did not find it (issue 7).
   sfo --toxml "$stage/PARAM.SFO" "$BUILD/template/param.xml" > /dev/null &&
     sed -i.bak -e "s|\(name=\"APP_VER\" type=\"string\">\)[^<]*<|\1$APP_VER<|" \
-      -e "s|\(name=\"CATEGORY\" type=\"string\">\)[^<]*<|\1CB<|" "$BUILD/template/param.xml" &&
+      -e "s|\(name=\"CATEGORY\" type=\"string\">\)[^<]*<|\1HG<|" "$BUILD/template/param.xml" &&
     grep -q ">$APP_VER<" "$BUILD/template/param.xml" &&
-    grep -q ">CB<" "$BUILD/template/param.xml" &&
+    grep -q ">HG<" "$BUILD/template/param.xml" &&
     sfo --fromxml --title="$NAME" --appid="$TITLE_ID" "$BUILD/template/param.xml" "$stage/PARAM.SFO" > /dev/null ||
     die "could not write PARAM.SFO"
 }
@@ -528,7 +661,7 @@ if [ -n "$systems" ]; then
   [ -n "$ship" ] || die "no core built; nothing to package (see $results)"
 
   # The PKG with the cores, and each core as a zip laid out like USRDIR.
-  stage="$BUILD/stage"
+  stage="$STAGE"
   new_stage "$stage" $ship
   rm -rf "$DIST/cores" && mkdir -p "$DIST/cores"
   for core in $ship; do
@@ -543,9 +676,9 @@ if [ -n "$systems" ]; then
     rm -rf "$zipdir" && mkdir -p "$zipdir/cores" "$zipdir/info"
     cp "$OUT/${core}_libretro_psl1ght.SELF" "$stage/USRDIR/cores/"
     cp "$OUT/${core}_libretro_psl1ght.SELF" "$zipdir/cores/"
-    if [ -f "$INFO_SRC/${core}_libretro.info" ]; then
-      cp "$INFO_SRC/${core}_libretro.info" "$stage/USRDIR/info/"
-      cp "$INFO_SRC/${core}_libretro.info" "$zipdir/info/"
+    if [ -f "$(core_info "$core")" ]; then
+      cp "$(core_info "$core")" "$stage/USRDIR/info/"
+      cp "$(core_info "$core")" "$zipdir/info/"
     else
       say "warning: no ${core}_libretro.info in libretro-core-info"
     fi
@@ -568,8 +701,8 @@ fi
 if [ $portable -eq 1 ]; then
   # RetroArch with no core, built in a tree of its own: HAVE_STATIC_DUMMY changes griffin.o.
   say "RetroArch with no core: preparing"
-  prepare "$RETROARCH_REPO" "$RETROARCH_COMMIT" "$RA_DUMMY" "$ROOT/patches/retroarch" "$RA_IDENTITY" > "$LOGS/retroarch-dummy-fetch.log" 2>&1 < /dev/null ||
-    { show_tail "$LOGS/retroarch-dummy-fetch.log"; die "could not fetch or patch RetroArch"; }
+  prepare_retroarch "$RA_DUMMY" > "$LOGS/retroarch-dummy-fetch.log" 2>&1 < /dev/null ||
+    { show_tail "$LOGS/retroarch-dummy-fetch.log"; die "could not fetch RetroArch"; }
   say "RetroArch with no core: building"
   dummy_obj="$(ra_obj "$RA_DUMMY" HAVE_STATIC_DUMMY=1)" || die "could not list RetroArch's objects"
   # The ELF depends only on RetroArch's objects: a new NTFS and exFAT library would not relink it.
@@ -578,7 +711,7 @@ if [ $portable -eq 1 ]; then
     [ -f "$RA_DUMMY/retroarch_psl1ght.self" ] ||
     { show_tail "$LOGS/retroarch-dummy.log"; die "the build of RetroArch with no core failed"; }
   # Salamander starts the first executable in USRDIR/cores; this one opens the menu.
-  stage="$BUILD/stage-portable"
+  stage="$STAGE-portable"
   new_stage "$stage"
   cp "$RA_DUMMY/retroarch_psl1ght.self" "$stage/USRDIR/cores/retroarch_libretro_psl1ght.SELF"
   lang_packs "$RA_DUMMY" || die "could not write the language packs"

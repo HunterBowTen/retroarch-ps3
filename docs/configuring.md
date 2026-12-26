@@ -19,7 +19,7 @@ It costs no measurable speed. [More](online.md#crt-filter).
 
 **Bezels** (artwork in the black bars)
 
-1. Open **Settings → User Interface → On-Screen Overlay**.
+1. In a game, open **Quick Menu → Bezels**.
 2. Turn **Display Overlay** on. Each system shows its own bezel.
 
 The first time, the PS3 needs the internet: the bezels download (3.2 MB, once) and appear

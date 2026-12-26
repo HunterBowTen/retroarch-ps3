@@ -39,7 +39,8 @@ fast enough.
 
 The limits are proposals, to be adjusted once step 0 gives real numbers.
 
-**One feature, one patch, one build flag** in `scripts/build.sh`. Dropping a feature is then removing a line.
+**One feature, one build flag** in `scripts/build.sh`, with its RetroArch code in
+[files of our own](../building.md#change-retroarch). Dropping a feature is then removing a line.
 
 ## 0. Baseline
 
@@ -196,7 +197,7 @@ list: [crt-240p.md](crt-240p.md).
 
 | Step | What | Done when |
 | --- | --- | --- |
-| 7a | Picture: a setting that draws each game line on exactly two rows. A prototype is written and passed in RPCS3 with one Game Boy game; it is parked in [crt-240p/](crt-240p/) | It is in the build, and other systems pass in RPCS3 |
+| 7a | Picture: a setting that draws each game line on exactly two rows ([what it is made of](crt-240p.md#the-picture-part)) | Built 23 December 2026; six systems checked in RPCS3 |
 | 7b | 7a on a PS3 with a CRT TV, in 480i and with CRT Toolset's 240p on | No flicker, right shape |
 | 7c | **Gate:** ask CRT Toolset's author for a GPLv3-compatible licence; the repository has none | A yes in writing. No: stop at 7b |
 | 7d | The switch inside RetroRSX: off by default, 4.93 only, refuses unknown bytes, undoes itself after 15 s without a button press, restores the output on exit | 240p on and off, across core changes, with no hang |

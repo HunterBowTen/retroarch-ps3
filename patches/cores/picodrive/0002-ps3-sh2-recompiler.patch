@@ -1,0 +1,204 @@
+Subject: Run the SH2 recompiler (32X) on the PS3
+
+Upstream: not sent yet
+
+The recompiler needs executable memory. Ask Cobra's PS3MAPI for 4 MB through
+its system calls, which need no library, when a 32X game starts. Without them
+(HEN, other firmware, RPCS3) the core logs it and uses the interpreter.
+
+Two fixes to the PowerPC emitter for the PS3's calling convention:
+- The poll helpers called C functions from a 16-byte frame. A C function may
+  save CR, LR and its parameters in its caller's frame, over the return address
+  kept there. Give them a whole frame.
+- Generated code is called through a function descriptor changed at run time.
+  GCC takes descriptors for constant: hide that one from it.
+
+The SVP recompiler writes ARM code only and stays off.
+---
+diff --git a/Makefile.libretro b/Makefile.libretro
+--- a/Makefile.libretro
++++ b/Makefile.libretro
+@@ -196,13 +196,16 @@
+ 	ifeq ($(platform), psl1ght)
+ 		FLAGS += -D__PSL1GHT__
+ 	endif
+-	# Executable memory for the recompilers comes from PS3MAPI, which
+-	# needs its client library: build HAVE_PS3MAPI=1 when it is installed.
++	# Executable memory for the SH2 recompiler comes from PS3MAPI: through its
++	# client library with HAVE_PS3MAPI=1, else with system calls (PSL1GHT).
++	# The SVP recompiler writes ARM code only.
++	use_svpdrc = 0
+ 	ifeq ($(HAVE_PS3MAPI), 1)
+ 		CFLAGS += -DHAVE_PS3MAPI
++	else ifeq ($(platform), psl1ght)
++		CFLAGS += -DPS3_DRC -I$(PS3DEV)/ppu/include
+ 	else
+ 		use_sh2drc = 0
+-		use_svpdrc = 0
+ 	endif
+ 
+ # PSP
+diff --git a/cpu/drc/emit_ppc.c b/cpu/drc/emit_ppc.c
+--- a/cpu/drc/emit_ppc.c
++++ b/cpu/drc/emit_ppc.c
+@@ -1246,7 +1246,15 @@
+ // on PS3 a C function pointer points to an array of 2 ptrs containing the start
+ // address and the TOC pointer for this function. TOC isn't used by the DRC though.
+ static void *fptr[2];
+-#define host_call(addr, args)	(fptr[0] = addr, (void (*) args)fptr)
++// NB: gcc takes descriptors for constant, so hide from it that this one changes.
++static inline void *host_call_fptr(void *addr)
++{
++	void **p = fptr;
++	fptr[0] = addr;
++	asm volatile("" : "+r"(p) : : "memory");
++	return p;
++}
++#define host_call(addr, args)	((void (*) args)host_call_fptr(addr))
+ #else
+ // with ELF we have the PLT which wraps functions needing any ABI register setup,
+ // hence a function ptr is simply the entry address of the function to execute.
+@@ -1492,20 +1500,26 @@
+ } while (0)
+ 
+ // NB: ABI SP alignment is 16 in 64 bit mode
++#ifdef __PS3__
++// a called C function saves CR, LR and its parameters in its caller's frame
++#define RET_FRAME	((8+6)*PTR_SIZE + 16)
++#else
++#define RET_FRAME	16
++#endif
+ #define emith_push_ret(r) do { \
+-	int offs_ = 16 - 2*PTR_SIZE; \
+-	emith_add_r_r_ptr_imm(SP, SP, -16); \
++	int offs_ = RET_FRAME - 2*PTR_SIZE; \
++	emith_add_r_r_ptr_imm(SP, SP, -RET_FRAME); \
+ 	EMIT(PPC_MFSP_REG(AT, LR)); \
+ 	emith_write_r_r_offs_ptr(AT, SP, offs_ + PTR_SIZE); \
+ 	if ((r) > 0) emith_write_r_r_offs(r, SP, offs_); \
+ } while (0)
+ 
+ #define emith_pop_and_ret(r) do { \
+-	int offs_ = 16 - 2*PTR_SIZE; \
++	int offs_ = RET_FRAME - 2*PTR_SIZE; \
+ 	if ((r) > 0) emith_read_r_r_offs(r, SP, offs_); \
+ 	emith_read_r_r_offs_ptr(AT, SP, offs_ + PTR_SIZE); \
+ 	EMIT(PPC_MTSP_REG(AT, LR)); \
+-	emith_add_r_r_ptr_imm(SP, SP, 16); \
++	emith_add_r_r_ptr_imm(SP, SP, RET_FRAME); \
+ 	emith_ret(); \
+ } while (0)
+ 
+diff --git a/platform/libretro/libretro.c b/platform/libretro/libretro.c
+--- a/platform/libretro/libretro.c
++++ b/platform/libretro/libretro.c
+@@ -74,6 +74,43 @@
+ #include <ps3mapi_ps3_lib.h>
+ 
+ static uint64_t page_table[2] = {0, 0};
++#elif defined(PS3_DRC)
++#include <ppu-lv2.h>
++#include <sys/process.h>
++
++#define PS3MAPI               0x7777
++#define PS3MAPI_PAGE_ALLOCATE 0x33
++#define PS3MAPI_PAGE_FREE     0x34
++#define PS3MAPI_PAGE_FLAGS    0x2f
++
++/* The address in this process, and the kernel's. */
++static uint64_t page_table[2] = {0, 0};
++/* No executable memory: the recompiler must stay off. */
++static int ps3_no_drc = 0;
++
++static int ps3_is_hen(void)
++{
++   lv2syscall1(8, 0x1337);
++   return_to_user_prog(int);
++}
++
++/* pid is an argument on purpose: lv2syscallN loads the registers one by one, so
++ * a call among its values overwrites those already loaded. */
++static int ps3_page_allocate(sys_pid_t pid, size_t size)
++{
++   lv2syscall8(8, PS3MAPI, PS3MAPI_PAGE_ALLOCATE, pid, size, 0,
++         PS3MAPI_PAGE_FLAGS, 1, (uintptr_t)page_table);
++   return_to_user_prog(int);
++}
++
++static int ps3_page_free(sys_pid_t pid)
++{
++   lv2syscall5(8, PS3MAPI, PS3MAPI_PAGE_FREE, pid, PS3MAPI_PAGE_FLAGS,
++         (uintptr_t)page_table);
++   return_to_user_prog(int);
++}
++#elif defined(__PS3__) && defined(DRC_SH2)
++#error "the SH2 recompiler has no executable memory"
+ #elif defined(PSP)
+ #include <psputils.h>
+ #endif
+@@ -497,6 +534,34 @@
+ #elif defined(__PS3__) && defined(HAVE_PS3MAPI)
+    ps3mapi_process_page_allocate(sysProcessGetPid(), size, PAGE_SIZE_AUTO, 0x2F, 1, page_table);
+    mem = (void *)page_table[0];
++#elif defined(PS3_DRC)
++   /* PS3MAPI is Cobra's, on custom firmware. HEN has another way, not done here. */
++   int rc = -1;
++   if (!page_table[0] && ps3_is_hen() != 0x1337)
++   {
++      rc = ps3_page_allocate(sysProcessGetPid(), size);
++      if (!rc && page_table[0] && page_table[1] && page_table[0] == (uint32_t)page_table[0])
++         memset((void *)(uintptr_t)page_table[0], 0, size);
++      else
++      {
++         if (!rc && page_table[0] && page_table[1])
++            ps3_page_free(sysProcessGetPid());
++         page_table[0] = page_table[1] = 0;
++      }
++   }
++   mem = (void *)(uintptr_t)page_table[0];
++   ps3_no_drc = !mem;
++   if (ps3_no_drc)
++      PicoIn.opt &= ~POPT_EN_DRC;
++   if (log_cb)
++   {
++      if (mem)
++         log_cb(RETRO_LOG_INFO, "SH2 recompiler: %d KB at %08x from PS3MAPI\n",
++               (int)(size >> 10), (unsigned)page_table[0]);
++      else
++         log_cb(RETRO_LOG_WARN, "SH2 recompiler: no executable memory (%08x), using the interpreter\n",
++               (unsigned)rc);
++   }
+ #endif
+    return mem;
+ }
+@@ -530,6 +595,8 @@
+ 
+ #elif defined(VITA)
+    ret = sceKernelOpenVMDomain();
++#elif defined(PS3_DRC)
++   ret = ps3_no_drc ? -1 : 0; /* allocated executable */
+ #else
+    ret = mprotect(ptr, size, PROT_READ | PROT_WRITE | PROT_EXEC);
+    if (ret != 0 && log_cb)
+@@ -2004,6 +2071,9 @@
+ #ifdef _3DS
+    if(!ctr_svchack_successful)
+       PicoIn.opt &= ~POPT_EN_DRC;
++#elif defined(PS3_DRC)
++   if (ps3_no_drc)
++      PicoIn.opt &= ~POPT_EN_DRC;
+ #endif
+ 
+    var.value = NULL;
+@@ -2674,6 +2744,11 @@
+       ps3mapi_process_page_free(sysProcessGetPid(), 0x2F, page_table);
+ #else
+    free(vout_buf);
++#endif
++#ifdef PS3_DRC
++   /* PicoExit does not always free the SH2s, and the next start allocates anew. */
++   if (page_table[0] && !ps3_page_free(sysProcessGetPid()))
++      page_table[0] = page_table[1] = 0;
+ #endif
+    vout_buf = NULL;
+ 

@@ -1,0 +1,42 @@
+Subject: Info file for NotDC, our Dreamcast core
+
+Upstream: not sent (the core is ours: src/dreamcast-core)
+---
+diff --git a/notdc_libretro.info b/notdc_libretro.info
+new file mode 100644
+--- /dev/null
++++ b/notdc_libretro.info
+@@ -0,0 +1,33 @@
++# Software Information
++display_name = "Sega - Dreamcast (NotDC)"
++authors = "Mayo1970"
++supported_extensions = "gdi|cue|cdi|chd|mds|nrg|elf"
++corename = "NotDC"
++categories = "Emulator"
++license = "GPLv3"
++permissions = ""
++display_version = "0.8.3"
++
++# Hardware Information
++manufacturer = "Sega"
++systemname = "Dreamcast"
++systemid = "dreamcast"
++
++# Libretro Features
++database = "Sega - Dreamcast"
++supports_no_game = "false"
++savestate = "false"
++cheats = "false"
++needs_fullpath = "true"
++hw_render = "true"
++
++# BIOS and firmware
++firmware_count = 2
++firmware0_desc = "dc/dc_boot.bin (Dreamcast BIOS)"
++firmware0_path = "dc/dc_boot.bin"
++firmware0_opt = "false"
++firmware1_desc = "dc/dc_flash.bin (Dreamcast settings memory)"
++firmware1_path = "dc/dc_flash.bin"
++firmware1_opt = "true"
++
++description = "The Dreamcast engine of NotDC as a core of RetroRSX. Not every game works. Needs a Dreamcast BIOS, dc_boot.bin. Games save to memory cards (VMU); save states are not supported."

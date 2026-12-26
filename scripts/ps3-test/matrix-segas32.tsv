@@ -1,0 +1,8 @@
+# Sega System 32 games for the fbneo_segas32 core: docs/internal/fbneo-system32-tests.md
+# run with MATRIX=scripts/ps3-test/matrix-segas32.tsv scripts/ps3-test/ps3test.sh LABEL...
+s32-ga2	fbneo_segas32	segas32/ga2.zip	60
+s32-spidman	fbneo_segas32	segas32/spidman.zip	60
+s32-sonic	fbneo_segas32	segas32/sonic.zip	60
+s32-holo	fbneo_segas32	segas32/holo.zip	60
+s32-radm	fbneo_segas32	segas32/radm.zip	60
+s32-orunners	fbneo_segas32	segas32/orunners.zip	60

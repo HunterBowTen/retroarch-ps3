@@ -3,24 +3,25 @@
 Four things make a working set-up: the RetroRSX package, a core for each system,
 that system's BIOS when it needs one, and your games in the right folders.
 
-You need a PS3 that installs homebrew packages (CFW; HEN is untested).
+You need a PS3 that installs homebrew packages (CFW; expected to work on HEN, not yet tested).
 
 ## 1. RetroRSX
 
 | Package | Size | Choose it when |
 | --- | --- | --- |
-| `retrorsx-0.1.84-full.pkg` | ~250 MB | You want all 43 cores at once. Works offline, except bezels, box art and the online features. |
-| `retrorsx-0.1.84-portable.pkg` | ~10 MB | You want the menu alone and will add cores yourself. |
+| `retrorsx-0.2.56-full.pkg` | ~250 MB | You want all 46 cores at once. Works offline, except bezels, box art and the online features. |
+| `retrorsx-0.2.56-portable.pkg` | ~10 MB | You want the menu alone and will add cores yourself. |
 
 1. Copy the package to the root of a [FAT32 USB drive](usb-drives.md#drive-format). The PS3's
    installer reads only FAT32. Your games can also be on an
    [NTFS or exFAT drive](usb-drives.md#ntfs-and-exfat-drives).
 2. On the XMB, open **Game → Package Manager → Install Package Files → Standard**
    and select it.
-3. Launch **RetroRSX**. To check the install, choose **Load Core → Mr.Boom
+3. Launch **RetroRSX** from the XMB's **Game** column. To check the install, choose **Load Core → Mr.Boom
    (Bomberman)**, then **Start Core** (full package).
 
 Updating an older install? [Back up your saves first](updating.md#back-up-first).
+Coming from RetroArch PSX CE? [Your saves carry over](updating.md#saves-from-retroarch-psx-ce).
 
 ## 2. Cores
 
@@ -79,7 +80,7 @@ Put your games in one folder per system under `ROMS` at the root of the USB driv
 | Kind | Folders | What to copy |
 | --- | --- | --- |
 | Cartridge consoles and handhelds | `nes/`, `snes/`, `gb/`, `gba/`, `megadrive/`, `mastersystem/`, `gamegear/`, `pcengine/` and others | The game file (`.nes`, `.sfc`, `.gba`, …); ZIP and 7z also work |
-| CD systems | `psx/`, `pcengine/`, `neogeocd/` | A `.cue` with all its `.bin` tracks in one folder, or one `.chd` |
+| CD systems | `psx/`, `segacd/`, `pcengine/`, `neogeocd/` | A `.cue` with all its `.bin` tracks in one folder, or one `.chd` |
 | Arcade | `arcade/`, `neogeo/`, `cps/` | The ZIP as it is, from the romset the core expects; Neo Geo needs `neogeo.zip` beside it |
 | Computers | `amiga/`, `c64/`, `zxspectrum/`, `amstradcpc/`, `msx/`, `atari800/`, `dos/` | Disk or tape images; for DOS, one folder per game |
 | Game engines | `ports/doom/`, `ports/quake/`, `ports/quake2/`, `ports/wolf3d/`, `ports/cavestory/` | The game's data files |
@@ -90,7 +91,8 @@ The full list, with every folder name and file type:
 Then show the games in the menu:
 
 1. Open **Settings → Playlists → Manage Playlists → Refresh All Playlists**.
-2. Each system with a folder now has its own list, with box art.
+2. Each system with a folder now has its own list, with box art. After you copy more games
+   for a system, choose **Refresh Playlist** at the top of its list.
    [How the lists work](online.md#systems-in-the-menu).
 
 Or start any file directly: **Load Core**, pick the core, then **Load Content**

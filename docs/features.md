@@ -10,8 +10,9 @@ To set one up, see [configure the main features](configuring.md).
 
 | Feature | What you get | Checked on | More |
 | --- | --- | --- | --- |
-| 43 cores | Consoles, handhelds, arcade, computers and game engines | PS3: 34 of 45 system and core pairs | [Systems and cores](cores.md) |
-| PlayStation at full speed | PCSX-ReARMed with a working recompiler: Tekken 3 at 60 FPS | PS3 | [Choosing a core](playing-games.md#choosing-a-core) |
+| 46 cores | Consoles, handhelds, arcade, computers and game engines | PS3: 38 of 48 system and core pairs | [Systems and cores](cores.md) |
+| PlayStation at full speed | PCSX-ReARMed with a working recompiler: 60 FPS in a 3D game | PS3 | [Choosing a core](playing-games.md#choosing-a-core) |
+| 32X at full speed | PicoDrive with a working recompiler: 60 FPS, 30 without it. Needs Cobra, or HEN (not yet tested) | PS3 (one game) | [Choosing a core](playing-games.md#choosing-a-core) |
 | Save states | Save and load anywhere, with a small screenshot | PS3 (loading hung in mGBA and Beetle VB on 19 December; not seen again on the 21st, cause unknown) | [Save and resume](playing-games.md#save-and-resume) |
 | Resume where you left off | 17 cores save on exit and load on start | PS3 for 15 cores; ProSystem and Handy in RPCS3 only | [Resume](online.md#resume-where-you-left-off) |
 | Rewind | Hold a button to play backwards | PS3: full speed on NES, SNES, Mega Drive and Game Boy | [Rewind](online.md#rewind) |
@@ -27,6 +28,7 @@ To set one up, see [configure the main features](configuring.md).
 | Ozone menu | RetroArch's modern menu, in Basic Black or one of its colour themes; Cross confirms as on the PS3 | RPCS3 (picture); PS3 on 18 December: about 30 FPS | [Menu style](#menu-style) |
 | XMB menu | The PS3-style menu, near 60 FPS: **Quick Menu → Menu → xmb** in a game, or **Settings → Drivers → Menu**; it changes at once. The portable package fetches XMB's font and icons from the downloads site the first time | PS3; the switch without a restart: RPCS3 only | [Playing games](playing-games.md) |
 | CRT filter | Scanlines or a CRT mask from the PS3's graphics chip | PS3 (speed), RPCS3 (picture) | [CRT filter](online.md#crt-filter) |
+| CRT TV Picture (480i, Steadier) | Less flicker on a real CRT TV: every game line is drawn twice. For 480i and 576i, or with CRT Toolset's 240p | RPCS3 only | [CRT TV](online.md#crt-tv-240p) |
 | Bezels | Console artwork in the black bars, for 15 systems, downloaded on first use | PS3 (NES at full speed), RPCS3 (picture) | [Bezels](online.md#bezels) |
 | Menu languages | 36 languages, downloaded on first use | PS3 (Ukrainian) | [Menu language](online.md#menu-language) |
 | Menu sounds | Sounds for OK, Cancel and scrolling | PS3 (stable; not heard yet) | [Menu sounds](online.md#menu-sounds) |
@@ -56,6 +58,8 @@ All of these need the PS3 connected to the internet.
 | Feature | What you get | Checked on | More |
 | --- | --- | --- | --- |
 | Installs beside RetroArch | Its own title ID (`RRSX00001`), settings and saves | PS3 | [Updating](updating.md) |
+| Saves from RetroArch PSX CE | In-game saves of the older PS3 port, picked up when you start a game | PS3 (SNES, with a test save); the other systems in tests on a computer | [What carries over](updating.md#saves-from-retroarch-psx-ce) |
+| Nintendo 64 | A core built from Salsa64's engine: nothing else to install | PS3 (three games) | [Nintendo 64](nintendo-64.md) |
 | Back to multiMAN | Quit a game started from multiMAN's Retro column and return there | RPCS3 (experimental) | [multiMAN](usb-drives.md#launching-from-multiman) |
 
 ## Not supported
@@ -64,7 +68,7 @@ All of these need the PS3 connected to the internet.
   interface, and this build has no filters. The
   [CRT filter](online.md#crt-filter) is RetroRSX's own replacement.
 - **Cores too slow for a PS3**: see [not included](cores.md#not-included).
-- **HEN** is untested.
+- **HEN:** expected to work, not yet tested.
 
 ## Menu style
 
@@ -82,12 +86,12 @@ To change Ozone’s default Basic Black theme, open
 
 *CRT filter off, scanlines and CRT mask. Captured in RPCS3 at 720p.*
 
-![Spacegulls framed by NES artwork, drawn with the CRT filter](screenshots/bezel-nes-crt.png)
+![An NES game framed by NES artwork, drawn with the CRT filter](screenshots/bezel-nes-crt.png)
 
 *A bezel and the CRT filter around an NES game. Captured in RPCS3 at 720p.*
 
-| Mr.Boom | NES · Spacegulls, CRT filter | PlayStation · 240p Test Suite | Quake II demo |
+| Mr.Boom | NES · CRT filter | PlayStation · 240p Test Suite | Quake II demo |
 | --- | --- | --- | --- |
-| ![Mr.Boom player selection](screenshots/mrboom.png) | ![Spacegulls on the NES core with the CRT filter](screenshots/nes-fceumm-crt.png) | ![PlayStation test patterns](screenshots/psx-pcsx.png) | ![Quake II demo on PS3](screenshots/quake2-vitaquake2.png) |
+| ![Mr.Boom player selection](screenshots/mrboom.png) | ![An NES game with the CRT filter](screenshots/nes-fceumm-crt.png) | ![PlayStation test patterns](screenshots/psx-pcsx.png) | ![Quake II demo on PS3](screenshots/quake2-vitaquake2.png) |
 
 *Captured on a PS3 with Cobra CFW.*

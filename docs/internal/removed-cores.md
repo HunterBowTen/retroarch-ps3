@@ -56,6 +56,11 @@ divided by how much faster RPCS3 ran two cores already measured on the console:
 
 Its row in `cores.txt` is commented out since 22 December 2026 (below).
 
+## Left for later: Dreamcast (25 December 2026)
+
+NotDC (`notdc`), marked `#later` in `cores.txt`. Sonic Adventure measured 49.9 of 50 FPS, but when the owner played on the PS3
+there were sound problems, frame drops and texture errors. Not ruled out: see [its next steps](dreamcast-core-next.md).
+
 ## Never compiled: marked `#nobuild` (22 December 2026)
 
 These rows were tried first in every build, failed, and the build went on to the next core.
@@ -99,8 +104,6 @@ checks, and rebuild.
 
 | System | Core | Result on the PS3 |
 | --- | --- | --- |
-| Pokémon Mini | pokemini | Bad Apple demo, 59.9 of 60 FPS |
-| Game & Watch | gw | Egg, 59.6 of 60 FPS |
 | LowRes NX | lowresnx | Air Racer, 59.9 of 60 FPS |
 | Rick Dangerous | xrick | Game, 25.0 of 25 FPS |
 | Commodore VIC-20 | vice_xvic | BASIC screen, 50.0 of 50 FPS |
@@ -119,6 +122,9 @@ checks, and rebuild.
 | Palm OS | mu | Untested (needs BIOS) |
 
 The full package went from 66 cores and 331 MB to 48 cores and 252 MB.
+
+Pokémon Mini (`pokemini`) and Game & Watch (`gw`) were in this table too. They came back on 24 December 2026,
+with a list of their own in the menu.
 
 ### Alternates set aside the same day
 

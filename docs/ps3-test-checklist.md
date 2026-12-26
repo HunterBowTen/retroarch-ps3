@@ -29,8 +29,8 @@ used shorter measurement windows. A startup-only pass doesn’t establish gamepl
 
 ## 1. Install
 
-- [ ] On a clean install, try `retrorsx-0.1.84-portable.pkg` first. Check that RetroRSX appears on the XMB and opens without emulation cores. Exit to the XMB. Skip this check if cores are already installed. Installing portable won’t remove them.
-- [ ] Install `retrorsx-0.1.84-full.pkg`. Check **Load Core** for Mr.Boom, Nestopia and PCSX ReARMed. The package contains 43 distinct core executables. Updates can leave older cores in the list.
+- [ ] On a clean install, try `retrorsx-0.2.56-portable.pkg` first. Check that RetroRSX appears on the XMB and opens without emulation cores. Exit to the XMB. Skip this check if cores are already installed. Installing portable won’t remove them.
+- [ ] Install `retrorsx-0.2.56-full.pkg`. Check **Load Core** for Mr.Boom, Nestopia and PCSX ReARMed. The package contains 46 distinct core executables. Updates can leave older cores in the list.
 - [ ] Check that the PS3’s confirm button selects a menu item and the other face button (Cross or Circle) goes back. Record any saved button swap setting.
 - [ ] Check that `/dev_hdd0/home/<user>/retrorsx/` exists. If official RetroArch (`SSNE10001`) is installed, confirm it still starts with its own settings.
 - [ ] Under **Settings → Logging**, enable **Logging Verbosity** and **Log to File**. After a failure, copy `/dev_hdd0/home/<user>/retrorsx/retroarch-log.txt` before starting another core. Each start overwrites the log.
@@ -53,28 +53,32 @@ To show FPS: *Settings → User Interface → On-Screen Notifications → Notifi
 | PUAE (Amiga) | no content: *Start Core* | AROS "Waiting for bootable media", with no firmware prompt. |
 | PCSX-ReARMed (PS1) | `psx/240pTestSuitePS1-EMU/240pTestSuitePS1-EMU.cue` | Test suite menu. See section 3 for fast mode. |
 
+The exact files are in `scripts/ps3-test/matrix.tsv`.
+
 ### Consoles and handhelds
 
 | Core | File |
 |---|---|
 | Nestopia | `nes/240p Test Suite.nes` |
-| FCEUmm | `nes/Spacegulls (v1.1).nes`: play 1 minute |
+| FCEUmm | a homebrew game in `nes/`: play 1 minute |
 | Snes9x | `snes/240pTestSuite-SNES-latest/240pSuite.sfc` |
 | Snes9x 2010 | same file |
 | Genesis Plus GX | `megadrive/240pTestSuite-MD_Genesis-latest/240pSuite-1.22.bin` |
 | PicoDrive | same file |
 | Genesis Plus GX (Game Gear) | `gamegear/ButtonTest/ButtonTest.gg` |
-| Gambatte | `gb/Tobu Tobu Girl/Tobu Tobu Girl.gb`: play 1 minute |
+| Gambatte | a homebrew game in `gb/`: play 1 minute |
 | Gearboy | same file |
-| mGBA | `gba/Celeste Classic (v1.0)/Celeste Classic (v1.0).gba`: play 1 minute |
+| mGBA | a homebrew game in `gba/`: play 1 minute |
 | gpSP | same file |
-| Beetle NeoPop | `ngp/Gears of Fate/Gears of Fate.ngp` |
+| Beetle NeoPop | a homebrew game in `ngp/` |
 | Beetle PCE Fast | `pcengine/PadTest.pce` |
 | Beetle SuperGrafx | same file |
-| Beetle WonderSwan | `wonderswan/swandriving.wsc` |
-| Beetle VB | `virtualboy/VB Racing (FlashBoy Version) (PVBCC).vb` |
-| Stella 2014 | `atari2600/Sheep It Up/sheepitup_ntsc.a26` |
-| vecx | `vectrex/Bedlam (USA, Europe).vec` |
+| Beetle WonderSwan | a homebrew game in `wonderswan/` |
+| Beetle VB | a homebrew game in `virtualboy/` |
+| Stella 2014 | a homebrew game in `atari2600/` |
+| vecx | a game in `vectrex/` |
+| PokeMini | a demo in `pokemini/` |
+| GW | a game in `gameandwatch/` |
 
 ### Games and engines
 
@@ -83,8 +87,8 @@ To show FPS: *Settings → User Interface → On-Screen Notifications → Notifi
 | PrBoom | `ports/doom/Doom (Shareware)/Doom/doom1.wad`: play 1 minute |
 | TyrQuake | `ports/quake/id1/pak0.pak`: play 1 minute |
 | NXEngine | `ports/cavestory/Cave Story (En)/Cave Story (en)/Doukutsu.exe` |
-| DOSBox-SVN | `dos/Commander Keen 1 - Marooned on Mars (1990)/KEEN1.EXE`: play 1 minute |
-| MAME 2003-Plus | `arcade/alienar.zip` |
+| DOSBox-SVN | a shareware game in `dos/`: play 1 minute |
+| MAME 2003-Plus | a free game in `arcade/` |
 | Mr.Boom | no content: *Start Core* |
 
 ### Computers (no content, *Start Core*)
@@ -100,7 +104,7 @@ To show FPS: *Settings → User Interface → On-Screen Notifications → Notifi
 
 | Core | Expected |
 |---|---|
-| FreeIntv + `intellivision/4-Tris.rom`, without its BIOS files | "put GROM/EXEC" message |
+| FreeIntv with a game, without its BIOS files | "put GROM/EXEC" message |
 | Cannonball without OutRun data | Requests the original ROM files |
 
 ## 3. PS1 fast mode (dynarec)
@@ -119,14 +123,14 @@ back to the interpreter even when the option is enabled.
 The prompt is off by default. In RPCS3, pressing OK didn’t resume loading. Check whether the PS3 behaves the same way.
 
 - [ ] *Settings → Core → Missing Firmware Notifications*: on.
-- [ ] With `exec.bin` and `grom.bin` absent, load FreeIntv with `intellivision/4-Tris.rom`. The firmware prompt appears.
+- [ ] With `exec.bin` and `grom.bin` absent, load FreeIntv with a game. The firmware prompt appears.
 - [ ] Press OK. Does it go on to the "put GROM/EXEC" message (**OK works**), or stay stuck (**same bug as RPCS3**)?
 - [ ] Turn the setting off again.
 
 ## 5. Saves and general use
 
-- [ ] **In-game save:** in Tobu Tobu Girl (Gambatte), play until the high score is saved. Close the content, load it again, and check the score is still there.
-- [ ] **Save state:** in Spacegulls, L3+R3 → *Save States → Save State*, play on, then *Load State*. You go back to the saved spot.
+- [ ] **In-game save:** in a Game Boy game that saves (Gambatte), play until it saves. Close the content, load it again, and check the save is still there.
+- [ ] **Save state:** in an NES game, L3+R3 → *Save States → Save State*, play on, then *Load State*. You go back to the saved spot.
 - [ ] **Persistent settings:** change a setting (for example the menu colour), quit to the XMB, start again. The change is kept.
 - [ ] **Switch menus:** in a game, *Quick Menu → Menu* → `xmb`, then back to `ozone`. The menu changes at once, and the game continues with sound and the right shape. Quit with `xmb` chosen and start again: XMB opens.
 - [ ] **Quit:** *Main Menu → Quit* returns to the XMB without freezing.

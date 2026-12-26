@@ -1,0 +1,46 @@
+Subject: Add a Sega System 32 subset
+
+Upstream: not sent yet
+
+The full core needs about 190 MB on the PS3 before it loads a game, most of
+it static tables of processors System 32 does not have. This subset holds
+only the System 32 and Multi 32 driver, like the cps12 and neogeo ones:
+make SUBSET=segas32 REGEN_HEADERS=1.
+---
+diff --git a/src/burner/libretro/Makefile.segas32 b/src/burner/libretro/Makefile.segas32
+new file mode 100644
+index 0000000..c31c751
+--- /dev/null
++++ b/src/burner/libretro/Makefile.segas32
+@@ -0,0 +1,31 @@
++# Drivers, cpus and devices for the Sega System 32 / Multi 32 subset
++SOURCES_C += $(FBNEO_BURN_SND_DIR)/fm.c \
++	$(FBNEO_BURN_SND_DIR)/ay8910.c \
++	$(FBNEO_BURN_SND_DIR)/ymdeltat.c
++
++SOURCES_CXX += $(FBNEO_CPU_DIR)/nec_intf.cpp \
++	$(FBNEO_CPU_DIR)/z80_intf.cpp \
++	$(NEC_CPU_DIR)/nec.cpp \
++	$(NEC_CPU_DIR)/v25.cpp \
++	$(V60_CPU_DIR)/v60.cpp \
++	$(Z80_CPU_DIR)/z80.cpp \
++	$(Z80_CPU_DIR)/z80ctc.cpp \
++	$(Z80_CPU_DIR)/z80daisy.cpp \
++	$(Z80_CPU_DIR)/z80pio.cpp \
++	$(FBNEO_BURN_DIR)/burn_bitmap.cpp \
++	$(FBNEO_BURN_DIR)/burn_pal.cpp \
++	$(FBNEO_BURN_DIR)/burn_shift.cpp \
++	$(FBNEO_BURN_DIR)/tilemap_generic.cpp \
++	$(FBNEO_BURN_DIR)/tiles_generic.cpp \
++	$(FBNEO_BURN_DEVICES_DIR)/eeprom.cpp \
++	$(FBNEO_BURN_DEVICES_DIR)/joyprocess.cpp \
++	$(FBNEO_BURN_SND_DIR)/burn_ym2203.cpp \
++	$(FBNEO_BURN_SND_DIR)/burn_ym2608.cpp \
++	$(FBNEO_BURN_SND_DIR)/burn_ym2610.cpp \
++	$(FBNEO_BURN_SND_DIR)/burn_ym2612.cpp \
++	$(FBNEO_BURN_SND_DIR)/multipcm.cpp \
++	$(FBNEO_BURN_SND_DIR)/rf5c68.cpp \
++	$(SEGA_DIR)/d_segas32.cpp
++
++CFLAGS += -DSUBSET=\"$(SUBSET)\" -DSUPPORT_SPLIT_DRIVER -DBUILD_SEGA
++CXXFLAGS += -DSUBSET=\"$(SUBSET)\" -DSUPPORT_SPLIT_DRIVER -DBUILD_SEGA

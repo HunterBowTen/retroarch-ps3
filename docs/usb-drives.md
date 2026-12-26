@@ -37,8 +37,10 @@ a drive you also use with a computer, and files can be larger than 4 GiB.
   NTFS partition larger than that is not shown at all. On a larger exFAT drive, a
   game stored past that point fails to load.
 - A Windows drive left hibernated by Fast Startup can still be read.
-- Plug the drive in before you start RetroRSX. A drive plugged in later appears
-  the next time you open *Load Content*.
+- You can plug a drive in, or pull it out and put it back, while RetroRSX runs: its games start
+  from your lists, *Refresh Playlist* works, and the drive appears the next time you open
+  *Load Content*. A new system list for it needs a restart. A game that is running when its
+  drive is pulled out stops reading: close it and start it again.
 - Moved the drive to another port, or reformatted it from FAT32 with the same folders? Restart
   RetroRSX: your lists, history and favorites follow the drive to its new path.
 - `ROMS/<system>/` folders on these drives get [system lists](online.md#systems-in-the-menu)
@@ -119,6 +121,7 @@ a particular game has been tested. See the [PS3 results](cores.md) for coverage.
 | Folder | System | Cores | Files |
 | --- | --- | --- | --- |
 | `psx/` | PlayStation | PCSX-ReARMed | cue + bin, chd, pbp |
+| `n64/` | Nintendo 64 | Salsa64 ([what works](nintendo-64.md)) | z64, n64, v64 |
 | `snes/` | SNES / Super Famicom | Snes9x, Snes9x 2010 | sfc, smc |
 | `nes/` | NES / Famicom | Nestopia, FCEUmm | nes, fds |
 | `megadrive/` | Mega Drive / Genesis | Genesis Plus GX, PicoDrive | md, bin, gen, smd |
@@ -126,6 +129,8 @@ a particular game has been tested. See the [PS3 results](cores.md) for coverage.
 | `gb/` | Game Boy / Game Boy Color | Gearboy, Gambatte | gb, gbc |
 | `mastersystem/` | Master System | Genesis Plus GX | sms |
 | `gamegear/` | Game Gear | Genesis Plus GX | gg |
+| `segacd/` | Sega CD / Mega-CD | Genesis Plus GX | cue + bin, chd; needs the [BIOS](bios.md#common-cases) |
+| `sg1000/` | SG-1000 | Genesis Plus GX | sg |
 | `pcengine/` | PC Engine / TurboGrafx-16 | Beetle PCE Fast | pce, cue + bin (CD) |
 | `atari2600/` | Atari 2600 | Stella 2014 | a26, bin |
 | `sega32x/` | 32X | PicoDrive | 32x |
@@ -138,13 +143,15 @@ a particular game has been tested. See the [PS3 results](cores.md) for coverage.
 | `supergrafx/` | SuperGrafx | Beetle SuperGrafx | sgx, pce |
 | `intellivision/` | Intellivision | FreeIntv | int, rom, bin |
 | `vectrex/` | Vectrex | vecx | vec, bin |
+| `colecovision/` | ColecoVision | blueMSX | col; needs the [BIOS](bios.md#common-cases) |
+| `pokemini/` | Pokémon Mini | PokeMini | min |
+| `gameandwatch/` | Game & Watch | GW | mgw |
 
 ### Arcade
 
 A **romset** is the collection of files a specific emulator version expects.
 MAME and FinalBurn can require different files for the same game. Renaming a
-ZIP won’t convert it. For MAME 2003-Plus start with a 0.78 set. Alien Arena in
-these tests used **MAME 2003-Plus**.
+ZIP won’t convert it. For MAME 2003-Plus start with a 0.78 set.
 
 A **clone** is a variant, such as another region. A split set stores shared
 files in the **parent** game. Keep both ZIPs together and launch the clone.

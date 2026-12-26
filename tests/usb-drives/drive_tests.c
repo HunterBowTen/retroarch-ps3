@@ -550,6 +550,78 @@ static void unmount_and_scan_again(void) {
     CHECK(same_file("/ntfs0a:/ROMS/nes/test.nes", "test.nes"));
 }
 
+// A drive plugged in while RetroRSX runs, with no scan after it: mounted when its path is first used.
+static void plugged_in_later(const char* img, const char* root) {
+    char path[256];
+    struct ps3_usb_drive d[PS3_USB_DRIVES_MAX];
+    sysFSStat fst;
+    struct stat st;
+    plug_drives(0, NULL, NULL, 512, 0);
+    snprintf(path, sizeof(path), "%sROMS/nes/test.nes", root);
+    CHECK(t_stat(path, &st) == -1);
+    lv2_host_plug(0, image(img), 512, 0, 0);
+    CHECK(drives(d) == 0);
+    CHECK(ps3_usb_fs_stat(path, &fst) == 0);
+    CHECK(drives(d) == 1);
+    CHECK(same_file(path, "test.nes"));
+    // pulled out and plugged in again, still with no scan
+    lv2_host_pull(0);
+    ps3_usb_drives_scan();
+    lv2_host_plug(0, image(img), 512, 0, 0);
+    CHECK(same_file(path, "test.nes"));
+    // another port's path does not mount it
+    lv2_host_pull(0);
+    ps3_usb_drives_scan();
+    lv2_host_plug(0, image(img), 512, 0, 0);
+    CHECK(t_stat("/ntfs1a:/ROMS", &st) == -1 && t_stat("/exfat1:/ROMS", &st) == -1);
+    CHECK(drives(d) == 0);
+}
+
+// Pulled out and plugged back in while RetroRSX runs, with no scan in between: the mount is of the old device.
+// Opening a file or a folder finds that out and mounts the drive afresh; so does a stat the cache cannot answer.
+static void replugged(const char* img, const char* root) {
+    char path[256], dir[256], missing[256];
+    struct ps3_usb_drive d[PS3_USB_DRIVES_MAX];
+    sysFSStat fst;
+    struct stat st;
+    s32 fd;
+    DIR* dp;
+    plug(0, img);
+    snprintf(path, sizeof(path), "%sROMS/psx/" UNI "/game.bin", root);
+    snprintf(dir, sizeof(dir), "%sROMS/many", root);
+    snprintf(missing, sizeof(missing), "%sROMS/none.bin", root);
+    CHECK(same_file(path, "game.bin"));
+    // a missing file on a drive that answers leaves the mount alone
+    CHECK(t_stat(missing, &st) == -1 && R._errno == ENOENT && !logged("was pulled out"));
+    lv2_host_plug(0, image(img), 512, 0, 0);
+    CHECK(same_file(path, "game.bin") && logged("was pulled out") && drives(d) == 1);
+    lv2_host_plug(0, image(img), 512, 0, 0);
+    CHECK(ps3_usb_fs_stat(path, &fst) == 0);
+    CHECK(same_file(path, "game.bin"));
+    lv2_host_plug(0, image(img), 512, 0, 0);
+    CHECK(t_stat(path, &st) == 0);
+    lv2_host_plug(0, image(img), 512, 0, 0);
+    CHECK(ps3_usb_fs_opendir(dir, &fd) == 0 && ps3_usb_fs_closedir(fd) == 0);
+    lv2_host_plug(0, image(img), 512, 0, 0);
+    dp = __syscalls.opendir_r(&R, dir);
+    CHECK(dp != NULL);
+    if (dp) __syscalls.closedir_r(&R, dp);
+    // seen by a scan too
+    lv2_host_plug(0, image(img), 512, 0, 0);
+    g_log[0] = 0;
+    ps3_usb_drives_scan();
+    CHECK(logged("was pulled out") && drives(d) == 1 && same_file(path, "game.bin"));
+    // pulled out for good: the call fails and the drive goes
+    lv2_host_pull(0);
+    CHECK(t_open(path, O_RDONLY) == -1 && drives(d) == 0);
+}
+
+static void ntfs_replugged(void) { replugged("ntfs-mbr.img", "/ntfs0a:/"); }
+static void exfat_replugged(void) { replugged("exfat-mbr.img", "/exfat0:/"); }
+
+static void ntfs_plugged_in_later(void) { plugged_in_later("ntfs-mbr.img", "/ntfs0a:/"); }
+static void exfat_plugged_in_later(void) { plugged_in_later("exfat-mbr.img", "/exfat0:/"); }
+
 static void rewind_a_folder(void) {
     DIR* d;
     int first = 0, second = 0;
@@ -577,7 +649,7 @@ static const struct {
     T(ntfs_refuses_every_write), T(exfat_refuses_every_write), T(other_paths_go_to_the_system),
     T(ntfs_sysfs_calls), T(exfat_sysfs_calls), T(ntfs_pulled_out_while_reading), T(exfat_pulled_out_while_reading),
     T(ntfs_drive_failing_mid_read), T(exfat_drive_failing_mid_read), T(open_file_limit), T(unmount_and_scan_again),
-    T(rewind_a_folder),
+    T(ntfs_replugged), T(exfat_replugged), T(ntfs_plugged_in_later), T(exfat_plugged_in_later), T(rewind_a_folder),
 #undef T
 };
 

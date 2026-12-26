@@ -1,12 +1,15 @@
 # RetroRSX: notes for agents
 
-RetroRSX is a PS3 release of RetroArch: this repository holds the patches, the build scripts, the default
-settings and the docs; RetroArch itself is pinned in `versions.env`.
+RetroRSX is a PS3 release of RetroArch: this repository holds the build scripts, the core patches, the
+default settings and the docs. RetroArch with our changes is the `retrorsx` branch of HunterBowTen/RetroArch, pinned
+in `versions.env`; to change it, read [Change RetroArch](docs/building.md#change-retroarch).
 
 - Build: `scripts/build.sh` (see `docs/building.md`). Check docs and packages with `scripts/check-docs.py`
   and `scripts/ci/check-packages.py`. After a change to `src/usb-drives/` (NTFS and exFAT drives), run
   `scripts/usb-drives-test.sh`: synthetic drive tests on disk images, in Docker on a Mac. After a change
   to the start-up of the game lists (patches 0013, 0030, 0032), run `scripts/playlists-test.sh`.
+  After a change to the import of old saves (RetroArch's `retrorsx/import_saves.c`), run `scripts/import-saves-test.sh`.
+  After a change to `src/external-emulators/` (Nintendo 64; GameCube is left for later), run `scripts/external-emulators-test.sh`.
 - **Testing on the PS3 or in RPCS3: read [docs/internal/ps3-testing.md](docs/internal/ps3-testing.md) first.**
   The test PS3 runs a DEX (debug) kernel with webMAN MOD; an agent can start and quit RetroRSX, press buttons,
   move files, read logs, measure FPS and drive the menu over the network with `scripts/ps3-test/ps3.py`.

@@ -1,59 +1,77 @@
-# Patches and upstream work
+# RetroRSX's changes to RetroArch and the cores
 
-RetroRSX 0.1.84 is based on RetroArch commit
+RetroRSX 0.2.56 is based on RetroArch commit
 [`677d663`](https://github.com/libretro/RetroArch/commit/677d663b1c7cf982018f75ad91edba1102614a90)
 from 16 December 2026.
 
-We plan to submit reusable fixes upstream. Once a pinned revision includes
-a fix, drop the corresponding patch and rerun its hardware test. Package
-defaults can stay local.
+Our changes to RetroArch are commits on the
+[`retrorsx` branch](https://github.com/HunterBowTen/RetroArch/commits/retrorsx) of our fork;
+`versions.env` pins the commit a build uses. [Change RetroArch](building.md#change-retroarch) shows how to
+edit them. Changes to the cores are patch files in [patches/](#core-patch-index).
+To send a change of your own, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 
-## Local patches
+## RetroArch changes
 
-| Patch | Purpose | Status |
+The first 42 commits were patch files until December 2026. The scripts and notes still call them by
+those numbers, such as "patch 0013", and each commit carries its number in its last line. The area is the start
+of the commit's title. Newer commits have no number.
+
+| Patch | Area | Purpose |
 | --- | --- | --- |
-| [0001](../patches/retroarch/0001-libco-ps3-keep-toc.patch) | Preserve libco TOC | Upstream candidate |
-| [0002](../patches/retroarch/0002-ps3-psl1ght-content-argv.patch) | Pass launch arguments | Upstream candidate |
-| [0003](../patches/retroarch/0003-salamander-skip-missing-core.patch) | Recover from a missing core | Upstream candidate |
-| [0004](../patches/retroarch/0004-ps3-overridable-title-dirs.patch) | Configure install and user paths | Upstream candidate |
-| [0005](../patches/retroarch/0005-ps3-firmware-prompt-off.patch) | Disable the firmware prompt | Local default |
-| [0006](../patches/retroarch/0006-static-load-content-command.patch) | Switch cores on network load | Upstream candidate |
-| [0007](../patches/retroarch/0007-rsx-no-software-framebuffer-lend.patch) | Avoid lending RSX memory | Local workaround |
-| [0008](../patches/retroarch/0008-ps3-seed-default-core-overrides.patch) | Seed missing core overrides | Shipped behavior |
-| [0009](../patches/retroarch/0009-ps3-menu-ok-on-enter-button.patch) | Follow PS3 button layout | Upstream candidate |
-| [0010](../patches/retroarch/0010-ps3-xmb-menu-defaults.patch) | Ozone menu; XMB in Dark Purple, no menu shader | Local default |
-| [0011](../patches/retroarch/0011-ps3-https-retrossl.patch) | HTTPS: RetroArch's TLS client, outside `griffin.o`; PS3 hardware random numbers | Upstream candidate |
-| [0012](../patches/retroarch/0012-ps3-online-updater.patch) | Online Updater and Core Downloader, from this release | Local default |
-| [0013](../patches/retroarch/0013-ps3-seed-system-playlists.patch) | Seed a system playlist for each `ROMS` folder that holds something; remove seeded lists still empty whose folder is empty | Shipped behavior |
-| [0014](../patches/retroarch/0014-ps3-thumbnails-and-extras-defaults.patch) | Thumbnails downloaded on demand, title screens, save state screenshots, core names in lists | Local default |
-| [0015](../patches/retroarch/0015-ps3-thumbnails-from-github.patch) | Download thumbnails from the libretro-thumbnails repositories, matching a game's name against the repository's names (`names-<system>.txt` from the downloads site, which `scripts/thumbnail-names.py` writes): short region tags, `The X`, then the same title in another region | Local workaround |
-| [0016](../patches/retroarch/0016-rsx-crt-filter.patch) | RSX driver: CRT Filter setting (Off, Scanlines, CRT) with built-in fragment programs | Upstream candidate |
-| [0017](../patches/retroarch/0017-psl1ght-netplay-tcp-nodelay.patch) | Netplay sockets get `TCP_NODELAY` on PSL1GHT | Upstream candidate |
-| [0018](../patches/retroarch/0018-psl1ght-toc-room.patch) | Compiles `sinc_resampler.c` outside griffin, so its `fast-math` pragma no longer turns `-fmerge-constants` back on for all of RetroArch; links with `--no-toc-sort`. With build.sh's `-fno-data-sections -fno-merge-constants`, griffin.o uses about a quarter of the 64 KiB TOC instead of 96% ([details](internal/toc-limit.md)) | Upstream candidate |
-| [0019](../patches/retroarch/0019-ps3-netplay-fork-own-core.patch) | A core SELF keeps its own path as the active core after loading content (RetroArch swapped argv before `process_args`, so the salamander config's core stayed active), so netplay's restart starts the same core; *Publicly Announce Netplay* is off by default on the PS3 | Upstream candidate |
-| [0020](../patches/retroarch/0020-psl1ght-return-to-multiman.patch) | A core started by multiMAN (the ROM as its only argument, with multiMAN's `RELOAD.SELF` installed) starts `RELOAD.SELF` again when you quit, as Cell SDK builds once did; the PS button still quits to the XMB, and RetroRSX's own core restarts carry the return over ([setup](usb-drives.md#launching-from-multiman)) | Upstream candidate |
-| [0021](../patches/retroarch/0021-ps3-quick-menu-crt-filter.patch) | The Quick Menu of a running game lists CRT Filter | Upstream candidate |
-| [0022](../patches/retroarch/0022-rsx-read-viewport-screenshots.patch) | RSX driver: `read_viewport`, so screenshots show the whole screen, the menu and the CRT filter included (with **GPU Screenshot** on) | Upstream candidate |
-| [0023](../patches/retroarch/0023-ps3-picture-and-menu-defaults.patch) | Games in the core's own aspect ratio instead of 16:9; no Images tab; Import Content in the Main Menu | Local default |
-| [0024](../patches/retroarch/0024-ps3-bios-downloader.patch) | Core System Files Downloader lists the BIOS files of `bios-sources.txt` that `system/` lacks and fetches them from the RetroBIOS repository ([how](bios.md#download-missing-files-from-the-menu)); `scripts/bios-sources.py` writes the list | Local only |
-| [0025](../patches/retroarch/0025-ps3-language-packs.patch) | Menu languages as downloadable packs: only English is compiled in, and **Settings → User Interface → Language** fetches `lang-<number>.pack` from the downloads site ([how](online.md#menu-language)); `scripts/lang-packs.py` builds the packs | Local only |
-| [0026](../patches/retroarch/0026-ps3-xmb-assets-download.patch) | The XMB menu's font and menu icons are a download: XMB fetches `xmb-assets.zip` from the downloads site when it starts without its font (the PS3 build has no **Update Assets**); `scripts/xmb-assets.py split` cuts them out of the portable package | Local only |
-| [0027](../patches/retroarch/0027-ps3-bezels-download.patch) | The bezels are a download: a game with Display Overlay on whose bezel is missing fetches `bezels.zip` from the downloads site and loads the bezel when it arrives, and **Online Updater → Update Overlays** fetches the same zip; the packages keep only each core's setting that names its bezel | Local only |
-| [0028](../patches/retroarch/0028-rsx-clip-menu-at-screen-edges.patch) | RSX driver: menu elements past the screen's edge are clipped instead of mirrored back onto it (Ozone's sidebar tabs reappeared over the system list), and the menu's scissor counts from the top (entries scrolled up showed in the header) | Upstream candidate |
-| [0029](../patches/retroarch/0029-rsx-keep-menu-clipping-around-text.patch) | RSX driver: drawing text no longer leaves the scissor on the game's viewport: the menu flickered after leaving a 4:3 game, and text ignored Ozone's clipping | Upstream candidate |
-| [0030](../patches/retroarch/0030-ps3-ntfs-exfat-usb-drives.patch) | NTFS and exFAT USB drives, read-only, as `/ntfs0a:/` and `/exfat0:/`: mounted at start, before each core runs, and when the drive list opens, through RetroRSX's [`src/usb-drives`](../src/usb-drives/) library (libntfs_ext and FatFs); the ROMS system lists look there too | Local only |
-| [0031](../patches/retroarch/0031-rsx-font-vertex-fence-label.patch) | RSX driver: the font vertex pages fence on a label of their own (197); they shared 198 with the frame textures, so after a game text vertices could be rewritten while the RSX still drew them, the likely cause of flickering menu text on real hardware | Local only |
-| [0032](../patches/retroarch/0032-ps3-lists-follow-a-moved-drive.patch) | Game lists, history and favorites follow a drive whose path changed (another USB port, or FAT32 reformatted to NTFS or exFAT): at start, a list whose drive is gone is pointed at the drive that holds its games | Local only |
-| [0033](../patches/retroarch/0033-menu-finish-long-playlists-from-a-tab.patch) | Playlists of more than 1024 games load completely when opened from a system's tab or the sidebar; they stopped after 512 with "Loading" as the last row | Local only |
-| [0034](../patches/retroarch/0034-rsx-free-video-memory-on-restart.patch) | RSX driver: closing a game no longer loses 40 MB of video memory at 1080p, and the menu's fonts take 20 MB instead of 80; Ozone's icons went missing after a game because the memory was full | Local only |
-| [0035](../patches/retroarch/0035-cheevos-big-endian-word-ram.patch) | RetroAchievements read Mega Drive, Sega CD and 32X RAM in the byte order the achievements are written for; on the PS3 the two bytes of each word were the other way round | Upstream candidate |
-| [0036](../patches/retroarch/0036-ps3-systems-by-popularity.patch) | The menu lists systems by popularity, PlayStation first, instead of by a manufacturer name it doesn't show ([order](online.md#order-of-the-systems)); other playlists follow in alphabetical order | Local default |
-| [0037](../patches/retroarch/0037-ps3-switch-menus-from-the-quick-menu.patch) | **Quick Menu → Menu** switches between Ozone and XMB, and a change takes effect at once, with the game kept open. RGUI is left out of the build: the RSX driver shows a black screen instead of it (seen in RPCS3) | Local only |
-| [0038](../patches/retroarch/0038-ps3-keep-settings-changed-in-a-game.patch) | Settings changed during a game (menu, CRT filter, bezels and the rest) stay after it closes. RetroArch does not save its settings while a core has its own (0008), so they went back | Not sent yet |
-| [0039](../patches/retroarch/0039-ps3-launcher-leaves-game-lists-to-the-menu.patch) | The launcher no longer makes the system lists: it cannot see NTFS and exFAT drives, so it pointed them at `/dev_hdd0/ROMS` first | Local only |
-| [0040](../patches/retroarch/0040-menu-drop-freed-system-icons.patch) | The menu no longer draws a system icon that a list refresh has freed, which could freeze the console at the end of a scan | Local only |
-| [0041](../patches/retroarch/0041-ps3-tell-about-a-new-version.patch) | At a start into the menu, looks for a newer RetroRSX in the background and shows what is new, with Remind Me Later and Skip This Version; Settings > Core > Updater Settings turns it off | Local only |
-| [0042](../patches/retroarch/0042-rsx-menu-text-in-its-own-width.patch) | RSX driver: letters in the lists and boxes of Ozone and XMB are no longer stretched by a third, and text stays inside its box | Not sent yet |
+| [0001](https://github.com/HunterBowTen/RetroArch/commit/df1f9efc65aa6a0b25fc0db493497e7a1aad7350) | ps3 | Preserve libco TOC |
+| [0002](https://github.com/HunterBowTen/RetroArch/commit/4cce207e9009184c3687a4ad1597d5c5da275f7e) | ps3 | Pass launch arguments |
+| [0003](https://github.com/HunterBowTen/RetroArch/commit/a0bca9b34e73e71618d6ac7bae1688ddb643296d) | ps3 | Recover from a missing core |
+| [0004](https://github.com/HunterBowTen/RetroArch/commit/1cd96f1e720357f466ff05d10bfe0b81de042289) | ps3 | Configure install and user paths |
+| [0005](https://github.com/HunterBowTen/RetroArch/commit/3a323dafe560c11d1c7d8aa430931fd6abb18e7c) | defaults | Disable the firmware prompt |
+| [0006](https://github.com/HunterBowTen/RetroArch/commit/c13d26a11084ce1437f79213ba79046979b4ccf3) | ps3 | Switch cores on network load |
+| [0007](https://github.com/HunterBowTen/RetroArch/commit/eda603c317df4c573b702081cb387ac4836fa273) | rsx | Avoid lending RSX memory |
+| [0008](https://github.com/HunterBowTen/RetroArch/commit/1d95fd60abe8b812959a5ad5a93a495317fa2caa) | ps3 | Seed missing core overrides |
+| [0009](https://github.com/HunterBowTen/RetroArch/commit/9f0c71188258c2879977901d80d348c5c4b6e81b) | ps3 | Follow PS3 button layout |
+| [0010](https://github.com/HunterBowTen/RetroArch/commit/870a4b11b27eddaa41d2f23392ed3618d95c4208) | defaults | Ozone menu; XMB in Dark Purple, no menu shader |
+| [0011](https://github.com/HunterBowTen/RetroArch/commit/c46ab254cae2e3c2994da3b9e1313026a923277a) | net | HTTPS: RetroArch's TLS client, outside `griffin.o`; PS3 hardware random numbers |
+| [0012](https://github.com/HunterBowTen/RetroArch/commit/9aa9c5349cde7cc048e85eff081350fe51710692) | net | Online Updater and Core Downloader, from this release |
+| [0013](https://github.com/HunterBowTen/RetroArch/commit/1771843e22e80a00d6a9a20e581fa9f9f0b74894) | ps3 | Seed a system playlist for each `ROMS` folder that holds something; remove seeded lists still empty whose folder is empty |
+| [0014](https://github.com/HunterBowTen/RetroArch/commit/9b81d9776277fd1a5b8dd200c48b8f0c4587250c) | defaults | Thumbnails downloaded on demand, title screens, save state screenshots, core names in lists |
+| [0015](https://github.com/HunterBowTen/RetroArch/commit/58b94d9d7bc3eb0d228de0a6912eee98576073b0) | net | Download thumbnails from the libretro-thumbnails repositories, matching a game's name against the repository's names (`names-<system>.txt` from the downloads site, which `scripts/thumbnail-names.py` writes): short region tags, `The X`, then the same title in another region |
+| [0016](https://github.com/HunterBowTen/RetroArch/commit/6b9e58053712d8d3e18873dd940c8f93fc5bfd9c) | rsx | RSX driver: CRT Filter setting (Off, Scanlines, CRT) with built-in fragment programs |
+| [0017](https://github.com/HunterBowTen/RetroArch/commit/0c1de3f1ec03229465712bcb63d3650c7b55033d) | net | Netplay sockets get `TCP_NODELAY` on PSL1GHT |
+| [0018](https://github.com/HunterBowTen/RetroArch/commit/4bf42ff797b451e7465f548ef1a93fdfdd02a8af) | build | Compiles `sinc_resampler.c` outside griffin, so its `fast-math` pragma no longer turns `-fmerge-constants` back on for all of RetroArch; links with `--no-toc-sort`. With build.sh's `-fno-data-sections -fno-merge-constants`, griffin.o uses about a quarter of the 64 KiB TOC instead of 96% ([details](internal/toc-limit.md)) |
+| [0019](https://github.com/HunterBowTen/RetroArch/commit/2e9fd949af6f08f9b590c5a822142f1f55df5d77) | net | A core SELF keeps its own path as the active core after loading content (RetroArch swapped argv before `process_args`, so the salamander config's core stayed active), so netplay's restart starts the same core; *Publicly Announce Netplay* is off by default on the PS3 |
+| [0020](https://github.com/HunterBowTen/RetroArch/commit/7a6b629c48e2db15b15ba740eba7fe8b4739b309) | ps3 | A core started by multiMAN (the ROM as its only argument, with multiMAN's `RELOAD.SELF` installed) starts `RELOAD.SELF` again when you quit, as Cell SDK builds once did; the PS button still quits to the XMB, and RetroRSX's own core restarts carry the return over ([setup](usb-drives.md#launching-from-multiman)) |
+| [0021](https://github.com/HunterBowTen/RetroArch/commit/4c0d71aca3242e62262619c35cb6f1a28d73fc28) | menu | The Quick Menu of a running game lists CRT Filter |
+| [0022](https://github.com/HunterBowTen/RetroArch/commit/1f6ab281000b8be95d826d87cb07bda8d56da646) | rsx | RSX driver: `read_viewport`, so screenshots show the whole screen, the menu and the CRT filter included (with **GPU Screenshot** on) |
+| [0023](https://github.com/HunterBowTen/RetroArch/commit/a71a1c094d2703ab1f9355d66a5468b61b423201) | defaults | Games in the core's own aspect ratio instead of 16:9; no Images tab; Import Content in the Main Menu |
+| [0024](https://github.com/HunterBowTen/RetroArch/commit/81d142538c9df57d28b5069a85e041739c35b261) | net | Core System Files Downloader lists the BIOS files of `bios-sources.txt` that `system/` lacks and fetches them from the RetroBIOS repository ([how](bios.md#download-missing-files-from-the-menu)); `scripts/bios-sources.py` writes the list |
+| [0025](https://github.com/HunterBowTen/RetroArch/commit/103b7425d27783d6ff4b48b23f8b7440e778cf5c) | menu | Menu languages as downloadable packs: only English is compiled in, and **Settings → User Interface → Language** fetches `lang-<number>.pack` from the downloads site ([how](online.md#menu-language)); `scripts/lang-packs.py` builds the packs |
+| [0026](https://github.com/HunterBowTen/RetroArch/commit/feb660ed078e45a45d4d7d71a8ea50694a389b84) | net | The XMB menu's font and menu icons are a download: XMB fetches `xmb-assets.zip` from the downloads site when it starts without its font (the PS3 build has no **Update Assets**); `scripts/xmb-assets.py split` cuts them out of the portable package |
+| [0027](https://github.com/HunterBowTen/RetroArch/commit/9bbf0932eb044250fcac7a5e305f1ccaa794b82d) | net | The bezels are a download: a game with Display Overlay on whose bezel is missing fetches `bezels.zip` from the downloads site and loads the bezel when it arrives, and **Online Updater → Update Overlays** fetches the same zip; the packages keep only each core's setting that names its bezel |
+| [0028](https://github.com/HunterBowTen/RetroArch/commit/ae6edbd7276cec65caca4e70958990f5c2b29320) | rsx | RSX driver: menu elements past the screen's edge are clipped instead of mirrored back onto it (Ozone's sidebar tabs reappeared over the system list), and the menu's scissor counts from the top (entries scrolled up showed in the header) |
+| [0029](https://github.com/HunterBowTen/RetroArch/commit/48bbba6f00d24b4157727df3b06525ab9dd217b3) | rsx | RSX driver: drawing text no longer leaves the scissor on the game's viewport: the menu flickered after leaving a 4:3 game, and text ignored Ozone's clipping |
+| [0030](https://github.com/HunterBowTen/RetroArch/commit/db76dbc86b5a70f6c7dbfb13c81e1cd799b83399) | ps3 | NTFS and exFAT USB drives, read-only, as `/ntfs0a:/` and `/exfat0:/`: mounted at start, before each core runs, and when the drive list opens, through RetroRSX's [`src/usb-drives`](../src/usb-drives/) library (libntfs_ext and FatFs); the ROMS system lists look there too |
+| [0031](https://github.com/HunterBowTen/RetroArch/commit/bd354f2d1fd6907dc954d0c79f654a69f2986abf) | rsx | RSX driver: the font vertex pages fence on a label of their own (197); they shared 198 with the frame textures, so after a game text vertices could be rewritten while the RSX still drew them, the likely cause of flickering menu text on real hardware |
+| [0032](https://github.com/HunterBowTen/RetroArch/commit/9798bbe2dcf7408fabe4ea2ac62832d71702f034) | ps3 | Game lists, history and favorites follow a drive whose path changed (another USB port, or FAT32 reformatted to NTFS or exFAT): at start, a list whose drive is gone is pointed at the drive that holds its games |
+| [0033](https://github.com/HunterBowTen/RetroArch/commit/2f11905426fdb3ecaf3448270f0ece5fb4702716) | menu | Playlists of more than 1024 games load completely when opened from a system's tab or the sidebar; they stopped after 512 with "Loading" as the last row |
+| [0034](https://github.com/HunterBowTen/RetroArch/commit/c8b23af1f0a0cc63b3440b8ba901de94c67398ff) | rsx | RSX driver: closing a game no longer loses 40 MB of video memory at 1080p, and the menu's fonts take 20 MB instead of 80; Ozone's icons went missing after a game because the memory was full |
+| [0035](https://github.com/HunterBowTen/RetroArch/commit/fdbd192491bcb22b6d00b62d7923608db5c49477) | net | RetroAchievements read Mega Drive, Sega CD and 32X RAM in the byte order the achievements are written for; on the PS3 the two bytes of each word were the other way round |
+| [0036](https://github.com/HunterBowTen/RetroArch/commit/cfae364744b4118b04c6fe74c044305d464e5cb1) | menu | The menu lists systems by popularity, PlayStation first, instead of by a manufacturer name it doesn't show ([order](online.md#order-of-the-systems)); other playlists follow in alphabetical order |
+| [0037](https://github.com/HunterBowTen/RetroArch/commit/da9e4c5ff467c4d42d785db5aeee45c882676a25) | menu | **Quick Menu → Menu** switches between Ozone and XMB, and a change takes effect at once, with the game kept open. RGUI is left out of the build: the RSX driver shows a black screen instead of it (seen in RPCS3) |
+| [0038](https://github.com/HunterBowTen/RetroArch/commit/9a11751be8e640589d546ce5459280f8309b2e91) | ps3 | Settings changed during a game (menu, CRT filter, bezels and the rest) stay after it closes. RetroArch does not save its settings while a core has its own (0008), so they went back |
+| [0039](https://github.com/HunterBowTen/RetroArch/commit/326286e6561af298116091ab50893f3e51a791df) | ps3 | The launcher no longer makes the system lists: it cannot see NTFS and exFAT drives, so it pointed them at `/dev_hdd0/ROMS` first |
+| [0040](https://github.com/HunterBowTen/RetroArch/commit/a855ca0e752e14431f383121e1ca9392b7392184) | menu | The menu no longer draws a system icon that a list refresh has freed, which could freeze the console at the end of a scan |
+| [0041](https://github.com/HunterBowTen/RetroArch/commit/e674af36e1011eadc62a361beaa62fe6a8ffda16) | net | At a start into the menu, looks for a newer RetroRSX in the background and shows what is new, with Remind Me Later and Skip This Version; Settings > Core > Updater Settings turns it off |
+| [0042](https://github.com/HunterBowTen/RetroArch/commit/2a5594120059513391fc8ae07263d90e64b4e340) | rsx | RSX driver: letters in the lists and boxes of Ozone and XMB are no longer stretched by a third, and text stays inside its box |
+| [358d388](https://github.com/HunterBowTen/RetroArch/commit/358d388182) | ps3 | Launchers named `external_*` start emulators that are applications of their own ([external emulators](internal/external-emulators.md); none in this release): RetroRSX never starts with one, and their game lists use the emulator's own folder on the internal drive |
+| [56e2730](https://github.com/HunterBowTen/RetroArch/commit/56e2730593) | ps3 | A game started from a playlist uses its own core's info for rewind and netplay, not that of the core before |
+| [c8d4a3f](https://github.com/HunterBowTen/RetroArch/commit/c8d4a3f366) | ps3 | A game without a save gets the one RetroArch PSX CE has for it, copied to the running core's save folder ([what carries over](updating.md#saves-from-retroarch-psx-ce)); `retrorsx/import_saves.c` |
+| [a837e9e](https://github.com/HunterBowTen/RetroArch/commit/a837e9e483) | ps3 | Places in the menu order for the Sega CD, SG-1000, ColecoVision, Pokémon Mini and Game & Watch lists |
+| [4caa658](https://github.com/HunterBowTen/RetroArch/commit/4caa65835c) | menu | Mega Drive comes third in the menu order, after the SNES |
+| [013fd95](https://github.com/HunterBowTen/RetroArch/commit/013fd9529a) | ps3 | **CRT TV Picture (480i, Steadier)** only doubles lines and starts no other app; On-Screen Overlay is **Bezels** in the Quick Menu, below the CRT options |
+| [6e9c2a3](https://github.com/HunterBowTen/RetroArch/commit/6e9c2a305d) | ps3 | A tap for developers that streams a running game's sound, frame timing and pictures to a computer. Only in builds made with `AVTAP=1`, never in a release |
+| [b0c405e](https://github.com/HunterBowTen/RetroArch/commit/b0c405e5a6) | menu | **Refresh Playlist** is the first row of a system's list |
+| [ca7ba97](https://github.com/HunterBowTen/RetroArch/commit/ca7ba975fa) | menu | Menu text stays readable at 480p and 576p |
+| [8e2e908](https://github.com/HunterBowTen/RetroArch/commit/8e2e9080c4) | menu | Ozone's footer draws the button glyphs at full brightness |
+| [bc3c572](https://github.com/HunterBowTen/RetroArch/commit/bc3c572510) | menu | Nintendo 64 comes first in the menu order |
+| none | rsx | CRT TV Picture (480i, Steadier): on a 480 or 576 row screen each game line fills exactly two rows, so both fields of a CRT TV match. In the Quick Menu and Settings → Video → Scaling |
 
 ### Network and extras (18 December 2026)
 
@@ -100,6 +118,9 @@ Ozone with its assets 30 FPS, and XMB with any wallpaper image, 1080p or 720p, 3
 The packages ship Ozone's fonts and icons and XMB's Monochrome icons and font, trimmed to
 the systems in `cores.txt` by `scripts/xmb-assets.py` (Ozone adds about 6.5 MB). The icons beside
 the games come in colour in both menus, from [`assets/game-icons`](../assets/game-icons/README.md): files, not a patch.
+The buttons in Ozone's footer (OK, Back, Search) and in the input settings are the PS3 controller's own, Cross, Circle,
+Square, Triangle, Select, Start, L1 to R2 and the D-pad, from [`assets/button-glyphs`](../assets/button-glyphs/README.md):
+RetroArch's icons show the same four dots for every face button.
 Cores may still show their own missing-file messages.
 
 ### Fixes from hardware testing
@@ -107,13 +128,13 @@ Cores may still show their own missing-file messages.
 - **No lent video memory:** the RSX driver no longer lends cores its frame
   texture. It is in uncached graphics memory, where the PPU’s `dcbz` instruction
   (used by `memset` and `memcpy`) faults, so PrBoom froze the console at a level
-  start. RPCS3 doesn’t emulate that fault. A proper upstream fix would lend cached
+  start. RPCS3 doesn’t emulate that fault. A proper fix would lend cached
   memory instead.
 - **Gamepad layout:** the PS3 menu now follows the console’s confirm button by default.
   Existing configurations can override this with `menu_swap_ok_cancel_buttons`. The pad driver
   already puts the console’s confirm button (Cross, or Circle on Japanese consoles) on
   OK, and RetroArch’s default swap turned it back, so Cross went back and Circle
-  confirmed. Upstream candidate.
+  confirmed.
 - **Shipped per-core defaults:** on start, RetroArch copies any file in
   `USRDIR/defaults/config` the user doesn’t have to their config folder. RetroRSX
   uses it to turn threaded video on for Beetle VB, PUAE and vitaQuake 2. The files
@@ -153,7 +174,7 @@ needs testing because of the loop errors below.
 
 ## Core patch index
 
-- **FBNeo** — [0001-psl1ght-keep-zlib-byte](../patches/cores/FBNeo/0001-psl1ght-keep-zlib-byte.patch), [0002-ps3-code-cache-malloc](../patches/cores/FBNeo/0002-ps3-code-cache-malloc.patch)
+- **FBNeo** — [0001-psl1ght-keep-zlib-byte](../patches/cores/FBNeo/0001-psl1ght-keep-zlib-byte.patch), [0002-ps3-code-cache-malloc](../patches/cores/FBNeo/0002-ps3-code-cache-malloc.patch), [0003-sega-system-32-subset](../patches/cores/FBNeo/0003-sega-system-32-subset.patch)
 - **Gearboy** — [0001-ps3-unhide-snprintf](../patches/cores/Gearboy/0001-ps3-unhide-snprintf.patch)
 - **Gearsystem** — [0001-ps3-unhide-snprintf-miniz-stdio](../patches/cores/Gearsystem/0001-ps3-unhide-snprintf-miniz-stdio.patch)
 - **Mu** — [0001-psl1ght-no-fs-external](../patches/cores/Mu/0001-psl1ght-no-fs-external.patch)
@@ -170,11 +191,16 @@ needs testing because of the loop errors below.
 - **mrboom-libretro** — [0001-psl1ght-build-ibxm](../patches/cores/mrboom-libretro/0001-psl1ght-build-ibxm.patch)
 - **neocd_libretro** — [0001-psl1ght-own-stol](../patches/cores/neocd_libretro/0001-psl1ght-own-stol.patch), [0002-psl1ght-unhide-vsnprintf](../patches/cores/neocd_libretro/0002-psl1ght-unhide-vsnprintf.patch)
 - **nestopia** — [0001-ps3-stdint-limits](../patches/cores/nestopia/0001-ps3-stdint-limits.patch)
+- **Salsa64** — [0001-libretro-core](../patches/cores/Salsa64/0001-libretro-core.patch): Salsa64's engine as the Nintendo 64 core; its libretro side is `src/n64-core`, and three GPLv2-only files are left out
+- **NotDC-PS3** — [0001-libretro-core](../patches/cores/NotDC-PS3/0001-libretro-core.patch): NotDC as a core; its libretro side is `src/dreamcast-core`. Not in the packages yet
 - **pcsx_rearmed** — [0001-dynarec-init-fallback](../patches/cores/pcsx_rearmed/0001-dynarec-init-fallback.patch), [0002-psl1ght-maxpathlen](../patches/cores/pcsx_rearmed/0002-psl1ght-maxpathlen.patch), [0003-lightrec-elfv1-function-descriptors](../patches/cores/pcsx_rearmed/0003-lightrec-elfv1-function-descriptors.patch)
-- **picodrive** — [0001-ps3-optional-ps3mapi](../patches/cores/picodrive/0001-ps3-optional-ps3mapi.patch)
+- **picodrive** — [0001-ps3-optional-ps3mapi](../patches/cores/picodrive/0001-ps3-optional-ps3mapi.patch), [0002-ps3-sh2-recompiler](../patches/cores/picodrive/0002-ps3-sh2-recompiler.patch)
 - **scummvm** — [0001-ps3-fix-build](../patches/cores/scummvm/0001-ps3-fix-build.patch)
 - **stella** — [0001-psl1ght-set-cc](../patches/cores/stella/0001-psl1ght-set-cc.patch)
 - **theodore** — [0001-static-build-m3u-file](../patches/cores/theodore/0001-static-build-m3u-file.patch)
 - **vice-libretro** — [0001-ps3-need-strcasestr](../patches/cores/vice-libretro/0001-ps3-need-strcasestr.patch), [0002-ps3-headers-before-macros](../patches/cores/vice-libretro/0002-ps3-headers-before-macros.patch), [0003-ps3-include-math-from-c](../patches/cores/vice-libretro/0003-ps3-include-math-from-c.patch), [0004-ps3-pthread-types-sony-only](../patches/cores/vice-libretro/0004-ps3-pthread-types-sony-only.patch), [0005-psl1ght-archive-like-ps3](../patches/cores/vice-libretro/0005-psl1ght-archive-like-ps3.patch), [0006-psl1ght-skip-sony-time-headers](../patches/cores/vice-libretro/0006-psl1ght-skip-sony-time-headers.patch), [0007-psl1ght-include-path](../patches/cores/vice-libretro/0007-psl1ght-include-path.patch)
 - **vitaquake2** — [0001-psl1ght-shrink-hunks](../patches/cores/vitaquake2/0001-psl1ght-shrink-hunks.patch), [0002-psl1ght-320x240-default](../patches/cores/vitaquake2/0002-psl1ght-320x240-default.patch)
 - [Core metadata · 0001-bluemsx-msx-rom-optional](../patches/core-info/0001-bluemsx-msx-rom-optional.patch)
+- [Core metadata · 0002-fbneo-segas32](../patches/core-info/0002-fbneo-segas32.patch)
+- [Core metadata · 0003-notdc](../patches/core-info/0003-notdc.patch)
+- [Core metadata · 0004-bluemsx-colecovision-bios](../patches/core-info/0004-bluemsx-colecovision-bios.patch)

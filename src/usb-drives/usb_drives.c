@@ -36,6 +36,7 @@
 #include "usb_exfat.h"
 
 extern bool PS3_NTFS_Startup(u64 id, int fd);
+extern bool PS3_NTFS_ReadSectors(int fd, sec_t sector, sec_t numSectors, void *buffer);
 
 #define USB_PORTS     8
 #define USB_FILES     64
@@ -87,6 +88,8 @@ static struct usb_dir usb_dirs[USB_DIRS];
 static bool usb_tried[USB_PORTS];
 static sys_lwmutex_t usb_lock;
 static bool usb_ready;
+/* Off between an unmount and the next scan */
+static bool usb_on_demand;
 static struct __syscalls_t usb_orig;
 
 static const DISC_INTERFACE *const usb_disc[USB_PORTS] = {
@@ -117,13 +120,14 @@ static u64 usb_device_id(int port)
 
 /* ---- paths ---- */
 
+static void usb_scan_port(int port);
+static void usb_unmount_port(int port, bool pulled);
+static uint32_t usb_sector_size(int port);
+
 /* The mounted drive a path is under, and the rest of the path ("" or "/...") */
-static struct usb_vol *usb_find(const char *path, const char **rest)
+static struct usb_vol *usb_find_mounted(const char *path, const char **rest)
 {
    size_t i;
-   if (     !path || path[0] != '/'
-         || (strncmp(path + 1, "ntfs", 4) && strncmp(path + 1, "exfat", 5)))
-      return NULL;
    for (i = 0; i < PS3_USB_DRIVES_MAX; i++)
    {
       struct usb_vol *v = &usb_vols[i];
@@ -136,6 +140,55 @@ static struct usb_vol *usb_find(const char *path, const char **rest)
       }
    }
    return NULL;
+}
+
+/* The same, after a look at the port of a drive that is not mounted: a
+ * drive plugged in since the last scan is mounted when its path is first
+ * used. Called with the lock held. */
+static struct usb_vol *usb_find(const char *path, const char **rest)
+{
+   struct usb_vol *v;
+   const char *port;
+   if (!path || path[0] != '/')
+      return NULL;
+   if (!strncmp(path + 1, "ntfs", 4))
+      port = path + 5;
+   else if (!strncmp(path + 1, "exfat", 5))
+      port = path + 6;
+   else
+      return NULL;
+   if ((v = usb_find_mounted(path, rest)) || !usb_on_demand
+         || *port < '0' || *port >= '0' + USB_PORTS)
+      return v;
+   usb_scan_port(*port - '0');
+   return usb_find_mounted(path, rest);
+}
+
+/* Whether a port's drive answers: false once it was pulled out, also
+ * when it was plugged in again since, because the mount is of the old
+ * device. One sector read. */
+static bool usb_port_alive(int port)
+{
+   uint32_t ss = usb_sector_size(port);
+   void *buf   = ss ? memalign(32, ss) : NULL;
+   bool alive  = buf && PS3_NTFS_ReadSectors(port, 0, 1, buf);
+   free(buf);
+   return alive;
+}
+
+/* Makes sure a mounted drive still answers before it is used: one that
+ * does not is unmounted and, if it is plugged in again, mounted afresh.
+ * False when the path is on no drive afterwards; *v is then not valid. */
+static bool usb_fresh(const char *path, struct usb_vol **v, const char **rest)
+{
+   int port = (*v)->info.port;
+   if (usb_port_alive(port))
+      return true;
+   usb_unmount_port(port, true);
+   usb_tried[port] = false;
+   if (usb_on_demand)
+      usb_scan_port(port);
+   return (*v = usb_find_mounted(path, rest)) != NULL;
 }
 
 /* libntfs_ext's path: "ntfs0a:/ROMS", without trailing slashes */
@@ -359,6 +412,11 @@ static int usb_open_r(struct _reent *r, const char *path, int flags, int mode)
       r->_errno = EMFILE;
       goto out;
    }
+   if (!usb_fresh(path, &v, &rest))
+   {
+      r->_errno = ENOENT;
+      goto out;
+   }
    f = &usb_files[i];
    memset(f, 0, sizeof(*f));
    if (v->exfat)
@@ -559,7 +617,10 @@ static int usb_stat_any(struct _reent *r, const char *path, struct stat *st,
       return -1;
    }
    *ours = true;
-   if (usb_stat_path(v, rest, &info))
+   if (     usb_stat_path(v, rest, &info)
+         || (     !usb_port_alive(v->info.port)
+               && usb_fresh(path, &v, &rest)
+               && usb_stat_path(v, rest, &info)))
    {
       usb_fill_stat(st, &info);
       ret = 0;
@@ -689,7 +750,8 @@ static DIR *usb_opendir_r(struct _reent *r, const char *dirname)
       usb_give();
       return NULL;
    }
-   if ((slot = usb_dir_open(v, rest)) < 0)
+   if (     !usb_fresh(dirname, &v, &rest)
+         || (slot = usb_dir_open(v, rest)) < 0)
    {
       free(dirp);
       free(buf);
@@ -846,7 +908,10 @@ s32 ps3_usb_fs_stat(const char *path, sysFSStat *st)
       usb_give();
       return sysFsStat(path, st);
    }
-   if (usb_stat_path(v, rest, &info))
+   if (     usb_stat_path(v, rest, &info)
+         || (     !usb_port_alive(v->info.port)
+               && usb_fresh(path, &v, &rest)
+               && usb_stat_path(v, rest, &info)))
    {
       memset(st, 0, sizeof(*st));
       st->st_mode    = info.dir ? (S_IFDIR | 0555) : (S_IFREG | 0444);
@@ -874,7 +939,7 @@ s32 ps3_usb_fs_opendir(const char *path, s32 *fd)
       usb_give();
       return sysFsOpendir(path, fd);
    }
-   slot = usb_dir_open(v, rest);
+   slot = usb_fresh(path, &v, &rest) ? usb_dir_open(v, rest) : -1;
    usb_give();
    if (slot < 0)
       return USB_FS_ENOENT;
@@ -1130,35 +1195,44 @@ static void usb_unmount_port(int port, bool pulled)
       PS3_NTFS_Shutdown(port);
 }
 
+static void usb_scan_port(int port)
+{
+   char sys[16];
+   sysFSStat st;
+   size_t i;
+   bool mine = false, system, inserted;
+   for (i = 0; i < PS3_USB_DRIVES_MAX; i++)
+      mine |= usb_vols[i].used && usb_vols[i].info.port == port;
+   /* A port the system mounted holds a FAT32 drive: left to the system */
+   snprintf(sys, sizeof(sys), "/dev_usb%03d", port);
+   system   = sysFsStat(sys, &st) == 0;
+   inserted = !system && PS3_NTFS_IsInserted(port);
+   /* Also a drive pulled out and plugged in again since the last look */
+   if (mine && (!inserted || !usb_port_alive(port)))
+   {
+      usb_unmount_port(port, true);
+      mine            = false;
+      usb_tried[port] = false;
+   }
+   if (!mine && inserted && !usb_tried[port])
+   {
+      /* Once per plug-in, so a drive that cannot be read is not read
+       * again on every scan */
+      usb_tried[port] = true;
+      usb_probe(port);
+   }
+   if (!inserted)
+      usb_tried[port] = false;
+}
+
 void ps3_usb_drives_scan(void)
 {
    int port;
    usb_init();
    usb_take();
    for (port = 0; port < USB_PORTS; port++)
-   {
-      char sys[16];
-      sysFSStat st;
-      size_t i;
-      bool mine = false, system, inserted;
-      for (i = 0; i < PS3_USB_DRIVES_MAX; i++)
-         mine |= usb_vols[i].used && usb_vols[i].info.port == port;
-      /* A port the system mounted holds a FAT32 drive: left to the system */
-      snprintf(sys, sizeof(sys), "/dev_usb%03d", port);
-      system   = sysFsStat(sys, &st) == 0;
-      inserted = !system && PS3_NTFS_IsInserted(port);
-      if (mine && !inserted)
-         usb_unmount_port(port, true);
-      else if (!mine && inserted && !usb_tried[port])
-      {
-         /* Once per plug-in, so a drive that cannot be read is not read
-          * again on every scan */
-         usb_tried[port] = true;
-         usb_probe(port);
-      }
-      if (!inserted)
-         usb_tried[port] = false;
-   }
+      usb_scan_port(port);
+   usb_on_demand = true;
    usb_give();
 }
 
@@ -1168,6 +1242,7 @@ void ps3_usb_drives_unmount(void)
    if (!usb_ready)
       return;
    usb_take();
+   usb_on_demand = false;
    for (port = 0; port < USB_PORTS; port++)
    {
       usb_unmount_port(port, false);

@@ -1,0 +1,186 @@
+Subject: NotDC as a libretro core of RetroRSX
+
+The BIOS in the system folder, memory cards in the saves folder, .elf programs without a BIOS, a second game in the
+same run, and Makefile.libretro. The rest of the core is src/dreamcast-core.
+
+Upstream: not sent (RetroRSX only)
+---
+diff --git a/Makefile.libretro b/Makefile.libretro
+new file mode 100644
+index 0000000..90fd443
+--- /dev/null
++++ b/Makefile.libretro
+@@ -0,0 +1,34 @@
++# RetroRSX: NotDC's engine as a static libretro core. NotDC's own Makefile gives the rules and the sources; the
++# files that src/dreamcast-core of RetroRSX replaces are left out. scripts/build.sh sets RETRORSX (its repository)
++# and RETROARCH (the RetroArch tree, for libretro.h, libretro_rsx.h and the decompressor's header).
++include Makefile
++.DEFAULT_GOAL := core
++CORE     := $(RETRORSX)/src/dreamcast-core
++LEFT_OUT := ps3/ps3_main ps3/ps3_menu ps3/ps3_ui ps3/ps3_ui_assets ps3/ps3_shot ps3/ps3_video ps3/ps3_audio ps3/ps3_input
++CORE_OBJS := $(filter-out $(patsubst %,$(BUILD)/%.o,$(LEFT_OUT)),$(OBJS)) \
++             $(patsubst %,$(BUILD)/core/%.o,libretro video_core audio_core input_core inflate)
++CORE_INC := -I$(CORE) -Idc -I$(RETROARCH)/libretro-common/include
++# deps/chdr finds the core's zlib.h
++CFLAGS += -I$(CORE)
++# Data in few sections, so the core's TOC stays small (RetroRSX's docs/internal/toc-limit.md)
++TOC := -fno-data-sections -fno-merge-constants -mno-sum-in-toc
++CC  := $(PREFIX)gcc $(TOC)
++CXX := $(PREFIX)g++ $(TOC)
++
++$(BUILD)/core/%.o: $(CORE)/%.cpp $(CORE)/core.h
++	@mkdir -p $(dir $@)
++	@echo "CXX $<"
++	@$(CXX) $(CXXFLAGS) $(CORE_INC) -c $< -o $@
++$(BUILD)/core/%.o: $(CORE)/%.c $(CORE)/core.h
++	@mkdir -p $(dir $@)
++	@echo "CC $<"
++	@$(CC) $(CFLAGS) $(CORE_INC) -c $< -o $@
++
++.PHONY: core
++core: notdc_libretro_psl1ght.a
++# NotDC logs with printf: its calls go to the core's log. The frontend's own printf stays as it is.
++notdc_libretro_psl1ght.a: $(CORE_OBJS)
++	@rm -f $@ $@.tmp
++	@$(PREFIX)ar rcs $@.tmp $^
++	@$(PREFIX)objcopy $(foreach f,printf vprintf puts putchar,--redefine-sym $(f)=dc_$(f) --redefine-sym .$(f)=.dc_$(f)) $@.tmp $@
++	@rm -f $@.tmp
+diff --git a/dc/dc.cpp b/dc/dc.cpp
+index 338519f..914184c 100644
+--- a/dc/dc.cpp
++++ b/dc/dc.cpp
+@@ -387,7 +387,7 @@ void LoadBiosFiles()
+ {
+ 	printf("Loading BIOS files...\n");
+ 
+-	char* base_path = GetEmuPath("data/");
++	char* base_path = GetEmuPath("");
+ 	if (!base_path)
+ 	{
+ 		printf("ERROR: Failed to get emulator data path\n");
+diff --git a/dc/maple/maple_devs.cpp b/dc/maple/maple_devs.cpp
+index c0703f8..2e809c2 100644
+--- a/dc/maple/maple_devs.cpp
++++ b/dc/maple/maple_devs.cpp
+@@ -348,6 +348,7 @@ struct maple_sega_purupuru: maple_base
+ 
+ // Sega Dreamcast Visual Memory Unit: one raw 128 KB flash image per slot, Flycast's file format.
+ // misc/maple_check sets its own folder.
++extern "C" const char *dc_vmu_dir(void);
+ #ifndef VMU_DIR
+ #define VMU_DIR "/dev_hdd0/savedata/vmu"
+ #endif
+@@ -410,9 +411,9 @@ struct maple_sega_vmu: maple_base
+ 			fclose(file);
+ 		strcpy(file_name,name);
+ 		memset(flash_data,0,sizeof(flash_data));
+-		char path[96];
+-		mkdir(VMU_DIR, 0777);
+-		snprintf(path, sizeof(path), VMU_DIR "/%s", name);
++		char path[320];
++		
++		snprintf(path, sizeof(path), "%s/%s", dc_vmu_dir(), name);
+ 		file=fopen(path,"rb+");
+ 		if (!file)
+ 			file=fopen(path,"wb+");
+diff --git a/dc/mem/_vmem.cpp b/dc/mem/_vmem.cpp
+index 9d39982..8ea42ea 100644
+--- a/dc/mem/_vmem.cpp
++++ b/dc/mem/_vmem.cpp
+@@ -390,7 +390,8 @@ bool _vmem_reserve()
+     // 64 KB alignment is required by _vmem_map_block. RAM is last; the 4 KB pad after it takes a JIT SHORT FORMS
+     // access whose folded displacement runs past the 16 MB mirror's end.
+     const u32 total = ARAM_SIZE + VRAM_SIZE + RAM_SIZE;
+-    ps3_dc_mem = (u8*)memalign(65536, total + 4096);
++    if (!ps3_dc_mem)
++        ps3_dc_mem = (u8*)memalign(65536, total + 4096);
+     if (!ps3_dc_mem)
+     {
+         printf("[vmem] memalign(%u KB) FAILED\n", total / 1024u);
+diff --git a/dc/mem/sh4_mem.cpp b/dc/mem/sh4_mem.cpp
+index 86ce272..bf83a8a 100644
+--- a/dc/mem/sh4_mem.cpp
++++ b/dc/mem/sh4_mem.cpp
+@@ -174,7 +174,7 @@ static bool save_flash(bool forced)
+ 		usleep(100 * 1000);
+ 	}
+ 	dc_flash_restore_region();
+-	char* temp_path = GetEmuPath("data/");
++	char* temp_path = GetEmuPath("");
+ 	strcat(temp_path, "dc_flash_wb.bin");
+ 	bool ok = SaveSh4FlashromToFile(temp_path);
+ 	free(temp_path);
+diff --git a/nullDC.cpp b/nullDC.cpp
+index 2356d99..22520c8 100644
+--- a/nullDC.cpp
++++ b/nullDC.cpp
+@@ -80,12 +80,13 @@ int RunDC()
+ }
+ 
+ // Called by dc.cpp right after sh4_cpu.Reset(), before the execution loop starts.
++extern char selectedFilePath[512];
+ extern "C" void dc_elf_pre_run_hook()
+ {
+ 	if (g_elf_pending)
+ 	{
+-		elf_apply_entry(g_elf_entry);
+-		g_elf_pending = false;
++		if (elf_load(selectedFilePath, &g_elf_entry))
++			elf_apply_entry(g_elf_entry);
+ 
+ 		// Flush the block table AND the code cache: bm_Reset() only clears the hash table, and BIOS blocks still
+ 		// hold direct pointers into the compiled code; sh4_cpu.ResetCache() empties the emit buffer.
+@@ -117,20 +118,21 @@ int main___(int argc,char* argv[])
+ 
+ 	int rv= 0;
+ 
+-	char* temp_path=GetEmuPath(_T("data/dc_boot.bin"));
++	char* temp_path=GetEmuPath(_T("dc_boot.bin"));
+ 	printf("[nullDC] checking BIOS: %s\n", temp_path);
+ 	FILE* fr=fopen(temp_path,"r");
+-	if (!fr)
++	const char *dot = strrchr(selectedFilePath, '.');
++	if (!fr && !(dot && !strcasecmp(dot, ".elf")))
+ 	{
+ 		msgboxf(_T("Unable to find bios -- exiting\n%s"),MBX_ICONERROR,temp_path);
+ 		rv=-3;
+ 		goto cleanup;
+ 	}
+-	fclose(fr);
++	if (fr) fclose(fr);
+ 	printf("[nullDC] BIOS found OK\n");
+ 	free(temp_path);
+ 
+-	temp_path=GetEmuPath(_T("data/dc_flash.bin"));
++	temp_path=GetEmuPath(_T("dc_flash.bin"));
+ 	printf("[nullDC] checking flash: %s\n", temp_path);
+ 	fr=fopen(temp_path,"r");
+ 	// P85: with Flash Defaults at FLYCAST, LoadBiosFiles builds a flash when no file loads.
+diff --git a/plugs/caiqueAICA/aica_model.cpp b/plugs/caiqueAICA/aica_model.cpp
+index e743e71..baab740 100644
+--- a/plugs/caiqueAICA/aica_model.cpp
++++ b/plugs/caiqueAICA/aica_model.cpp
+@@ -227,9 +227,10 @@ static const uint32_t lfsr_alfo_rows[17] = {0x00004, 0x00008, 0x00010, 0x00020,
+     0x00400, 0x00800, 0x01000, 0x02000, 0x04000, 0x08000, 0x10000, 0x00021, 0x00042};
+ static const uint32_t lfsr_plfo_rows[17] = {0x086BB, 0x10D76, 0x01ACD, 0x0359A, 0x06B34, 0x0D668, 0x1ACD0, 0x15981,
+     0x0B323, 0x16646, 0x0CCAD, 0x1995A, 0x13295, 0x0650B, 0x0CA16, 0x1942C, 0x12879};
++static inline uint32_t parity(uint32_t v) { v ^= v >> 16; v ^= v >> 8; v ^= v >> 4; return 0x6996u >> (v & 15) & 1; }
+ static inline uint32_t lfsr_jump(const uint32_t *row, uint32_t l) {
+     uint32_t o = 0;
+-    for (int b = 0; b < 17; b++) o |= (uint32_t)__builtin_parity(l & row[b]) << b;
++    for (int b = 0; b < 17; b++) o |= parity(l & row[b]) << b;
+     return o;
+ }
+ /* n LFSR steps, 12 at a time: each new bit is b[i] ^ b[i+5] of the old state while i + 5 <= 16 */
+diff --git a/ps3/ps3_rend.cpp b/ps3/ps3_rend.cpp
+index 129e3ba..2164830 100644
+--- a/ps3/ps3_rend.cpp
++++ b/ps3/ps3_rend.cpp
+@@ -5322,6 +5322,7 @@ void VBlank()
+ 	SH4_PHASE(PH_GUEST);
+ }
+ 
++void dc_core_wait_drawn(void) { rth_wait_idle(); }
+ double spg_NextVblankTime();
+ 
+ // Plan 5.41 Frame Hold: under 60 fps (4 frames in a row 2+ vblanks apart) a frame flips on the PS3 vsync matched

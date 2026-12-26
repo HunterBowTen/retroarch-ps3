@@ -10,10 +10,10 @@
 # (wasm3 needs tail calls the PPU cannot do).
 # scummvm, commented out: patches/cores/scummvm fixes its PS3 build, but RetroArch with it needs
 # more than one 64 KiB TOC group, and the linker fails relocations at the group boundary.
-# fbneo (full), commented out: with 64-bit pointers its TOC needs several groups, and the linker
-# fails one relocation at a group boundary. Its SUBSET builds need REGEN_HEADERS=1 (Perl) to
-# regenerate the driver list from the subset's own drivers.
-# Set aside on 2026-12-17, marked #aside below: 18 rarely used systems and 5 alternates that
+# fbneo (full), commented out: it links since RetroArch's --no-toc-sort, but takes about 192 MB of the
+# 209 MB a program gets before it loads a game (docs/internal/fbneo-system32.md). Its SUBSET
+# builds need REGEN_HEADERS=1 (Perl) to regenerate the driver list from the subset's own drivers.
+# Set aside on 2026-12-17, marked #aside below: 16 rarely used systems and 5 alternates that
 # duplicate a good default (with the next candidates behind them, PicoDrive for Master System
 # and MAME 2000). To add one back, delete its #aside marker; see docs/internal/removed-cores.md.
 # Marked #nobuild below: desmume2015, stella and mame2010 fail to compile for the PS3, so trying
@@ -32,8 +32,8 @@ gba            1  mgba                 https://github.com/libretro/mgba.git     
 gba            2  gpsp                 https://github.com/libretro/gpsp.git                        master     6d362f608b1ea758062c8a0720f921946229ecf6  Makefile           .                    -
 gba            3  vba_next             https://github.com/libretro/vba-next.git                    master     3368846492beb2632d8d6b013582abb3b720689e  Makefile.libretro  .                    -
 virtualboy     1  mednafen_vb          https://github.com/libretro/beetle-vb-libretro.git          master     3d8052cfee21bf3987545edc684c37f150155d4f  Makefile           .                    -
-#aside pokemini       1  pokemini             https://github.com/libretro/PokeMini.git                    master     132111b76343559860532a1ccc094f93f1ed5650  Makefile           .                    -
-#aside gameandwatch   1  gw                   https://github.com/libretro/gw-libretro.git                 master     864cffd1a73acfecc79c9e9daec9f45d71b44efd  Makefile           .                    -
+pokemini       1  pokemini             https://github.com/libretro/PokeMini.git                    master     132111b76343559860532a1ccc094f93f1ed5650  Makefile           .                    -
+gameandwatch   1  gw                   https://github.com/libretro/gw-libretro.git                 master     864cffd1a73acfecc79c9e9daec9f45d71b44efd  Makefile           .                    -
 #nobuild nds            1  desmume2015          https://github.com/libretro/desmume2015.git                 master     422b688009ccb9f2917c086a8fe79c8cecb030ae  Makefile.libretro  desmume              -
 megadrive      1  genesis_plus_gx      https://github.com/libretro/Genesis-Plus-GX.git             master     51348f65738b0c75f4b8b4488fbc67645e3769af  Makefile.libretro  .                    -
 megadrive      2  picodrive            https://github.com/libretro/picodrive.git                   master     1890c2932234c9d30f4cd3851d02228baae8f09e  Makefile.libretro  .                    -
@@ -41,6 +41,8 @@ mastersystem   1  genesis_plus_gx      https://github.com/libretro/Genesis-Plus-
 #aside mastersystem   2  gearsystem           https://github.com/drhelius/Gearsystem.git                  master     0a620e2c634724fa707f74a1d6a9d3e94c090328  Makefile           platforms/libretro   -
 #aside mastersystem   3  picodrive            https://github.com/libretro/picodrive.git                   master     1890c2932234c9d30f4cd3851d02228baae8f09e  Makefile.libretro  .                    -
 32x            1  picodrive            https://github.com/libretro/picodrive.git                   master     1890c2932234c9d30f4cd3851d02228baae8f09e  Makefile.libretro  .                    -
+# Left for a later release on 2026-12-25 (sound, frame drops, picture errors): docs/internal/dreamcast-core-next.md
+#later dreamcast      1  notdc               https://github.com/Mayo1970/NotDC-PS3.git                   main       5d81924ec3fe5f6ea99d8a54ce0a13ca62471d0b  Makefile.libretro  .                    -
 outrun         1  cannonball           https://github.com/libretro/cannonball.git                  master     bd35caef6e4d12013f0e694301537e3f17765815  Makefile           .                    -
 neogeo         1  fbneo_neogeo         https://github.com/libretro/FBNeo.git                       master     4985829256c84f298c481139585bbe1800470990  Makefile           src/burner/libretro  SUBSET=neogeo REGEN_HEADERS=1
 # neogeo         2  fbneo                https://github.com/libretro/FBNeo.git                       master     4985829256c84f298c481139585bbe1800470990  Makefile           src/burner/libretro  -
@@ -70,7 +72,12 @@ arcade-fbneo   1  fbalpha2012          https://github.com/libretro/fbalpha2012.g
 arcade-mame    2  mame2003_plus        https://github.com/libretro/mame2003-plus-libretro.git      master     a2552c12945dcf45c6a85c0f322441bd3d895df3  Makefile           .                    -
 #aside arcade-mame    3  mame2003             https://github.com/libretro/mame2003-libretro.git           master     6db8b53904ec210b09f998b9e2299d650c6d7614  Makefile           .                    -
 #aside arcade-mame    4  mame2000             https://github.com/libretro/mame2000-libretro.git           master     181b42e5da0d2f0c7a2e59244f23633ed594de2e  Makefile           .                    -
+# fbneo_segas32 (Sega System 32 and Multi 32 only), commented out until a game has run on a PS3:
+# the speed is not measured yet. See docs/internal/fbneo-system32.md.
+# arcade-segas32 1  fbneo_segas32        https://github.com/libretro/FBNeo.git                       master     4985829256c84f298c481139585bbe1800470990  Makefile           src/burner/libretro  SUBSET=segas32 REGEN_HEADERS=1
 arcade-midway  1  mame2003_midway      https://github.com/libretro/mame2003_midway.git             master     fb5fb047d0efd9fdc9d56e50fa377f5e47569d35  Makefile           .                    -
+# Salsa64's engine (0.2.16) with our libretro side, src/n64-core: patches/cores/Salsa64 adds its makefile.
+n64            1  salsa64              https://github.com/ricowp81/Salsa64.git                     main       69b4d844df702a9f138bd8fe5689eda4f607e8b0  Makefile.libretro  .                    -
 psx            1  pcsx_rearmed         https://github.com/libretro/pcsx_rearmed.git                master     e18c57469424764a191275868fa292da5899cb42  Makefile.libretro  .                    -
 wonderswan     1  mednafen_wswan       https://github.com/libretro/beetle-wswan-libretro.git       master     4b01295838ea89e3f1355bbe4cb5cf98aa6108cd  Makefile           .                    -
 msx            1  bluemsx              https://github.com/libretro/blueMSX-libretro.git            master     75de53a3c851e1e951f09add6b59314cdf06b46b  Makefile           .                    -

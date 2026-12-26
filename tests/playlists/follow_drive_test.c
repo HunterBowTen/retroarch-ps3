@@ -6,7 +6,8 @@
 
 #include <ps3_usb_drives.h>
 #include "defaults.h"
-#include "frontend/drivers/platform_ps3_paths.h"
+
+void ps3_user_playlists_seed(const char *root);
 
 struct defaults g_defaults;
 static struct ps3_usb_drive mounted[PS3_USB_DRIVES_MAX];

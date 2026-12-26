@@ -10,7 +10,9 @@ from pathlib import Path
 
 RA = "/src/build/src/RetroArch"
 COMMON = RA + "/libretro-common"
-PATHS_C = "/paths.c" if os.path.exists("/paths.c") else RA + "/frontend/drivers/platform_ps3_paths.c"
+# The list code; before retrorsx/ existed it was in platform_ps3_paths.c
+LISTS_C = next(f for f in ("/lists.c", RA + "/retrorsx/playlists.c", RA + "/frontend/drivers/platform_ps3_paths.c")
+               if os.path.exists(f))
 if not os.path.exists("/.dockerenv"):
     sys.exit("run scripts/playlists-test.sh")
 sources = [f"{COMMON}/{f}.c" for f in """compat/fopen_utf8 compat/compat_strl compat/compat_strcasestr
@@ -18,8 +20,8 @@ sources = [f"{COMMON}/{f}.c" for f in """compat/fopen_utf8 compat/compat_strl co
     file/config_file_io lists/dir_list lists/string_list file/retro_dirent string/stdstring
     streams/file_stream string/rstrtod vfs/vfs_implementation time/rtime""".split()]
 subprocess.run(["gcc", "-O1", "-g", "-std=gnu89", "-w", "-fsanitize=address,undefined", "-fno-sanitize-recover=undefined",
-                "-DHAVE_PS3_USB_DRIVES", f"-I{RA}", f"-I{RA}/frontend/drivers", f"-I{COMMON}/include",
-                "-I/src/src/usb-drives", "-idirafter", "/src/tests/usb-drives/shim", "/src/tests/playlists/follow_drive_test.c", PATHS_C, *sources,
+                "-DHAVE_PS3_USB_DRIVES", f"-I{RA}", f"-I{RA}/frontend/drivers", f"-I{RA}/retrorsx", f"-I{COMMON}/include",
+                "-I/src/src/usb-drives", "-idirafter", "/src/tests/usb-drives/shim", "/src/tests/playlists/follow_drive_test.c", LISTS_C, *sources,
                 "-o", "/tmp/follow"], check=True)
 
 LISTS = Path("/lists")
@@ -115,6 +117,74 @@ playlist(history, on("/dev_usb006", ["gone.sfc"]) + on("/dev_usb001") + on("/dev
 follow("/ntfs1a:/")
 check("history over three gone drives: only the found one moves",
       paths(history)[1] == on("/dev_usb006", ["gone.sfc"]) + on("/ntfs1a:") + on("/dev_usb007", ["lost.sfc"]))
+
+
+def seed(files, *mounted):
+    """The list made of Nintendo - GameCube, an external emulator's system, with these games."""
+    reset()
+    for f in files:
+        os.makedirs(os.path.dirname(f), exist_ok=True)
+        Path(f).touch()
+    name = "Nintendo - GameCube.lpl"
+    d = {"version": "1.5", "default_core_path": "/x/external_playcube_libretro_psl1ght.SELF",
+         "scan_content_dir": "@ROMS@/gamecube", "internal_content_dir": "/dev_hdd0/GCISO", "items": []}
+    Path("/pkg/defaults/playlists", name).write_text(json.dumps(d, indent=2))
+    follow(*mounted)
+    return paths(LISTS / name)[0] if (LISTS / name).exists() else None
+
+
+# An older RetroArch has no external emulators
+if "internal_content_dir" in Path(LISTS_C).read_text():
+    usb, hdd, ntfs = "/dev_usb000/ROMS/gamecube/a.iso", "/dev_hdd0/GCISO/a.iso", "/ntfs1a:/ROMS/gamecube/a.iso"
+    check("external emulator: games on USB", seed([usb, hdd]) == "/dev_usb000/ROMS/gamecube")
+    check("external emulator: its own folder on the internal drive", seed([hdd]) == "/dev_hdd0/GCISO")
+    check("external emulator: no list for ROMS on the internal drive", seed(["/dev_hdd0/ROMS/gamecube/a.iso"]) is None)
+    check("external emulator: no list for an NTFS drive", seed([ntfs], "/ntfs1a:/") is None)
+    check("external emulator: no games, no list", seed([]) is None)
+else:
+    print("skip  external emulators: not in this RetroArch")
+
+# Exercise the package generator and RetroArch's real startup code together.
+reset()
+templates = Path("/pkg/defaults/playlists")
+n64 = "Nintendo - Nintendo 64.lpl"
+generate = [sys.executable, "-I", "/src/scripts/playlists.py", "/tmp", "/src/cores.txt", "RRSX00001", str(templates)]
+subprocess.run(generate, check=True)
+check("portable: the N64 list asks for a core, and is no external emulator's",
+      json.loads((templates / n64).read_text())["default_core_path"] == "DETECT"
+      and "internal_content_dir" not in (templates / n64).read_text())
+check("no lists for Dreamcast and GameCube, left for later",
+      not [n for n in ("Sega - Dreamcast", "Nintendo - GameCube") if (templates / f"{n}.lpl").exists()])
+subprocess.run(generate + ["salsa64"], check=True)
+games("/ntfs1a:", "n64", ["Example.z64"])
+follow("/ntfs1a:/")
+native = json.loads((LISTS / n64).read_text())
+check("the N64 core's list, with games on NTFS",
+      native["scan_content_dir"] == "/ntfs1a:/ROMS/n64" and "internal_content_dir" not in native
+      and native["default_core_path"] == "/dev_hdd0/game/RRSX00001/USRDIR/cores/salsa64_libretro_psl1ght.SELF"
+      and native["default_core_name"] == "Nintendo - Nintendo 64 (Salsa64)")
+check("the N64 core scans only its games", native["scan_file_exts"] == "z64|n64|v64"
+      and native["scan_search_recursively"] and not native["scan_search_archives"])
+
+# Systems whose list uses a core that another system brought in, and the cores that came back
+reset()
+templates = Path("/pkg/defaults/playlists")
+generate[3] = "/src/build/src/libretro-core-info"
+subprocess.run(generate + ["genesis_plus_gx", "bluemsx", "pokemini", "gw"], check=True)
+for name, folder, game, core in (
+        ("Sega - Mega-CD - Sega CD", "segacd", "a.cue", "genesis_plus_gx"),
+        ("Sega - SG-1000", "sg1000", "a.sg", "genesis_plus_gx"),
+        ("Coleco - ColecoVision", "colecovision", "a.col", "bluemsx"),
+        ("Nintendo - Pokemon Mini", "pokemini", "a.min", "pokemini"),
+        ("Handheld Electronic Game", "gameandwatch", "a.mgw", "gw")):
+    games("/dev_usb000", folder, [game])
+    follow()
+    made = LISTS / f"{name}.lpl"
+    d = json.loads(made.read_text()) if made.exists() else {}
+    check(f"{name}: made for {folder}/, starts in {core}",
+          d.get("scan_content_dir") == f"/dev_usb000/ROMS/{folder}"
+          and d["default_core_path"].endswith(f"/{core}_libretro_psl1ght.SELF")
+          and game.split(".")[1] in d["scan_file_exts"].split("|"))
 
 if os.path.isdir("/real"):
     reset()

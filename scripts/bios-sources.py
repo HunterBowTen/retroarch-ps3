@@ -21,6 +21,10 @@ HEADER = """\
 """
 
 
+# Paths that retrobios lists under another name
+ALIASES = {"Machines/COL - ColecoVision/coleco.rom": "coleco.rom"}
+
+
 def cores():
     for line in (ROOT / "cores.txt").read_text().splitlines():
         fields = line.split()
@@ -67,7 +71,7 @@ def main():
     stored = json.loads(database.read_text())["files"]
     lines, missing = [], []
     for dest in firmware(info_dir):
-        entry = wanted.get(dest)
+        entry = wanted.get(ALIASES.get(dest, dest))
         source = stored.get(entry.get("sha1", "")) if entry else None
         if not source or "\t" in dest or "\t" in source["path"]:
             missing.append(dest)

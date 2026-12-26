@@ -79,7 +79,7 @@ after a change to one RetroArch file, and 18 seconds when RetroArch's code had n
 changed. The last two need [ccache](https://ccache.dev/) (`brew install ccache`).
 Check `build/logs/link-2048.log` for progress. A full build takes longer.
 
-Look for `dist/retrorsx-0.1.84-smoke-test.pkg` and an `ok` row for
+Look for `dist/retrorsx-0.2.56-smoke-test.pkg` and an `ok` row for
 2048 in `dist/results.tsv`. This package shares the application ID with full
 and portable. Use a separate test installation if you plan to run it.
 
@@ -98,7 +98,7 @@ scripts/build.sh --all --portable
 Use `scripts/build.sh --portable` to build only the package without emulation cores.
 The build compiles RetroArch through ccache whenever it is installed, as the
 [release workflow](releasing.md#caches) does; `USE_CCACHE=0` turns it off.
-After a patch changes, only the parts holding changed files recompile. A local build
+After a change to RetroArch, only the parts holding changed files recompile. A local build
 also reuses its compiled RetroArch and cores while their pins and patches stay the same.
 Run `scripts/build.sh --help` for options. `JOBS` sets parallel compilation (default:
 half the CPU cores), for example `JOBS=4 scripts/build.sh nes`. `GRIFFIN_PARTS=1`
@@ -113,7 +113,7 @@ build leaves them alone. Existing PKGs with the same name get replaced.
 
 | Path | Contents |
 | --- | --- |
-| `build/src/` | Downloaded sources with local patches applied |
+| `build/src/` | Downloaded sources, the cores' with local patches applied |
 | `build/logs/` | Fetch, compile, link, and packaging logs |
 | `dist/` | Generated PKG files |
 | `dist/cores/` | Individual core ZIP files |
@@ -133,9 +133,9 @@ The build script tries them in that order:
 2. The next core that builds and links becomes the alternate.
 3. Remaining candidates are skipped. A system with no successful core is omitted.
 
-A core can serve more than one system. For 0.1.84, the full build
-selected 38 defaults and 7 alternates. Genesis Plus GX and PicoDrive each
-appear twice, leaving 43 distinct executables. To check a new full build,
+A core can serve more than one system. For 0.2.56, the full build
+selects 41 defaults and 7 alternates. Genesis Plus GX and PicoDrive each
+appear twice, leaving 46 distinct executables. To check a new full build,
 run these commands before building a smaller selection:
 
 ```sh
@@ -176,21 +176,43 @@ want to regenerate the firmware table. Review the diff before committing.
 
 For a clean rebuild, stop all builds and move `build/` and `dist/` to separate
 backup locations outside the checkout. Run the full command again. This
-downloads the pinned sources again. Preserve edits as patches first because
-the build script can replace individual source directories when inputs change.
+downloads the pinned sources again. Never edit files in `build/src/`: the build script
+replaces a source folder when its inputs change. To edit RetroArch, see below; save an edit to a core as a patch.
+
+## Change RetroArch
+
+Our changes are on the `retrorsx` branch of [HunterBowTen/RetroArch](https://github.com/HunterBowTen/RetroArch).
+Sending a change as a pull request? Follow [CONTRIBUTING.md](../CONTRIBUTING.md); the steps below are the maintainer's.
+
+1. In a clone of it, edit on `retrorsx` or on a branch made from it.
+2. Build with your clone, uncommitted changes and new files included, and test:
+
+   ```sh
+   scripts/build.sh --retroarch ../RetroArch nes
+   ```
+
+   The package is named `-local`. The clone is only read.
+3. Commit there and push. Start the title with the area: `rsx:`, `ps3:`, `menu:`, `net:`, `defaults:` or `build:`.
+4. Put the new commit's full ID in `RETROARCH_COMMIT` in `versions.env`. Until then, builds don't contain the change.
+5. When a release is out, tag the commit it used `retrorsx-<version>` in the fork, and never move or delete that tag.
+   Don't use `v<version>`: RetroArch has a workflow for such tags.
+
+To keep changes from conflicting, put new code in our own `retrorsx/` folder (list each file in
+`retrorsx/retrorsx.mk`) and add only short calls to RetroArch's files, never rewrite commits that are pushed to `retrorsx`, and never reformat RetroArch's code.
 
 ## Repository layout
 
-This repository contains build scripts and patches. RetroArch and core sources are
+This repository contains build scripts and core patches. RetroArch and core sources are
 fetched at pinned commits during the build.
 
 | Path | Purpose |
 | --- | --- |
 | [versions.env](../versions.env) | RetroArch, toolchain, PSL1GHT, core-info, libntfs_ext and FatFs pins; package name, version, and IDs |
 | [cores.txt](../cores.txt) | Systems, core preference order, source repositories, pinned commits, and build arguments |
-| [patches/retroarch/](../patches/retroarch/) | Local RetroArch patches |
 | [patches/cores/](../patches/cores/) | Local core patches, grouped by source repository |
 | [scripts/build.sh](../scripts/build.sh) | Fetch, patch, compile, link, and package |
+| [src/external-emulators/](../src/external-emulators/) | Launchers for emulators that are PS3 applications of their own ([how they work](internal/external-emulators.md)); none ships in this release |
+| [src/n64-core/](../src/n64-core/) | The libretro side of the Nintendo 64 core; the engine is Salsa64's, fetched at the commit in cores.txt. Its compiled shaders are in [third_party/rsxkit-shaders](../third_party/rsxkit-shaders/) |
 | [src/usb-drives/](../src/usb-drives/) | RetroRSX's own code for NTFS and exFAT USB drives, built with libntfs_ext and FatFs (pinned in versions.env) |
 
 On the PS3, each core is a separate executable linked with RetroArch. The launcher

@@ -41,8 +41,8 @@ cores with this release's when they differ.
 - Each core is a whole RetroRSX program, so a core only works with the same
   version of RetroRSX. The downloader only offers cores of your version.
 - The download holds the core only. The free system files some cores use
-  (blueMSX's databases and C-BIOS) are not in it. For MSX, unpack
-  [blueMSX's full zip](https://hunterbowten.github.io/retroarch-ps3/v0.1.84/bluemsx_libretro_psl1ght.zip)
+  (blueMSX's databases, C-BIOS and ColecoVision settings) are not in it. For MSX and ColecoVision, unpack
+  [blueMSX's full zip](https://hunterbowten.github.io/retroarch-ps3/v0.2.56/bluemsx_libretro_psl1ght.zip)
   [by hand](updating.md#add-a-core-to-portable), or use the full package.
 - On the first start RetroArch may ask to download "downloadable files (menu assets,
   controller profiles, core info, databases)". RetroRSX ships what it needs:
@@ -65,7 +65,8 @@ covers one folder: if several drives have the system, a USB drive comes before `
    RetroRSX scans the folders for each system's file types, also inside ZIP and
    7z files for cartridge systems.
 
-Refresh again after you copy new games. Games start in the system's default core
+Refresh again after you copy new games: **Refresh Playlist**, the first row of a system's
+own list, does it for that system. Games start in the system's default core
 (the full package) or ask for a core (the portable package). A list you delete
 comes back at the next start while its folder exists: rename the folder to hide
 a system. Lists already in your `playlists` folder are never replaced.
@@ -78,7 +79,8 @@ a system. Lists already in your `playlists` folder are never replaced.
 | `megadrive/`, `gba/` | Mega Drive, Game Boy Advance |
 | `gb/` | Game Boy (`.gb`), Game Boy Color (`.gbc`) |
 | `arcade/`, `neogeo/`, `cps/` | MAME 2003-Plus, Neo Geo, CPS-1 and CPS-2 (ZIP sets) |
-| `mastersystem/`, `gamegear/` | Master System, Game Gear |
+| `mastersystem/`, `gamegear/`, `sg1000/` | Master System, Game Gear, SG-1000 |
+| `segacd/` | Sega CD: `.cue`, `.chd`, `.m3u` |
 | `pcengine/` | PC Engine (`.pce`), PC Engine CD (`.cue`, `.chd`) |
 | `ports/doom/` | Doom (`.wad`) |
 | `atari2600/`, `sega32x/` | Atari 2600, 32X |
@@ -86,7 +88,8 @@ a system. Lists already in your `playlists` folder are never replaced.
 | `c64/`, `amiga/`, `zxspectrum/`, `msx/`, `amstradcpc/` | C64, Amiga, ZX Spectrum, MSX, Amstrad CPC |
 | `wonderswan/`, `virtualboy/` | WonderSwan Color and WonderSwan, Virtual Boy |
 | `atarilynx/`, `atari7800/`, `supergrafx/`, `atari800/` | Atari Lynx, Atari 7800, SuperGrafx, Atari 8-bit |
-| `intellivision/`, `vectrex/` | Intellivision, Vectrex |
+| `intellivision/`, `vectrex/`, `colecovision/` | Intellivision, Vectrex, ColecoVision |
+| `pokemini/`, `gameandwatch/` | Pokémon Mini, Game & Watch (the list is named *Handheld Electronic Game*) |
 
 Games may sit in subfolders (one folder per game is fine), except in `arcade/`, `neogeo/`,
 `cps/` and `ports/doom/`, where only the top of the folder is read.
@@ -95,10 +98,10 @@ DOS and the other game engines have no list: start them with **Load Content**.
 
 ### Order of the systems
 
-The menu lists systems by popularity, not by name: PlayStation, SNES, NES, Mega Drive,
+The menu lists systems by popularity, not by name: Nintendo 64, PlayStation, SNES, Mega Drive, NES,
 Game Boy Advance, Game Boy Color, Game Boy, arcade, Neo Geo and CPS come first, then the
 less common consoles, handhelds and computers. The order is our own choice, fixed in
-[patch 0036](../patches/retroarch/0036-ps3-systems-by-popularity.patch). Playlists you
+[patch 0036](https://github.com/HunterBowTen/RetroArch/commit/cfae364744b4118b04c6fe74c044305d464e5cb1). Playlists you
 make yourself follow in alphabetical order.
 
 ## Box art
@@ -110,7 +113,7 @@ fetch a whole list at once, use **Online Updater → Playlist Thumbnails Updater
 Images go to `/dev_hdd0/game/RRSX00001/USRDIR/thumbnails/`.
 
 - A picture is found by the game's name in the list. Names like libretro's (the No-Intro
-  and Redump names, for example `Super Mario World (USA)`) match directly. Other names
+  and Redump names, for example `Game Name (USA)`) match directly. Other names
   still find one for most consoles and handhelds: RetroRSX reads short region tags
   (`(NA)` as `(USA)`, `(JP)` as `(Japan)`), `The X` as `X, The`, and otherwise takes the
   same title from another region. For that it fetches a list of the collection's names
@@ -232,11 +235,31 @@ lines and an aperture-grille mask. Menus are not affected. It's off by default
 and works per core or per game through overrides (`video_rsx_crt`: `0` off,
 `1` scanlines, `2` CRT). It looks best with **Integer Scale** on, which RetroRSX
 turns on for the console and handheld cores. On a PS3 at 720p it costs no
-measurable speed (Genesis Plus GX, Snes9x and Tekken 3 stayed at 60 FPS).
+measurable speed (Genesis Plus GX, Snes9x and a PlayStation game stayed at 60 FPS).
 
 To keep a picture of it, turn on **Settings → Saving → Screenshot: Use GPU**:
 screenshots then show what the TV shows, CRT filter included, instead of only
 the game's own frame.
+
+## CRT TV (240p)
+
+For a real CRT TV on the PS3's AV Multi Out, turn on **Quick Menu → CRT TV Picture (480i, Steadier)** (while a
+game runs), or the same option in **Settings → Video → Scaling**. Every line of the game then fills exactly two rows of the screen, so the
+TV's two fields show the same picture and it doesn't flicker. While it's in use, **Integer Scale** and
+the **CRT Filter** do nothing. It's off by default, and does nothing at 720p or 1080p.
+
+**For real 240p, the CRT Toolset app must be installed**: RetroRSX can't switch the TV to 240p itself. Without
+the app RetroRSX works as usual, in the PS3's own modes.
+
+- **480i or 576i** (the PS3's own SD modes): turn the setting on. The picture is steady, but the TV still
+  alternates its two fields.
+- **Real 240p or 288p:** install [CRT Toolset](https://github.com/Gabarsolon/ps3-240p/releases/latest),
+  turn 240p on there, then start RetroRSX. A restart of the PS3 turns 240p off again. The limit to custom firmware 4.93
+  is CRT Toolset's own (it doesn't support HEN); RetroRSX's setting has no such limit.
+
+Games with more lines than fit twice (over 240, or over 288 in 576i) can still flicker, and thin lines in the
+menu lose detail in 240p. Bezels are drawn for widescreen TVs: turn them off. This has been tested in the RPCS3
+emulator only, not on a CRT TV yet.
 
 ## Bezels
 
@@ -244,8 +267,8 @@ A bezel is artwork that fills the black bars beside a 4:3 game on a 16:9 TV. Ret
 has one for each of 15 systems: NES, SNES, Game Boy, Genesis, PlayStation,
 PC Engine, SuperGrafx, Atari 2600, 7800 and Lynx, Neo Geo Pocket, WonderSwan,
 Virtual Boy, Vectrex and Amiga. They're off by default. To turn them on, choose
-**Settings → User Interface → On-Screen Overlay → Display Overlay**; the same
-switch turns them off.
+**Quick Menu → Bezels → Display Overlay** (while a game runs), or **Settings → User Interface →
+On-Screen Overlay → Display Overlay**; the same switch turns them off.
 
 The bezels are not in the packages: the first time a game starts with Display
 Overlay on, RetroRSX downloads them (3.2 MB, once) from the downloads site, and the bezel
@@ -268,7 +291,7 @@ The artwork is the "NyNy77 1080 Bezel" set from
 [libretro/overlay-borders](https://github.com/libretro/overlay-borders) (MIT licence).
 The Game Boy Advance cores have no bezel: the set has none. To use another bezel, copy
 its `.png` and `.cfg` to `/dev_hdd0/game/RRSX00001/USRDIR/overlays/` and pick it under
-**On-Screen Overlay → Overlay Preset**.
+**Quick Menu → Bezels → Overlay Preset**.
 
 ## Wallpaper
 

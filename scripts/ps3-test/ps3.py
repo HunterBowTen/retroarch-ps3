@@ -235,13 +235,17 @@ def cmd_shot(a):
         with ftp() as f:
             before = set(f.nlst(d))
         udp("SCREENSHOT", 1)
-        time.sleep(4)
-        with ftp() as f:
-            new = sorted(set(f.nlst(d)) - before)
-        if not new:
-            sys.exit("no new screenshot (is RetroRSX running?)")
-        p = new[-1] if new[-1].startswith("/") else f"{d}/{new[-1]}"
-        data = ftp_get(p)
+        data = b""
+        for _ in range(10):  # a slow core takes many seconds to write it: wait for the PNG's last chunk
+            time.sleep(3)
+            with ftp() as f:
+                new = sorted(set(f.nlst(d)) - before)
+            if new:
+                data = ftp_get(new[-1] if new[-1].startswith("/") else f"{d}/{new[-1]}")
+                if b"IEND" in data[-12:]:
+                    break
+        else:
+            sys.exit("the screenshot was never finished" if data else "no new screenshot (is RetroRSX running?)")
         if not png_is_black(data):
             break
         time.sleep(2)
