@@ -106,6 +106,7 @@ Search by menu name or the core ID from your ZIP. Each path is relative to
 | `prboom` | Doom (PrBoom) | — | — | — |
 | `prosystem` | Atari - 7800 (ProSystem) | — | `7800 BIOS (U).rom` | — |
 | `puae` | Commodore - Amiga (PUAE) | `kick34005.A500`<br>`kick40068.A1200`<br>`kick40060.CD32`<br>`kick40060.CD32.ext` | `kick33180.A500`<br>`kick37175.A500`<br>`kick37350.A600`<br>`kick40063.A600`<br>`kick39106.A1200`<br>`kick39106.A4000`<br>`kick40068.A4000`<br>`kick34005.CDTV` | — |
+| `salsa64` | Nintendo - Nintendo 64 (Salsa64) | — | — | — |
 | `snes9x` | Nintendo - SNES / SFC (Snes9x) | — | `BS-X.bin`<br>`STBIOS.bin` | — |
 | `snes9x2010` | Nintendo - SNES / SFC (Snes9x 2010) | — | — | — |
 | `stella2014` | Atari - 2600 (Stella 2014) | — | — | — |

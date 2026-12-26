@@ -70,7 +70,6 @@ own list, does it for that system. Games start in the system's default core
 (the full package) or ask for a core (the portable package). A list you delete
 comes back at the next start while its folder exists: rename the folder to hide
 a system. Lists already in your `playlists` folder are never replaced.
-The Nintendo 64 list works differently: see [external emulators](external-emulators.md).
 
 | Folder | Lists |
 | --- | --- |
@@ -99,7 +98,7 @@ DOS and the other game engines have no list: start them with **Load Content**.
 
 ### Order of the systems
 
-The menu lists systems by popularity, not by name: PlayStation, SNES, Mega Drive, NES, Nintendo 64,
+The menu lists systems by popularity, not by name: Nintendo 64, PlayStation, SNES, Mega Drive, NES,
 Game Boy Advance, Game Boy Color, Game Boy, arcade, Neo Geo and CPS come first, then the
 less common consoles, handhelds and computers. The order is our own choice, fixed in
 [patch 0036](https://github.com/HunterBowTen/RetroArch/commit/cfae364744b4118b04c6fe74c044305d464e5cb1). Playlists you
@@ -254,8 +253,9 @@ the app RetroRSX works as usual, in the PS3's own modes.
 
 - **480i or 576i** (the PS3's own SD modes): turn the setting on. The picture is steady, but the TV still
   alternates its two fields.
-- **Real 240p or 288p:** install [CRT Toolset](https://github.com/Gabarsolon/ps3-240p/releases/latest)
-  (custom firmware 4.93 only, not HEN), turn 240p on there, then start RetroRSX. A restart of the PS3 turns 240p off again.
+- **Real 240p or 288p:** install [CRT Toolset](https://github.com/Gabarsolon/ps3-240p/releases/latest),
+  turn 240p on there, then start RetroRSX. A restart of the PS3 turns 240p off again. The limit to custom firmware 4.93
+  is CRT Toolset's own (it doesn't support HEN); RetroRSX's setting has no such limit.
 
 Games with more lines than fit twice (over 240, or over 288 in 576i) can still flicker, and thin lines in the
 menu lose detail in 240p. Bezels are drawn for widescreen TVs: turn them off. This has been tested in the RPCS3

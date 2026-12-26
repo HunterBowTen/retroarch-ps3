@@ -42,8 +42,7 @@ int main(int argc, char *argv[])
    const struct emulator *cube = emulator_find("playcube");
    char path[1024];
    char name[400];
-   const struct emulator *n64  = emulator_find("salsa64");
-   if (argc < 2 || !cube || !n64)
+   if (argc < 2 || !cube)
       return 1;
    snprintf(root, sizeof(root), "%s", argv[1]);
    emulators_root = root;
@@ -68,14 +67,6 @@ int main(int argc, char *argv[])
    name[sizeof(name) - 1] = '\0';
    check("PlayCube, name too long: refused, file kept", !cube->choose(cube, name)
          && !strcmp(content("SCZG00001/USRDIR/data/ultimo.cfg"), "/dev_hdd0/GCISO/Sub/B.rvz\n"));
-
-   mkdir(at("SLSA00064"), 0777); mkdir(at("SLSA00064/USRDIR"), 0777);
-   check("Salsa64: the game in rom.txt", n64->choose(n64, "/dev_usb000/ROMS/n64/a.z64")
-         && !strcmp(content("SLSA00064/rom.txt"), "/dev_usb000/ROMS/n64/a.z64\n"));
-   check("Salsa64 without a game: an old rom.txt goes", n64->choose(n64, NULL)
-         && !strcmp(content("SLSA00064/rom.txt"), "(none)"));
-   check("Salsa64, name too long: refused", !n64->choose(n64, name)
-         && !strcmp(content("SLSA00064/rom.txt"), "(none)"));
 
    fclose(fopen(at("SCZG00001/USRDIR/RELOAD.SELF"), "wb"));
    check("RELOAD.SELF goes before EBOOT.BIN", emulator_installed(cube, path, sizeof(path))

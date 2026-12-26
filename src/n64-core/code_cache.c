@@ -3,7 +3,8 @@
  * Where the recompiler's code goes on a PS3. Two ways, as in the PlayStation core
  * (docs/internal/ps1-dynarec.md):
  *   HEN: the end of the program's text segment, which HEN leaves writable. Salsa64's rec_cache.c
- *   tests it first.
+ *   tests it first. If the test fails, pages from PS3MAPI as below: HEN's payload is a port of Cobra
+ *   and has the same call.
  *   Custom firmware with Cobra: pages from its PS3MAPI. The text segment is locked there, and Salsa64's
  *   author saw a thread hang on writing to it, so it isn't tried.
  */
@@ -53,25 +54,25 @@ void *code_cache_open(size_t *bytes, const char *marker, char *how, size_t n)
 {
 	/* Salsa64's author measured 17 MB of code in GoldenEye; a full cache drops its oldest part. */
 	static const unsigned sizes[] = { 16, 8, 4 };
+	char hen[176] = "";  /* on HEN after a failed test: why, in front of what PS3MAPI then gave */
 	int rc = 0;
 	size_t i;
 
-	if (is_hen() == 0x1337) {
-		char why[128];
-		bool first;
-		salsa64_ps3_rec_probe_start(marker, TEST_TAG);
-		if (!salsa64_ps3_rec_probe_wait(why, sizeof why, &first)) {
-			snprintf(how, n, "HEN, but the test of the text segment failed: %s", why);
-			return NULL;
-		}
-		*bytes = SALSA64_REC_CACHE_BYTES;
-		snprintf(how, n, "%u MB in the text segment (HEN; %s)", SALSA64_REC_CACHE_BYTES >> 20, why);
-		return salsa64_ps3_rec_cache();
-	}
 	if (pages[0]) {  /* a Reset: keep them */
 		*bytes = pages_bytes;
 		snprintf(how, n, "%u MB at %08x from PS3MAPI, kept", (unsigned)(pages_bytes >> 20), (unsigned)pages[0]);
 		return (void *)(uintptr_t)pages[0];
+	}
+	if (is_hen() == 0x1337) {
+		char why[128];
+		bool first;
+		salsa64_ps3_rec_probe_start(marker, TEST_TAG);
+		if (salsa64_ps3_rec_probe_wait(why, sizeof why, &first)) {
+			*bytes = SALSA64_REC_CACHE_BYTES;
+			snprintf(how, n, "%u MB in the text segment (HEN; %s)", SALSA64_REC_CACHE_BYTES >> 20, why);
+			return salsa64_ps3_rec_cache();
+		}
+		snprintf(hen, sizeof hen, "HEN, the test of the text segment failed (%s); ", why);
 	}
 	for (i = 0; i < sizeof sizes / sizeof sizes[0]; i++) {
 		pages[0] = pages[1] = 0;
@@ -81,7 +82,7 @@ void *code_cache_open(size_t *bytes, const char *marker, char *how, size_t n)
 		if (pages[0] && pages[1] && pages[0] == (uint32_t)pages[0]) {
 			*bytes = pages_bytes = (size_t)sizes[i] << 20;
 			memset((void *)(uintptr_t)pages[0], 0, *bytes);
-			snprintf(how, n, "%u MB at %08x from PS3MAPI", sizes[i], (unsigned)pages[0]);
+			snprintf(how, n, "%s%u MB at %08x from PS3MAPI", hen, sizes[i], (unsigned)pages[0]);
 			return (void *)(uintptr_t)pages[0];
 		}
 		if (pages[0] && pages[1])
@@ -89,7 +90,10 @@ void *code_cache_open(size_t *bytes, const char *marker, char *how, size_t n)
 		rc = -1;
 	}
 	pages[0] = pages[1] = 0;
-	snprintf(how, n, "neither HEN nor PS3MAPI: %08x", (unsigned)rc);
+	if (hen[0])
+		snprintf(how, n, "%sPS3MAPI: %08x", hen, (unsigned)rc);
+	else
+		snprintf(how, n, "neither HEN nor PS3MAPI: %08x", (unsigned)rc);
 	return NULL;
 }
 

@@ -121,6 +121,7 @@ a particular game has been tested. See the [PS3 results](cores.md) for coverage.
 | Folder | System | Cores | Files |
 | --- | --- | --- | --- |
 | `psx/` | PlayStation | PCSX-ReARMed | cue + bin, chd, pbp |
+| `n64/` | Nintendo 64 | Salsa64 ([experimental](nintendo-64.md)) | z64, n64, v64 |
 | `snes/` | SNES / Super Famicom | Snes9x, Snes9x 2010 | sfc, smc |
 | `nes/` | NES / Famicom | Nestopia, FCEUmm | nes, fds |
 | `megadrive/` | Mega Drive / Genesis | Genesis Plus GX, PicoDrive | md, bin, gen, smd |
@@ -145,9 +146,6 @@ a particular game has been tested. See the [PS3 results](cores.md) for coverage.
 | `colecovision/` | ColecoVision | blueMSX | col; needs the [BIOS](bios.md#common-cases) |
 | `pokemini/` | Pokémon Mini | PokeMini | min |
 | `gameandwatch/` | Game & Watch | GW | mgw |
-
-Nintendo 64 (`n64/`) games need an emulator that you install separately, and a
-FAT32 drive: see [external emulators](external-emulators.md).
 
 ### Arcade
 

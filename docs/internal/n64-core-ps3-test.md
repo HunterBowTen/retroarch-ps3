@@ -60,7 +60,7 @@ First `n64.py cpu Recompiler`. **B1 is the riskiest case: it can freeze the cons
 
 | # | Do | Right when | Who |
 | --- | --- | --- | --- |
-| B1 | `n64.py run vitest` | Same picture as A1. Log: `code cache: 16 MB at … from PS3MAPI` (8 or 4 MB also count: write it down), then `processor: recompiler`. The grey strip is smooth or in steps: the program changes between two colour depths. On HEN: `32 MB in the text segment` | agent |
+| B1 | `n64.py run vitest` | Same picture as A1. Log: `code cache: 16 MB at … from PS3MAPI` (8 or 4 MB also count: write it down), then `processor: recompiler`. The grey strip is smooth or in steps: the program changes between two colour depths. On HEN: `32 MB in the text segment`, or `HEN, the test of the text segment failed (…); 16 MB at … from PS3MAPI` | agent |
 | B2 | `n64.py run gfxtest` | Same picture as A2, faster. **Write down the speed**, `recompiler: … KB of code` and `memory left` | agent |
 | B3 | `n64.py run gfxtest-f3dex` | Same scene | agent |
 | B4 | `n64.py run audiotest` | The same notes over and over, clean, without crackling: A, C on the left only, E on the right only, G, high C, silence. The screen changes colour with each. 60 fields a second | owner listens |
@@ -222,10 +222,41 @@ picture stays two refreshes. The N64's A button is RetroPad `b` for `SET_INPUT`,
 Why Styx was slow: it draws every second field, so in the level one field took 6.5 ms and the next 12 ms, plus the RSX's work.
 With RetroArch's two buffers (`video_max_swapchain_images = 2`) the core waits for each picture to be shown; the long field
 missed the vblank and cost a whole one, 50 ms for every two fields. With three, the core works on while the picture waits:
-59.9. That is [src/n64-core/core.cfg](../../src/n64-core/core.cfg), which `n64.py install` copies as the core's override, like
+59.9. That is [defaults/config/Salsa64/Salsa64.cfg](../../defaults/config/Salsa64/Salsa64.cfg), which the package installs as the core's override, like
 the one PCSX-ReARMed has. The cost: the picture can be up to one field later after a button. Retested with it: the five games
 above at 59.9 (single seconds of 57 to 59 just after buttons or loading) and the European sound test at 50. Tests A to F ran
 without it. A field must still stay under 16.7 ms on average.
+
+### Donkey Kong 64: the shaking picture
+
+26 December 2026, Donkey Kong 64 (Europe), found with the [live tap](live-av.md) in bursts of 32 pictures.
+
+**What was seen:** whenever anything moved, the whole picture shook: in the pictures the character stood, crouched and stood
+again, in the order new, old, new, old. The intro, the title and the menus were clean.
+
+**Cause, in our code:** the game has two picture buffers and shows a new picture every two fields. It starts drawing its
+next picture into the buffer the VI still shows, about 58,000 cycles into that buffer's second field, and moves the VI to the
+other buffer later. Our core showed the VI's buffer at the end of every field, so the half-new picture was on screen for one
+field, then the old one came back. A log line per field showed it (VI's buffer > buffer drawn to, age in fields; in brackets a
+drawing task, the VI's buffer, when in the field in thousands of cycles):
+
+```
+01c180>01bf00 a3
+[g o01c180 c58 i2]01c180>01bf00 a0
+041980>041700 a3
+[g o041980 c59 i2]041980>041700 a0
+```
+
+Salsa64's own app shows the picture on a second thread, after the next field's drawing, which hides this. Majora's Mask has
+three buffers and never draws into the one on screen (ages 3, 4, 5).
+
+**Fix:** `show_rsx` in `src/n64-core/libretro.c`: a buffer that is drawn to again while the VI stays on it keeps its last
+picture on screen until the VI moves. A game with one buffer never moves it, so after 8 fields (`HOLD_FIELDS`) the buffer is
+shown as drawn.
+
+**Checked on the PS3:** the owner played Donkey Kong 64 with the fix (a debug build): no shaking. Majora's Mask on the same
+build: 59.9 fields a second, the hold never starts. **Not checked yet:** a recorded burst of Donkey Kong 64 with the fix, Super
+Mario 64 with the fix, and the release build of the core (name `Salsa64`, three files left out, the core options).
 
 ## What the results decide
 

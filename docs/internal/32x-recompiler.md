@@ -8,9 +8,11 @@ authors, but RetroRSX built it without, for want of executable memory. Since 24 
 
 - **Memory:** 4 MB from Cobra's PS3MAPI (syscall 8, opcode 0x33), as in the [N64 core](n64-core-memory.md#recompiler).
   Only a 32X game asks for it; it is freed when the core closes.
-- **No such memory** (HEN, no Cobra, RPCS3): the interpreter, as before. The log says which:
+- **No such memory** (no Cobra, RPCS3): the interpreter, as before. The log says which:
   `SH2 recompiler: 4096 KB at 70000000 from PS3MAPI`, or `no executable memory (80010003), using the interpreter`.
-- HEN could use the end of the text segment, as the PlayStation and N64 cores do. Not done: no HEN console to test on.
+- **HEN** has the same call: its payload is a port of Cobra, and
+  [its source](https://github.com/PS3Xploit/PS3HEN/blob/master/payload/ps3mapi_core.c) handles opcode 0x33 with the
+  same arguments. So the recompiler should run there. Read in the source on 26 December 2026, not run on a HEN console.
 - Core option *Dynamic Recompilers*, on by default.
 - The makefile gives cores no `__PSL1GHT__`, so the patch has its own `PS3_DRC`; a PS3 build of the recompiler without
   it stops with an error instead of running code from ordinary memory.

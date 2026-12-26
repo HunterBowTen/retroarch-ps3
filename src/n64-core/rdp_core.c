@@ -37,14 +37,14 @@ static int pool_map(void *ptr, uint32_t bytes, uint32_t *offset)
 
 #include "rsx.h"
 
-int salsa64_rdp_core_begin(void *at, uint32_t bytes, bool *shared)
+int salsa64_rdp_core_begin(void *at, uint32_t bytes, uint32_t scale, bool *shared)
 {
 	uintptr_t first = ((uintptr_t)at + 65535) & ~(uintptr_t)65535;
 	uint32_t skip = (uint32_t)(first - (uintptr_t)at);
 	int rc;
 	room = at && bytes > skip ? (uint8_t *)first : NULL;
 	room_bytes = room ? bytes - skip : 0;
-	rc = salsa64_rdp_init(0);
+	rc = salsa64_rdp_init(scale);  /* 0: what the picture's height allows */
 	*shared = in_room;
 	if (rc != RSXKIT_OK && rdp.pool) {  /* not mapped */
 		if (!in_room)

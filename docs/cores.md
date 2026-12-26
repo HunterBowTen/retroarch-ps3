@@ -9,11 +9,11 @@ shows which game file to open and where to put firmware.
 
 ## PS3 test results
 
-We ran 37 of the 47 system and core combinations on a PS3 with firmware 4.93 and Cobra 8.5.
+We ran 38 of the 48 system and core combinations on a PS3 with firmware 4.93 and Cobra 8.5.
 
 | Result | What the test showed |
 | --- | --- |
-| 30 content tests | Games, demos and test programs ran near full speed in short samples. |
+| 31 content tests | Games, demos and test programs ran near full speed in short samples. |
 | 1 slower game | Quake II ran at 53–60 FPS, depending on the scene. |
 | 6 startup screens | The computers' own start screens ran near full speed; no game was tried. |
 | 1 stopped for missing files | Cannonball asked for OutRun ROMs. |
@@ -28,7 +28,7 @@ only the computer’s own screen was tested. Neither establishes sustained gamep
 Systems are listed by popularity, in [the menu's order](online.md#order-of-the-systems) where
 they have a list there.
 
-The tables count **47 combinations** across 45 cores. Count each core in a
+The tables count **48 combinations** across 46 cores. Count each core in a
 shared row separately. Genesis Plus GX appears for Mega Drive and for Master System / Game Gear.
 PicoDrive appears for Mega Drive and for 32X. The [build list](../cores.txt)
 lists Genesis Plus GX under Mega Drive and Master System, which covers Game Gear.
@@ -45,6 +45,7 @@ ColecoVision and the Sega CD BIOS's CD player screen ran at about 60 FPS on the 
 | System | Core | Tested with | FPS on PS3 | Resolution | Settings and notes | Coverage | Speed |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | PlayStation | PCSX-ReARMed | 240p Test Suite | 59.9 / 60 | 256×240 | Dynamic Recompiler enabled (lightrec). The same test reached 20 FPS with the interpreter and up to 119 FPS with fast-forward | Content | Near target |
+| Nintendo 64 | Salsa64 | Super Mario 64 (Europe) | 49.9 / 50 | 640×480 | Experimental; needs Cobra, or HEN (not yet tested). [What works](nintendo-64.md) | Content | Near target |
 | SNES / Super Famicom | Snes9x | 240p Test Suite | 61.4 / 60.1 | 256×224 | — | Content | Near target |
 | SNES / Super Famicom | Snes9x 2010 | 240p Test Suite | 60.0 / 60.1 | 256×224 | — | Content | Near target |
 | Mega Drive / Genesis | Genesis Plus GX | 240p Test Suite | 59.9 / 59.9 | 256×192 | — | Content | Near target |
@@ -58,7 +59,7 @@ ColecoVision and the Sega CD BIOS's CD player screen ran at about 60 FPS on the 
 | Master System / Game Gear | Genesis Plus GX | Button test (Game Gear) | 58.7 / 59.9 | 160×144 | — | Content | Near target |
 | PC Engine / TurboGrafx-16 | Beetle PCE Fast | Pad test | 59.9 / 59.8 | 256×243 | — | Content | Near target |
 | Atari 2600 | Stella 2014 | Sheep It Up | 60.0 / 59.9 | 320×210 | — | Content | Near target |
-| 32X | PicoDrive | Knuckles' Chaotix | 60.0 / 60 | 320×240 | First level, running and jumping. Recompiler enabled, up to 131 FPS with fast-forward. Without it (HEN, or no Cobra): 30 FPS | Content | Near target |
+| 32X | PicoDrive | Knuckles' Chaotix | 60.0 / 60 | 320×240 | First level, running and jumping. Recompiler enabled, up to 131 FPS with fast-forward. Without it (no PS3MAPI): 30 FPS | Content | Near target |
 | Neo Geo Pocket / Color | Beetle NeoPop | Gears of Fate | 59.7 / 60.3 | 160×152 | — | Content | Near target |
 | Neo Geo CD | NeoCD | — | — | — | needs BIOS | Untested | Unknown |
 | WonderSwan / Color | Beetle WonderSwan | Swan Driving | 59.9 / 60.4 | 224×144 | — | Content | Near target |
@@ -117,8 +118,6 @@ ColecoVision and the Sega CD BIOS's CD player screen ran at about 60 FPS on the 
   14–27 FPS of 60 on a PS3 under load, with picture errors. It has no fast mode (recompiler)
   for the PS3’s processor. Not measured on a PS3.
 - **PSP, PS2 and later systems:** too heavy for RetroArch on the PS3.
-- **Nintendo 64:** no core, but RetroRSX can start
-  [a separate emulator](external-emulators.md) for it.
 - **Dreamcast and GameCube:** left for a later release. On a PS3 they still have sound problems, frame drops and
   picture errors.
 

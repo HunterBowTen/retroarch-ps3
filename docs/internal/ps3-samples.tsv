@@ -60,3 +60,4 @@ recheck	amiga-puae	50.1 fps	360x287 @ 50.0000
 recheck	quake2-vitaquake2	56.1 fps	320x240 @ 60.0000
 recheck	32x-chaotix	60.0 fps	320x240 @ 60.0000
 recheck	dc-sonic	49.9 fps	640x480 @ 50.0000
+recheck	n64-mario64	49.9 fps	640x480 @ 50.0000

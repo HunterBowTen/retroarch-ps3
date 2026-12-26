@@ -75,6 +75,10 @@ for kind, stage in (("full", "stage"), ("portable", "stage-portable")):
         targets = [(i, stage / "USRDIR/assets" / folder / f"{i.stem}-content.png") for i in game_icons]
         packed = sum(t.is_file() and t.read_bytes() == i.read_bytes() for i, t in targets)
         check(packed == len(game_icons) >= 30, f"{kind}: {packed} of {len(game_icons)} colour game icons in {menu}")
+    glyphs = list((ROOT / "assets/button-glyphs/xmb").glob("*.png"))
+    packed = sum((stage / "USRDIR/assets/xmb/monochrome/png" / g.name).is_file()
+                 and (stage / "USRDIR/assets/xmb/monochrome/png" / g.name).read_bytes() == g.read_bytes() for g in glyphs)
+    check(packed == len(glyphs) >= 14, f"{kind}: {packed} of {len(glyphs)} PS3 button glyphs in the menu's icons")
     names = sorted((ROOT / "dist/updater").glob("names-*.txt"))
     check(len(names) >= 20 and not (stage / "USRDIR/thumbnails").exists(),
           f"{kind}: {len(names)} box art name lists in dist/updater, or thumbnails in the package")

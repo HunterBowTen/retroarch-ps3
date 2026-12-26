@@ -165,6 +165,8 @@ static void gfx_acquire(void *ctx, struct gfx_job *job)
 }
 
 static struct gfx_result last_list;
+extern unsigned n64_left_out;  /* left_out.c */
+static bool left_out_said;
 
 static void gfx_done(void *ctx, const struct gfx_job *job, const struct gfx_result *res)
 {
@@ -246,6 +248,44 @@ static void context_destroy(void)
 	rsx = NULL;
 }
 
+/* ---- core options ---- */
+
+static rsxkit_view view = { RSXKIT_SCALE_FIT, RSXKIT_FILTER_LINEAR, 4.0f / 3.0f };
+static struct salsa64_overscan crop;  /* in pixels of the N64's picture, each side */
+static bool wide;
+
+static const char *option(const char *key)
+{
+	struct retro_variable var = { key, NULL };
+	return environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value ? var.value : "";
+}
+
+static void geometry(struct retro_game_geometry *g)
+{
+	g->base_width = 320;
+	g->base_height = 240;
+	g->max_width = MAX_W;
+	g->max_height = MAX_H;
+	g->aspect_ratio = wide ? 16.0f / 9.0f : 4.0f / 3.0f;
+}
+
+/* The options that apply while a game runs. The picture is always drawn 4:3 into our image: 16:9 only tells
+ * the frontend to stretch it, as the Salsa64 application does. */
+static void options_read(bool tell)
+{
+	const char *c = option("salsa64_crop");
+	bool was = wide;
+	view.filter = strcmp(option("salsa64_filter"), "Sharp") ? RSXKIT_FILTER_LINEAR : RSXKIT_FILTER_NEAREST;
+	crop.left = crop.right = !strcmp(c, "Small") ? 4 : !strcmp(c, "Medium") ? 8 : !strcmp(c, "Large") ? 12 : 0;
+	crop.top = crop.bottom = crop.left * 3 / 4;
+	wide = !strcmp(option("salsa64_aspect"), "16:9");
+	if (tell && wide != was) {
+		struct retro_game_geometry g;
+		geometry(&g);
+		environ_cb(RETRO_ENVIRONMENT_SET_GEOMETRY, &g);
+	}
+}
+
 static void context_reset(void)
 {
 	int rc = -1;
@@ -254,7 +294,8 @@ static void context_reset(void)
 	if (environ_cb(RETRO_ENVIRONMENT_GET_HW_RENDER_INTERFACE, (void *)&rsx) && rsx &&
 	    rsx->interface_version == RETRO_HW_RENDER_INTERFACE_RSX_VERSION &&
 	    !(rc = rsxkit_core_attach(rsx->context, RSX_W, RSX_H)) &&
-	    (rc = salsa64_rdp_core_begin((uint8_t *)rsx->io_address + rsx->io_used, rsx->io_size - rsx->io_used, &shared)))
+	    (rc = salsa64_rdp_core_begin((uint8_t *)rsx->io_address + rsx->io_used, rsx->io_size - rsx->io_used,
+	                                 strcmp(option("salsa64_scale"), "320x240") ? 0 : 1, &shared)))
 		rsxkit_core_detach();
 	rsx_ready = !rc;
 	if (rsx_ready) {
@@ -270,25 +311,63 @@ static void context_reset(void)
 	}
 }
 
+/* A game may start its next picture in the buffer the VI still shows, and move the VI to the other buffer
+ * only later: Donkey Kong 64 draws at the start of the second field of each buffer. With one picture a field
+ * and the drawing done at once, the new picture would be on screen before the older one in the other buffer:
+ * all that moves shakes. So a buffer redrawn while the VI stays on it keeps its last picture on screen until
+ * the VI moves. A game with one buffer never moves it: after HOLD_FIELDS it is shown as drawn. */
+#define HOLD_FIELDS 8
+
 static bool show_rsx(const struct salsa64_vi_frame *f)
 {
-	static const rsxkit_view view = { RSXKIT_SCALE_FIT, RSXKIT_FILTER_LINEAR, 4.0f / 3.0f };
-	static const struct salsa64_overscan crop;
-	struct retro_rsx_image image = { 0, 0, RSX_W, RSX_H };
+	static struct retro_rsx_image image = { 0, 0, RSX_W, RSX_H }, part;
+	static rsxkit_rect shown;
+	static uint32_t last_origin, held;
+	static bool have_image, redrawn, as_drawn;
+	struct salsa64_rdp_present_info p;
 	rsxkit_rect r;
-	bool drawn;
+	bool hold = false;
 
 	salsa64_rdp_vi(f);
-	rsxkit_core_frame_begin();
-	drawn = salsa64_rdp_present(f, n64.bus.vi.fields, &view, &crop, &r);
-	if (drawn) {
-		rsxkit_core_frame_image(&image.offset, &image.pitch);
-		rsx->set_image(rsx->handle, &image);
-		t_frontend -= now_us();
-		video_cb(RETRO_HW_FRAME_BUFFER_VALID, RSX_W, RSX_H, 0);
-		t_frontend += now_us();
+	salsa64_rdp_present_draw(false);
+	if (!salsa64_rdp_present(f, n64.bus.vi.fields, &view, &crop, &r) || !salsa64_rdp_last_present(&p)) {
+		have_image = false;
+		return false;
 	}
-	return drawn;
+	if (f->origin != last_origin || !have_image) {
+		last_origin = f->origin;
+		redrawn = as_drawn = false;
+		held = 0;
+	} else if (!as_drawn) {
+		if (!p.age)
+			redrawn = true;
+		if (redrawn && ++held > HOLD_FIELDS)
+			as_drawn = true;
+		hold = redrawn && !as_drawn;
+	}
+	if (!hold) {
+		rsxkit_core_frame_begin();
+		if (!salsa64_rdp_present_again(&view, &crop, &r)) {
+			have_image = false;
+			return false;
+		}
+		rsxkit_core_frame_image(&image.offset, &image.pitch);
+		have_image = true;
+		shown = r;
+	}
+	/* The engine draws a cropped picture smaller, with a black frame. The frontend gets only the part with the
+	 * picture, so it fills the screen. */
+	part = image;
+	if (crop.left && shown.x >= 0 && shown.y >= 0 && shown.w && shown.h && shown.x + shown.w <= RSX_W && shown.y + shown.h <= RSX_H) {
+		part.offset += (uint32_t)shown.y * image.pitch + (uint32_t)shown.x * 4;
+		part.width = shown.w;
+		part.height = shown.h;
+	}
+	rsx->set_image(rsx->handle, &part);
+	t_frontend -= now_us();
+	video_cb(RETRO_HW_FRAME_BUFFER_VALID, part.width, part.height, 0);
+	t_frontend += now_us();
+	return true;
 }
 #endif
 
@@ -566,19 +645,21 @@ static bool rom_open(const char *path)
 
 void retro_set_environment(retro_environment_t cb)
 {
+	static const struct retro_variable vars[] = {
+#ifdef N64_REC
+		{ "salsa64_cpu", "Processor (applies on Restart); Recompiler|Interpreter" },
+#endif
+		{ "salsa64_scale", "Drawing resolution (applies when the game is started again); 640x480|320x240" },
+		{ "salsa64_filter", "Picture filter; Smooth|Sharp" },
+		{ "salsa64_aspect", "Aspect ratio; 4:3|16:9" },
+		{ "salsa64_crop", "Crop the borders; Off|Small|Medium|Large" },
+		{ NULL, NULL },
+	};
 	struct retro_log_callback log;
 	environ_cb = cb;
 	if (cb(RETRO_ENVIRONMENT_GET_LOG_INTERFACE, &log))
 		log_cb = log.log;
-#ifdef N64_REC
-	{
-		static const struct retro_variable vars[] = {
-			{ "salsa64_cpu", "Processor (applies on Reset); Recompiler|Interpreter" },
-			{ NULL, NULL },
-		};
-		cb(RETRO_ENVIRONMENT_SET_VARIABLES, (void *)vars);
-	}
-#endif
+	cb(RETRO_ENVIRONMENT_SET_VARIABLES, (void *)vars);
 }
 void retro_set_video_refresh(retro_video_refresh_t cb) { video_cb = cb; }
 void retro_set_audio_sample(retro_audio_sample_t cb) { (void)cb; }
@@ -594,8 +675,8 @@ void retro_deinit(void) {}
 void retro_get_system_info(struct retro_system_info *info)
 {
 	memset(info, 0, sizeof *info);
-	info->library_name = "Salsa64 (experiment)";
-	info->library_version = "0";
+	info->library_name = "Salsa64";
+	info->library_version = "0.2.16";
 	info->valid_extensions = "z64|n64|v64";
 	info->need_fullpath = true;
 }
@@ -603,11 +684,8 @@ void retro_get_system_info(struct retro_system_info *info)
 void retro_get_system_av_info(struct retro_system_av_info *info)
 {
 	memset(info, 0, sizeof *info);
-	info->geometry.base_width = 320;
-	info->geometry.base_height = 240;
-	info->geometry.max_width = MAX_W;
-	info->geometry.max_height = MAX_H;
-	info->geometry.aspect_ratio = 4.0f / 3.0f;
+	options_read(false);
+	geometry(&info->geometry);
 	info->timing.fps = tv == SALSA64_TV_PAL ? 50.0 : 60000.0 / 1001.0;
 	info->timing.sample_rate = AUDIO_RATE;
 }
@@ -640,13 +718,15 @@ static bool start(void)
 	rec_stop();
 #endif
 	gfx_tasks = fields = audio_n = audio_pos = 0;
+	n64_left_out = 0;
+	left_out_said = false;
 	cycles = 0;
 	raster_reset();
 	salsa64_n64_init(&n64, rdram, SALSA64_RDRAM_MAX);
 	salsa64_cpu_set_idle(&n64.cpu, true);
 	n64.bus.rdram_written = rdram_written;
 	salsa64_gfx_sync_init(&gfx_sync, gfx_st, &n64.bus, &sink);
-	gfx_sync.backend.turbo3d = gfx_sync.backend.acclaim = true;
+	gfx_sync.backend.turbo3d = true;  /* not acclaim: its file is left out (left_out.c) */
 	salsa64_rsp_set_gfx(&n64.bus, &gfx_sync.backend);
 	salsa64_rsp_set_dpc(&n64.bus, &gfx_sync.dpc);
 	salsa64_audio_sync_init(&aud_sync, aud_st, &n64.bus);
@@ -754,6 +834,10 @@ static void log_times(void)
 	}
 	if (fields == 60)
 		say(RETRO_LOG_INFO, "memory left: %u KB", free_kb());
+	if (n64_left_out && !left_out_said) {
+		left_out_said = true;
+		say(RETRO_LOG_WARN, "this game draws with a part of Salsa64 that this core leaves out for its licence: no picture");
+	}
 	t_line = now;
 	t_emulate = t_lists = t_draw = t_frontend = 0;
 }
@@ -763,6 +847,11 @@ void retro_run(void)
 	uint64_t t;
 	if (!loaded)
 		return;
+	{
+		bool changed = false;
+		if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE, &changed) && changed)
+			options_read(true);
+	}
 	saves_from_file();
 	read_pad();
 	t = now_us();

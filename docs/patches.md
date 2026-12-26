@@ -59,7 +59,7 @@ of the commit's title. Newer commits have no number.
 | [0040](https://github.com/HunterBowTen/RetroArch/commit/a855ca0e752e14431f383121e1ca9392b7392184) | menu | The menu no longer draws a system icon that a list refresh has freed, which could freeze the console at the end of a scan |
 | [0041](https://github.com/HunterBowTen/RetroArch/commit/e674af36e1011eadc62a361beaa62fe6a8ffda16) | net | At a start into the menu, looks for a newer RetroRSX in the background and shows what is new, with Remind Me Later and Skip This Version; Settings > Core > Updater Settings turns it off |
 | [0042](https://github.com/HunterBowTen/RetroArch/commit/2a5594120059513391fc8ae07263d90e64b4e340) | rsx | RSX driver: letters in the lists and boxes of Ozone and XMB are no longer stretched by a third, and text stays inside its box |
-| [358d388](https://github.com/HunterBowTen/RetroArch/commit/358d388182) | ps3 | Launchers named `external_*` start emulators that are applications of their own ([external emulators](external-emulators.md)): RetroRSX never starts with one, and their game lists use the emulator's own folder on the internal drive |
+| [358d388](https://github.com/HunterBowTen/RetroArch/commit/358d388182) | ps3 | Launchers named `external_*` start emulators that are applications of their own ([external emulators](internal/external-emulators.md); none in this release): RetroRSX never starts with one, and their game lists use the emulator's own folder on the internal drive |
 | [56e2730](https://github.com/HunterBowTen/RetroArch/commit/56e2730593) | ps3 | A game started from a playlist uses its own core's info for rewind and netplay, not that of the core before |
 | [c8d4a3f](https://github.com/HunterBowTen/RetroArch/commit/c8d4a3f366) | ps3 | A game without a save gets the one RetroArch PSX CE has for it, copied to the running core's save folder ([what carries over](updating.md#saves-from-retroarch-psx-ce)); `retrorsx/import_saves.c` |
 | [a837e9e](https://github.com/HunterBowTen/RetroArch/commit/a837e9e483) | ps3 | Places in the menu order for the Sega CD, SG-1000, ColecoVision, Pokémon Mini and Game & Watch lists |
@@ -115,6 +115,9 @@ Ozone with its assets 30 FPS, and XMB with any wallpaper image, 1080p or 720p, 3
 The packages ship Ozone's fonts and icons and XMB's Monochrome icons and font, trimmed to
 the systems in `cores.txt` by `scripts/xmb-assets.py` (Ozone adds about 6.5 MB). The icons beside
 the games come in colour in both menus, from [`assets/game-icons`](../assets/game-icons/README.md): files, not a patch.
+The buttons in Ozone's footer (OK, Back, Search) and in the input settings are the PS3 controller's own, Cross, Circle,
+Square, Triangle, Select, Start, L1 to R2 and the D-pad, from [`assets/button-glyphs`](../assets/button-glyphs/README.md):
+RetroArch's icons show the same four dots for every face button.
 Cores may still show their own missing-file messages.
 
 ### Fixes from hardware testing
@@ -185,6 +188,7 @@ needs testing because of the loop errors below.
 - **mrboom-libretro** — [0001-psl1ght-build-ibxm](../patches/cores/mrboom-libretro/0001-psl1ght-build-ibxm.patch)
 - **neocd_libretro** — [0001-psl1ght-own-stol](../patches/cores/neocd_libretro/0001-psl1ght-own-stol.patch), [0002-psl1ght-unhide-vsnprintf](../patches/cores/neocd_libretro/0002-psl1ght-unhide-vsnprintf.patch)
 - **nestopia** — [0001-ps3-stdint-limits](../patches/cores/nestopia/0001-ps3-stdint-limits.patch)
+- **Salsa64** — [0001-libretro-core](../patches/cores/Salsa64/0001-libretro-core.patch): Salsa64's engine as the Nintendo 64 core; its libretro side is `src/n64-core`, and three GPLv2-only files are left out
 - **NotDC-PS3** — [0001-libretro-core](../patches/cores/NotDC-PS3/0001-libretro-core.patch): NotDC as a core; its libretro side is `src/dreamcast-core`. Not in the packages yet
 - **pcsx_rearmed** — [0001-dynarec-init-fallback](../patches/cores/pcsx_rearmed/0001-dynarec-init-fallback.patch), [0002-psl1ght-maxpathlen](../patches/cores/pcsx_rearmed/0002-psl1ght-maxpathlen.patch), [0003-lightrec-elfv1-function-descriptors](../patches/cores/pcsx_rearmed/0003-lightrec-elfv1-function-descriptors.patch)
 - **picodrive** — [0001-ps3-optional-ps3mapi](../patches/cores/picodrive/0001-ps3-optional-ps3mapi.patch), [0002-ps3-sh2-recompiler](../patches/cores/picodrive/0002-ps3-sh2-recompiler.patch)

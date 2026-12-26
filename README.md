@@ -13,9 +13,9 @@ RetroRSX installs alongside the official version and keeps its cores, settings a
 ## Play your first game
 
 You need a PS3 that can install homebrew packages. We tested on custom firmware (CFW).
-HEN is untested.
+It is expected to work on HEN, not yet tested.
 
-- **Full package** (~250 MB) includes all 45 cores and Mr.Boom.
+- **Full package** (~250 MB) includes all 46 cores and Mr.Boom.
 - **[Portable package][pkg_portable]** (~10 MB) includes just the menu. [Download cores](docs/online.md#core-downloader) as you need them.
 
 [Back up your saves](docs/updating.md#back-up-first) before updating.
@@ -33,7 +33,7 @@ Some systems also need [BIOS files](docs/bios.md).
 
 ### Notes
 
-- Sega 32X games now run up to three times faster: Knuckles' Chaotix plays at a steady 60 FPS. Needs custom firmware with Cobra.
+- Sega 32X games now run up to three times faster: Knuckles' Chaotix plays at a steady 60 FPS. Needs custom firmware with Cobra, or HEN (not yet tested on HEN).
   [Test results](docs/cores.md#consoles-and-handhelds)
 - **CRT TV Picture (480i, Steadier)** makes games flicker less on a real tube TV, handheld games most of all. It draws every line of the
   game twice, so both halves of the TV's interlaced picture match. Connect the PS3 with an AV cable at 480i or 576i, then turn it on in the
@@ -42,14 +42,15 @@ Some systems also need [BIOS files](docs/bios.md).
 - **For a real 240p picture on a CRT TV, use [CRT Toolset](https://github.com/Gabarsolon/ps3-240p)** by Gabarsolon, a separate app for custom firmware 4.93. Turn 240p on
   there, then start RetroRSX and turn on **CRT TV Picture (480i, Steadier)**: RetroRSX can't switch the TV to 240p itself.
   [How to set it up](docs/online.md#crt-tv-240p)
-- For Nintendo 64 games, install [Salsa64](https://github.com/ricowp81/Salsa64/releases): RetroRSX lists the
-  games and starts this emulator, but doesn't include it. [How to set it up](docs/external-emulators.md) (experimental)
+- **Nintendo 64 games now play inside RetroRSX,** with nothing else to install: Super Mario 64, Donkey Kong 64 and
+  Majora's Mask ran on a PS3. The core is built from the engine of [Salsa64](https://github.com/ricowp81/Salsa64) by ricowp81.
+  Needs custom firmware with Cobra, or HEN (not yet tested on HEN). [What works](docs/nintendo-64.md) (experimental)
 - Coming from [RetroArch_PSX_CE](https://github.com/crystalct/RetroArch_PSX_CE)? Its in-game saves work out of the box: start a game
   and RetroRSX picks up your progress. Keep it installed until you have opened your games. [What carries over](docs/updating.md#saves-from-retroarch-psx-ce)
 
 ## Guides
 
-- [Installation and file locations](docs/installing.md) · [USB drives](docs/usb-drives.md) · [Nintendo 64](docs/external-emulators.md) · [Updates and backups](docs/updating.md)
+- [Installation and file locations](docs/installing.md) · [USB drives](docs/usb-drives.md) · [Nintendo 64](docs/nintendo-64.md) · [Updates and backups](docs/updating.md)
 - [Controls and saves](docs/playing-games.md) · [Settings](docs/configuring.md) · [Netplay and downloads](docs/online.md) · [Troubleshooting](docs/troubleshooting.md)
 - [Build from source](docs/building.md) · [PS3 patches](docs/patches.md) · [Test checklist](docs/ps3-test-checklist.md) · [Releasing](docs/releasing.md)
 

@@ -10,9 +10,9 @@ To set one up, see [configure the main features](configuring.md).
 
 | Feature | What you get | Checked on | More |
 | --- | --- | --- | --- |
-| 45 cores | Consoles, handhelds, arcade, computers and game engines | PS3: 37 of 47 system and core pairs | [Systems and cores](cores.md) |
+| 46 cores | Consoles, handhelds, arcade, computers and game engines | PS3: 38 of 48 system and core pairs | [Systems and cores](cores.md) |
 | PlayStation at full speed | PCSX-ReARMed with a working recompiler: Tekken 3 at 60 FPS | PS3 | [Choosing a core](playing-games.md#choosing-a-core) |
-| 32X at full speed | PicoDrive with a working recompiler: Knuckles' Chaotix at 60 FPS, 30 without it. Needs Cobra | PS3 (one game) | [Choosing a core](playing-games.md#choosing-a-core) |
+| 32X at full speed | PicoDrive with a working recompiler: Knuckles' Chaotix at 60 FPS, 30 without it. Needs Cobra, or HEN (not yet tested) | PS3 (one game) | [Choosing a core](playing-games.md#choosing-a-core) |
 | Save states | Save and load anywhere, with a small screenshot | PS3 (loading hung in mGBA and Beetle VB on 19 December; not seen again on the 21st, cause unknown) | [Save and resume](playing-games.md#save-and-resume) |
 | Resume where you left off | 17 cores save on exit and load on start | PS3 for 15 cores; ProSystem and Handy in RPCS3 only | [Resume](online.md#resume-where-you-left-off) |
 | Rewind | Hold a button to play backwards | PS3: full speed on NES, SNES, Mega Drive and Game Boy | [Rewind](online.md#rewind) |
@@ -59,7 +59,7 @@ All of these need the PS3 connected to the internet.
 | --- | --- | --- | --- |
 | Installs beside RetroArch | Its own title ID (`RRSX00001`), settings and saves | PS3 | [Updating](updating.md) |
 | Saves from RetroArch PSX CE | In-game saves of the older PS3 port, picked up when you start a game | PS3 (SNES, with a test save); the other systems in tests on a computer | [What carries over](updating.md#saves-from-retroarch-psx-ce) |
-| Nintendo 64 | Lists your games and starts Salsa64, which you install separately | RPCS3 (experimental, no real games) | [External emulators](external-emulators.md) |
+| Nintendo 64 | A core built from Salsa64's engine: nothing else to install | PS3 (experimental; three games) | [Nintendo 64](nintendo-64.md) |
 | Back to multiMAN | Quit a game started from multiMAN's Retro column and return there | RPCS3 (experimental) | [multiMAN](usb-drives.md#launching-from-multiman) |
 
 ## Not supported
@@ -68,7 +68,7 @@ All of these need the PS3 connected to the internet.
   interface, and this build has no filters. The
   [CRT filter](online.md#crt-filter) is RetroRSX's own replacement.
 - **Cores too slow for a PS3**: see [not included](cores.md#not-included).
-- **HEN** is untested.
+- **HEN:** expected to work, not yet tested.
 
 ## Menu style
 

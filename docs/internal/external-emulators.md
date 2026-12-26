@@ -1,6 +1,9 @@
 # External emulators
 
-Built on 24 December 2026. For players: [external emulators](../external-emulators.md).
+Built on 24 December 2026.
+
+**Salsa64's launcher was taken out on 26 December 2026:** Nintendo 64 is a core now ([for players](../nintendo-64.md)). No launcher ships;
+what is said about Salsa64 below is kept for the record.
 
 **NotDC's launcher was taken out the same day:** RetroRSX has [its engine as a core](dreamcast-core-next.md), and NotDC 0.8.3 couldn't open the chosen game.
 What is said about NotDC below is kept for the record.

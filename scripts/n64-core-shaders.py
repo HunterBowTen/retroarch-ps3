@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""EXPERIMENT (see scripts/n64-core.sh): cuts the compiled shaders of Salsa64's graphics library
-(lib/rsxkit, MIT) out of its released program, for a machine without Nvidia's Cg toolkit.
+"""Cuts the compiled shaders of Salsa64's graphics library (lib/rsxkit, MIT) out of its released program,
+for third_party/rsxkit-shaders: PSL1GHT's cgcomp needs Nvidia's Cg toolkit, which build machines lack.
 
   n64-core-shaders.py EBOOT.elf OUTDIR
 

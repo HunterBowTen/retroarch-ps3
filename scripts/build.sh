@@ -218,7 +218,12 @@ build_core() {
   if [ "$core" = notdc ]; then
     key="$key $(cat "$ROOT"/src/dreamcast-core/* "$RA/libretro-common/include/libretro_rsx.h" | shasum -a 256 | cut -c1-16)"
   fi
-  if [ -f "$OUT/$core.a" ] && [ "$(cat "$OUT/$core.a.key" 2>/dev/null)" = "$key" ]; then
+  # So is Salsa64's (Nintendo 64), with the compiled shaders of its graphics library.
+  if [ "$core" = salsa64 ]; then
+    key="$key $(cat "$ROOT"/src/n64-core/* "$ROOT"/third_party/rsxkit-shaders/* "$RA/libretro-common/include/libretro_rsx.h" | shasum -a 256 | cut -c1-16)"
+  fi
+  if [ -f "$OUT/$core.a" ] && [ "$(cat "$OUT/$core.a.key" 2>/dev/null)" = "$key" ] &&
+     { [ "$core" != salsa64 ] || [ -f "$OUT/$core.ld" ]; }; then
     # The library may come from another run's cache, without its source, which holds the
     # system files that ship_system_files copies.
     if grep -v '^#' "$ROOT/system-files.txt" | cut -f1 | grep -qxF "$core"; then
@@ -250,6 +255,11 @@ build_core() {
     echo "host objects in the library ($foreign)" > "$RUN/$core"
     say "core $core: $foreign objects in $lib are not PowerPC"
     return 1
+  fi
+  # Salsa64's linker script for its code cache goes with the library: link_core needs it, and a
+  # library from another run's cache comes without its source.
+  if [ "$core" = salsa64 ]; then
+    cp "$tree/mk/rec-cache.ld" "$OUT/$core.ld" || { echo "no mk/rec-cache.ld" > "$RUN/$core"; return 1; }
   fi
   cp "$lib" "$OUT/$core.a" && printf '%s\n' "$key" > "$OUT/$core.a.key"
 }
@@ -287,11 +297,12 @@ build_external() {
     return
   fi
   cflags="-O2 -mcpu=cell -Wall -std=gnu99 -I$PS3DEV/ppu/include -DRETRORSX_ID=\"$TITLE_ID\""
-  key="$(cat "$src"/*.[ch] "$src"/info/* | shasum -a 256 | cut -c1-16) $cflags $TOOLCHAIN_ID"
+  key="$(cat "$src"/*.[ch] "$src"/info/* 2>/dev/null | shasum -a 256 | cut -c1-16) $cflags $TOOLCHAIN_ID"
   [ "$(cat "$EXTERNAL_OUT/key" 2>/dev/null)" = "$key" ] && return 0
   say "external emulators: building the launchers"
   rm -rf "$EXTERNAL_OUT" && mkdir -p "$EXTERNAL_OUT/obj" && : > "$log" || return 1
   for info in "$src"/info/external_*_libretro.info; do
+    [ -f "$info" ] || continue  # none in this release: the Nintendo 64 is a core
     id="$(basename "$info" _libretro.info)"
     # shellcheck disable=SC2086
     ppu-gcc $cflags -DEMULATOR="\"${id#external_}\"" "$src"/*.c -L"$PS3DEV/ppu/lib" \
@@ -304,15 +315,30 @@ build_external() {
   printf '%s\n' "$key" > "$EXTERNAL_OUT/key"
 }
 
+# A core's info file: our own for a core whose libretro side is in src/, else libretro's.
+core_info() {
+  local own
+  own="$(ls "$ROOT"/src/*/"$1"_libretro.info 2>/dev/null | head -n 1)"
+  if [ -n "$own" ]; then printf '%s\n' "$own"; else printf '%s\n' "$INFO_SRC/$1_libretro.info"; fi
+}
+
 # Links RetroArch with a core into $OUT/<core>_libretro_psl1ght.SELF.
 link_core() {
-  local core="$1"
+  local core="$1" ld
   local log="$LOGS/link-$core.log"
+  local extra=()
   say "core $core: linking RetroArch"
   cp "$OUT/$core.a" "$RA/libretro_psl1ght.a"
   # The ELF depends only on RetroArch's objects, so a new core would not relink it.
   rm -f "$RA/retroarch_psl1ght.elf" "$RA/retroarch_psl1ght.self"
-  ( cd "$RA" && CFLAGS="$RA_CFLAGS" $MAKE -f Makefile.psl1ght -j"$JOBS" "$MACHDEP" "$RA_OBJ" "${RA_IDS[@]}" ${RA_CC[@]+"${RA_CC[@]}"} ) > "$log" 2>&1 < /dev/null &&
+  if [ "$core" = salsa64 ]; then
+    # The recompiler's code cache for HEN: 32 MB at the end of the text segment, the one place where HEN lets a
+    # program write code. Salsa64's linker script puts it there (docs/internal/n64-core-memory.md).
+    ld="$(cd "$RA" && $MAKE -s -f Makefile.psl1ght info "$MACHDEP" | sed -n 's/^LDFLAGS: //p')" && [ -n "$ld" ] ||
+      { echo "link failed" > "$RUN/$core"; return 1; }
+    extra=("LDFLAGS=$ld -T $OUT/$core.ld -T lv2.ld")
+  fi
+  ( cd "$RA" && CFLAGS="$RA_CFLAGS" $MAKE -f Makefile.psl1ght -j"$JOBS" "$MACHDEP" "$RA_OBJ" "${RA_IDS[@]}" ${RA_CC[@]+"${RA_CC[@]}"} ${extra[@]+"${extra[@]}"} ) > "$log" 2>&1 < /dev/null &&
     [ -f "$RA/retroarch_psl1ght.self" ] ||
     { echo "link failed" > "$RUN/$core"; show_tail "$log"; return 1; }
   cp "$RA/retroarch_psl1ght.self" "$OUT/${core}_libretro_psl1ght.SELF"
@@ -571,7 +597,7 @@ new_stage() {
   # installs have names. The full package gets its cores' own below.
   if [ $# -eq 0 ]; then
     for core in $(grep -v '^#' "$ROOT/cores.txt" | awk '{print $3}' | sort -u); do
-      info="$INFO_SRC/${core}_libretro.info"
+      info="$(core_info "$core")"
       if [ -f "$info" ]; then cp "$info" "$stage/USRDIR/info/"; fi
     done
   fi
@@ -650,9 +676,9 @@ if [ -n "$systems" ]; then
     rm -rf "$zipdir" && mkdir -p "$zipdir/cores" "$zipdir/info"
     cp "$OUT/${core}_libretro_psl1ght.SELF" "$stage/USRDIR/cores/"
     cp "$OUT/${core}_libretro_psl1ght.SELF" "$zipdir/cores/"
-    if [ -f "$INFO_SRC/${core}_libretro.info" ]; then
-      cp "$INFO_SRC/${core}_libretro.info" "$stage/USRDIR/info/"
-      cp "$INFO_SRC/${core}_libretro.info" "$zipdir/info/"
+    if [ -f "$(core_info "$core")" ]; then
+      cp "$(core_info "$core")" "$stage/USRDIR/info/"
+      cp "$(core_info "$core")" "$zipdir/info/"
     else
       say "warning: no ${core}_libretro.info in libretro-core-info"
     fi

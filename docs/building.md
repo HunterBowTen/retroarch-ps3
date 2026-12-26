@@ -134,8 +134,8 @@ The build script tries them in that order:
 3. Remaining candidates are skipped. A system with no successful core is omitted.
 
 A core can serve more than one system. For 0.2.0, the full build
-selects 40 defaults and 7 alternates. Genesis Plus GX and PicoDrive each
-appear twice, leaving 45 distinct executables. To check a new full build,
+selects 41 defaults and 7 alternates. Genesis Plus GX and PicoDrive each
+appear twice, leaving 46 distinct executables. To check a new full build,
 run these commands before building a smaller selection:
 
 ```sh
@@ -210,7 +210,8 @@ fetched at pinned commits during the build.
 | [cores.txt](../cores.txt) | Systems, core preference order, source repositories, pinned commits, and build arguments |
 | [patches/cores/](../patches/cores/) | Local core patches, grouped by source repository |
 | [scripts/build.sh](../scripts/build.sh) | Fetch, patch, compile, link, and package |
-| [src/external-emulators/](../src/external-emulators/) | Launchers for emulators that are PS3 applications of their own ([how they work](internal/external-emulators.md)) |
+| [src/external-emulators/](../src/external-emulators/) | Launchers for emulators that are PS3 applications of their own ([how they work](internal/external-emulators.md)); none ships in this release |
+| [src/n64-core/](../src/n64-core/) | The libretro side of the Nintendo 64 core; the engine is Salsa64's, fetched at the commit in cores.txt. Its compiled shaders are in [third_party/rsxkit-shaders](../third_party/rsxkit-shaders/) |
 | [src/usb-drives/](../src/usb-drives/) | RetroRSX's own code for NTFS and exFAT USB drives, built with libntfs_ext and FatFs (pinned in versions.env) |
 
 On the PS3, each core is a separate executable linked with RetroArch. The launcher

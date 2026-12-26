@@ -53,26 +53,9 @@ static bool choose_playcube(const struct emulator *emu, const char *game)
          && write_line(path, line);
 }
 
-/* Salsa64 0.2.9 and later open the game named in rom.txt, beside the PARAM.SFO,
- * and delete the file. They take it as an argument too, but then they leave an
- * old rom.txt there; webMAN MOD uses the file, and its author tested the file
- * on a PS3 (docs/uso-ps3.md, issue 25 in github.com/ricowp81/Salsa64). */
-static bool choose_salsa64(const struct emulator *emu, const char *game)
-{
-   char path[512];
-   if (!title_path(emu, "rom.txt", path, sizeof(path)))
-      return false;
-   unlink(path);
-   if (!game)
-      return true;
-   return strlen(game) <= 250 && write_line(path, game); /* its own limit */
-}
-
 static const struct emulator emulators[] = {
    { "playcube", "PlayCube", "SCZG00001",
      "ROMS/gamecube on a FAT32 USB drive, or /dev_hdd0/GCISO", choose_playcube },
-   { "salsa64", "Salsa64", "SLSA00064",
-     "ROMS/n64 on a FAT32 USB drive, or /dev_hdd0/salsa64", choose_salsa64 },
 };
 
 const struct emulator *emulator_find(const char *id)

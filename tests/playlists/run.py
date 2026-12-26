@@ -148,20 +148,18 @@ else:
 reset()
 templates = Path("/pkg/defaults/playlists")
 n64 = "Nintendo - Nintendo 64.lpl"
-Path("/pkg/cores").mkdir()
-Path("/pkg/cores/external_salsa64_libretro_psl1ght.SELF").touch()
 generate = [sys.executable, "-I", "/src/scripts/playlists.py", "/tmp", "/src/cores.txt", "RRSX00001", str(templates)]
 subprocess.run(generate, check=True)
-app = json.loads((templates / n64).read_text())
-check("release keeps the Salsa64 launcher", app["default_core_path"].endswith("/external_salsa64_libretro_psl1ght.SELF")
-      and app["internal_content_dir"] == "/dev_hdd0/salsa64")
+check("portable: the N64 list asks for a core, and is no external emulator's",
+      json.loads((templates / n64).read_text())["default_core_path"] == "DETECT"
+      and "internal_content_dir" not in (templates / n64).read_text())
 check("no lists for Dreamcast and GameCube, left for later",
       not [n for n in ("Sega - Dreamcast", "Nintendo - GameCube") if (templates / f"{n}.lpl").exists()])
 subprocess.run(generate + ["salsa64"], check=True)
 games("/ntfs1a:", "n64", ["Example.z64"])
 follow("/ntfs1a:/")
 native = json.loads((LISTS / n64).read_text())
-check("the N64 core wins over the external launcher on NTFS",
+check("the N64 core's list, with games on NTFS",
       native["scan_content_dir"] == "/ntfs1a:/ROMS/n64" and "internal_content_dir" not in native
       and native["default_core_path"] == "/dev_hdd0/game/RRSX00001/USRDIR/cores/salsa64_libretro_psl1ght.SELF"
       and native["default_core_name"] == "Nintendo - Nintendo 64 (Salsa64)")

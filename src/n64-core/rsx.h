@@ -15,7 +15,7 @@ void rsxkit_core_frontend_drew(void);
 
 /* rdp_core.c: starts the drawing code. Its 30 MB of memory shared with the RSX go into `room` (the part of the
  * frontend's buffer that a core may use) if they fit, else into a buffer of its own. 0 on success. */
-int salsa64_rdp_core_begin(void *room, uint32_t bytes, bool *shared);
+int salsa64_rdp_core_begin(void *room, uint32_t bytes, uint32_t scale, bool *shared);
 /* Ends it and gives a buffer of its own back (salsa64_rdp_shutdown keeps it). */
 void salsa64_rdp_core_end(void);
 #endif

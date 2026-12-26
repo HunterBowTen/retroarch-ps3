@@ -3,13 +3,13 @@
 Four things make a working set-up: the RetroRSX package, a core for each system,
 that system's BIOS when it needs one, and your games in the right folders.
 
-You need a PS3 that installs homebrew packages (CFW; HEN is untested).
+You need a PS3 that installs homebrew packages (CFW; expected to work on HEN, not yet tested).
 
 ## 1. RetroRSX
 
 | Package | Size | Choose it when |
 | --- | --- | --- |
-| `retrorsx-0.2.0-full.pkg` | ~250 MB | You want all 45 cores at once. Works offline, except bezels, box art and the online features. |
+| `retrorsx-0.2.0-full.pkg` | ~250 MB | You want all 46 cores at once. Works offline, except bezels, box art and the online features. |
 | `retrorsx-0.2.0-portable.pkg` | ~10 MB | You want the menu alone and will add cores yourself. |
 
 1. Copy the package to the root of a [FAT32 USB drive](usb-drives.md#drive-format). The PS3's

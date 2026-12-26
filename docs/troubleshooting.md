@@ -45,7 +45,7 @@ with the dynamic recompiler. Check **Quick Menu → Core Options → System → 
 Recompiler**, restart the content and compare. If a title crashes, try disabling
 it and report both results. HEN performance is unverified.
 
-32X games need Cobra for full speed: Knuckles' Chaotix ran at 60 FPS with PicoDrive's
+32X games need Cobra's PS3MAPI (HEN has it too, untested) for full speed: Knuckles' Chaotix ran at 60 FPS with PicoDrive's
 recompiler and 30 without. Check **Quick Menu → Core Options → Performance → Dynamic
 Recompilers**, then restart the game.
 

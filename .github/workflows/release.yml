@@ -148,6 +148,7 @@ jobs:
           path: |
             build/out/*.a
             build/out/*.a.key
+            build/out/*.ld
           key: cores-${{ needs.prepare.outputs.toolchain_key }}-${{ matrix.shard.systems }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: cores-${{ needs.prepare.outputs.toolchain_key }}-${{ matrix.shard.systems }}-
       - name: Build ${{ matrix.shard.systems }}
@@ -163,6 +164,7 @@ jobs:
           path: |
             build/out/*.a
             build/out/*.a.key
+            build/out/*.ld
           key: cores-${{ needs.prepare.outputs.toolchain_key }}-${{ matrix.shard.systems }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Results
         if: always()

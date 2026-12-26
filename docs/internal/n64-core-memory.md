@@ -110,7 +110,7 @@ The type comes from Salsa64's table of games; the log names it.
 
 | Console | Memory | Tried |
 | --- | --- | --- |
-| HEN | 32 MB at the end of the text segment, after Salsa64's own test of it | no |
+| HEN | 32 MB at the end of the text segment, after Salsa64's own test of it. If the test fails: PS3MAPI, as on custom firmware (HEN's payload has the same call) | no |
 | Custom firmware with Cobra | 16 MB from PS3MAPI (syscall 8, opcode 0x33), else 8 or 4 | yes, on the test PS3: 16 MB, kept on Reset |
 | RPCS3 | none (`80010003`): interpreter | yes, also after Reset |
 
@@ -121,7 +121,8 @@ The type comes from Salsa64's table of games; the log names it.
 - **Memory on custom firmware:** the 16 MB come on top of the 32 MB in the program, which then sit unused, and the
   recompiler's tables take about 7 MB more. `REC=0` builds a core without any of it.
 - **Core option** *Processor*: Recompiler or Interpreter, applied on Reset. If a start ends in the test on HEN, its file
-  `n64-recompiler-test.txt` in the saves folder makes the next start use the interpreter; delete it to test again.
+  `n64-recompiler-test.txt` in the saves folder makes the next start skip the text segment and ask PS3MAPI; delete it
+  to test again.
 - All functions of the program share one TOC, which the recompiler checks for before it starts.
 
 **Test on a PS3:** not done yet. The cases are in [n64-core-ps3-test.md](n64-core-ps3-test.md).

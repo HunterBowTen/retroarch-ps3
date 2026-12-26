@@ -76,6 +76,8 @@ arcade-mame    2  mame2003_plus        https://github.com/libretro/mame2003-plus
 # the speed is not measured yet. See docs/internal/fbneo-system32.md.
 # arcade-segas32 1  fbneo_segas32        https://github.com/libretro/FBNeo.git                       master     4985829256c84f298c481139585bbe1800470990  Makefile           src/burner/libretro  SUBSET=segas32 REGEN_HEADERS=1
 arcade-midway  1  mame2003_midway      https://github.com/libretro/mame2003_midway.git             master     fb5fb047d0efd9fdc9d56e50fa377f5e47569d35  Makefile           .                    -
+# Salsa64's engine (0.2.16) with our libretro side, src/n64-core: patches/cores/Salsa64 adds its makefile.
+n64            1  salsa64              https://github.com/ricowp81/Salsa64.git                     main       69b4d844df702a9f138bd8fe5689eda4f607e8b0  Makefile.libretro  .                    -
 psx            1  pcsx_rearmed         https://github.com/libretro/pcsx_rearmed.git                master     e18c57469424764a191275868fa292da5899cb42  Makefile.libretro  .                    -
 wonderswan     1  mednafen_wswan       https://github.com/libretro/beetle-wswan-libretro.git       master     4b01295838ea89e3f1355bbe4cb5cf98aa6108cd  Makefile           .                    -
 msx            1  bluemsx              https://github.com/libretro/blueMSX-libretro.git            master     75de53a3c851e1e951f09add6b59314cdf06b46b  Makefile           .                    -

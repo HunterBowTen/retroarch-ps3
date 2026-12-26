@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""n64.py: the test of the experimental Nintendo 64 core on a PS3. The cases: docs/internal/n64-core-ps3-test.md.
+"""n64.py: the test of the Nintendo 64 core on a PS3. The cases: docs/internal/n64-core-ps3-test.md.
 
-  files SALSA64_SOURCE   on the Mac: puts the core and the test programs into build/n64-core/ps3-test
+  files [SALSA64_SOURCE] on the Mac: puts the core that scripts/build.sh n64 built and Salsa64's test programs into
+                         build/n64-core/ps3-test. SALSA64_SOURCE: a checkout of Salsa64 (default: the build's own,
+                         build/src/cores/salsa64)
   install                takes the console's lock, backs up retroarch.cfg, copies those files and the core's settings
-                         (src/n64-core/core.cfg), turns the log and the network commands on. RetroRSX must be closed
+                         (defaults/config/Salsa64), turns the log and the network commands on. RetroRSX must be closed
   cpu Interpreter|Recompiler   sets the core's Processor option for the next start of a game
   run NAME|PS3PATH [SECS]      starts a test program or a game, waits (default 25 s), then prints what the core logged
                          and takes a screenshot
   report [NAME]          the same without starting anything
-  stage                  on the Mac: adds the core and its Nintendo 64 list to the package that build.sh --all left
-                         in build/stage. Build the core after that build (scripts/n64-core.sh)
-  update                 copies that package over the installed RetroRSX, so the menu has the Nintendo 64 list: every
+  update                 copies the package that build.sh --all left in build/stage over the installed RetroRSX: every
                          program, and the other files that are new or have another size. RetroRSX must be closed.
                          The way back: install the release's PKG
   clean                  deletes what install copied and the test programs' saves, puts retroarch.cfg back, frees the
@@ -34,7 +34,7 @@ import ps3  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 FILES = f"{ROOT}/build/n64-core/ps3-test"
 SELF = "salsa64_libretro_psl1ght.SELF"
-NAME = "Salsa64 (experiment)"
+NAME = "Salsa64"
 GAMES = f"{ps3.USER}/n64test"
 OPTIONS = f"{ps3.USER}/config/{NAME}"
 SAVES = f"{ps3.USER}/savefiles/{NAME}"
@@ -51,7 +51,7 @@ SETTINGS = ["network_cmd_enable=true", "log_to_file=true", "log_verbosity=true",
 
 def files(source):
     os.makedirs(FILES, exist_ok=True)
-    shutil.copy(f"{ROOT}/build/n64-core/{SELF}", FILES)
+    shutil.copy(f"{ROOT}/build/out/{SELF}", FILES)
     for name in FREE:
         shutil.copy(f"{source}/tests/roms/homebrew/salsa64-{name}.z64", f"{FILES}/{name}.z64")
     for name in ("gfxtest", "audiotest"):  # the same programs, marked as European
@@ -77,7 +77,7 @@ def folder(f, path):
 def install():
     closed()
     if not os.path.exists(f"{FILES}/big48.z64"):
-        sys.exit("no files: n64.py files SALSA64_SOURCE")
+        sys.exit("no files: n64.py files")
     if os.path.exists(BACKUP):
         sys.exit(f"{BACKUP} is left from an earlier test: run clean first")
     try:
@@ -94,7 +94,7 @@ def install():
             print(to, flush=True)
             with open(f"{FILES}/{name}", "rb") as data:
                 f.storbinary(f"STOR {to}", data, 1 << 16)
-    ps3.ftp_put(open(f"{ROOT}/src/n64-core/core.cfg", "rb").read(), f"{OPTIONS}/{NAME}.cfg")
+    ps3.ftp_put(open(f"{ROOT}/defaults/config/{NAME}/{NAME}.cfg", "rb").read(), f"{OPTIONS}/{NAME}.cfg")
     ps3.cmd_cfg_set(SETTINGS)
     cpu("Interpreter")
     print("ready: ps3.py launch, then n64.py run vitest")
@@ -138,33 +138,10 @@ def run(what, secs):
     report(re.sub(r"\W+", "-", name))
 
 
-def stage():
-    core = f"{ROOT}/build/n64-core/{SELF}"
-    if os.path.getmtime(core) < os.path.getmtime(f"{ROOT}/build/out/snes9x_libretro_psl1ght.SELF"):
-        sys.exit("the N64 core is older than the build: run scripts/n64-core.sh again")
-    lists = f"{STAGE}/defaults/playlists"
-    # The external emulators have not run on a PS3 yet: not part of this test
-    for where in (f"{STAGE}/cores", f"{STAGE}/info"):
-        for name in os.listdir(where):
-            if name.startswith("external_"):
-                os.remove(f"{where}/{name}")
-    for name in ("Nintendo - GameCube", "Sega - Dreamcast"):
-        if os.path.exists(f"{lists}/{name}.lpl"):
-            os.remove(f"{lists}/{name}.lpl")
-    shutil.copy(core, f"{STAGE}/cores/{SELF}")
-    shutil.copy(f"{ROOT}/src/n64-core/salsa64_libretro.info", f"{STAGE}/{CORE_INFO}")
-    os.makedirs(f"{STAGE}/defaults/config/{NAME}", exist_ok=True)
-    shutil.copy(f"{ROOT}/src/n64-core/core.cfg", f"{STAGE}/defaults/config/{NAME}/{NAME}.cfg")
-    cores = [n.split("_libretro_")[0] for n in sorted(os.listdir(f"{STAGE}/cores")) if n.endswith(".SELF")]
-    subprocess.run([sys.executable, "-I", f"{ROOT}/scripts/playlists.py", f"{ROOT}/build/src/libretro-core-info",
-                    f"{ROOT}/cores.txt", USRDIR.split("/")[3], lists, *cores], check=True)
-    print(len(cores), "cores in", STAGE)
-
-
 def update():
     closed()
     if not os.path.exists(f"{STAGE}/{CORE_INFO}"):
-        sys.exit("run stage first")
+        sys.exit("no Nintendo 64 core in build/stage: scripts/build.sh --all")
     sent = 0
     with ps3.ftp() as f:
         for here, _, names in sorted(os.walk(STAGE)):
@@ -226,8 +203,8 @@ def clean():
 if __name__ == "__main__":
     a = sys.argv[1:]
     try:
-        if a[:1] == ["files"] and len(a) == 2:
-            files(a[1])
+        if a[:1] == ["files"] and len(a) in (1, 2):
+            files(a[1] if len(a) == 2 else f"{ROOT}/build/src/cores/salsa64")
         elif a == ["install"]:
             install()
         elif a[:1] == ["cpu"] and len(a) == 2:
@@ -236,8 +213,6 @@ if __name__ == "__main__":
             run(a[1], float(a[2]) if len(a) == 3 else 25)
         elif a[:1] == ["report"]:
             report(a[1] if len(a) > 1 else "report")
-        elif a == ["stage"]:
-            stage()
         elif a == ["update"]:
             update()
         elif a == ["clean"]:

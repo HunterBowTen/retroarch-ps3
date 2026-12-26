@@ -42,6 +42,7 @@ PLAYLISTS = [
     ("Sega - 32X", "sega32x", "32x", "32x", True, True),
     # Left for a later release, with its row in cores.txt:
     # ("Sega - Dreamcast", "dreamcast", "dreamcast", "gdi|cue|cdi|chd|mds|nrg", True, False),
+    ("Nintendo - Nintendo 64", "n64", "n64", "z64|n64|v64", True, False),
     ("Sony - PlayStation", "psx", "psx", "cue|chd|pbp|m3u", True, False),
     ("NEC - PC Engine - TurboGrafx 16", "pcengine", "pce", "pce", True, True),
     ("NEC - PC Engine CD - TurboGrafx-CD", "pcengine", "pce", "cue|chd", True, False),
@@ -72,9 +73,8 @@ PLAYLISTS = [
 # Systems played by an external emulator, a PS3 application of its own (src/external-emulators):
 # (playlist and database name, folder under ROMS on a FAT32 USB drive, emulator id, extensions,
 #  the folder where the emulator finds games on the internal drive).
-EXTERNAL = [
-    ("Nintendo - Nintendo 64", "n64", "salsa64", "z64|n64|v64", "/dev_hdd0/salsa64"),
-]
+# None in this release: the Nintendo 64 is a core (src/n64-core).
+EXTERNAL = []
 # Left for a later release: no list in the package, and its launcher's info file is in
 # src/external-emulators/later. The private GameCube core's test (scripts/ps3-test/gamecube.py) uses the row.
 LATER = [
@@ -84,9 +84,14 @@ EXTERNAL_INFO = Path(__file__).resolve().parent.parent / "src/external-emulators
 # Emulators that also exist as a core of ours, and the core's info file. Not in cores.txt yet: experiments.
 SOURCES = Path(__file__).resolve().parent.parent / "src"
 BUILTIN = {
-    "salsa64": ("salsa64", SOURCES / "n64-core/salsa64_libretro.info"),
     "playcube": ("harissacube", SOURCES / "gamecube-core/harissacube_libretro.info"),
 }
+
+
+def core_info(info, core):
+    """A core's info file: our own for a core whose libretro side is in src/, else libretro's."""
+    own = sorted(SOURCES.glob(f"*/{core}_libretro.info"))
+    return own[0] if own else info / f"{core}_libretro.info"
 
 
 def info_field(path, key):
@@ -149,7 +154,7 @@ def main():
         core = next((c for _, c in sorted(ranked[system]) if c in shipped), None)
         if core:
             core_path = f"/dev_hdd0/game/{title_id}/USRDIR/cores/{core}_libretro_psl1ght.SELF"
-            core_name = info_field(info / f"{core}_libretro.info", "display_name")
+            core_name = info_field(core_info(info, core), "display_name")
         else:
             core_path = core_name = "DETECT"
         write(dest, name, playlist_of(folder, core_path, core_name, exts, recursive, archives))

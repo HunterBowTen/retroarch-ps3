@@ -2,11 +2,11 @@
 display_name = "Nintendo - Nintendo 64 (Salsa64)"
 authors = "ricowp81"
 supported_extensions = "z64|n64|v64"
-corename = "Salsa64 (experiment)"
+corename = "Salsa64"
 categories = "Emulator"
-license = "GPLv2"
+license = "GPLv2+"
 permissions = ""
-display_version = "experiment"
+display_version = "0.2.16"
 
 # Hardware Information
 manufacturer = "Nintendo"
@@ -21,4 +21,4 @@ cheats = "false"
 needs_fullpath = "true"
 hw_render = "true"
 
-description = "The Nintendo 64 engine of Salsa64 as a core of RetroRSX. An experiment: not every game works. Games keep their saves; save states are not supported."
+description = "The Nintendo 64 engine of Salsa64 as a core of RetroRSX. Experimental: not every game works. Games keep their saves; save states are not supported."

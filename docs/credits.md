@@ -1,6 +1,8 @@
 # Credits
 
 - [RetroArch](https://github.com/libretro/RetroArch) and the libretro cores, by their authors.
+- [Salsa64](https://github.com/ricowp81/Salsa64) by ricowp81 (GPLv2 or later; its graphics library rsxkit is MIT): the engine of the
+  Nintendo 64 core. Its three GPLv2-only files are not in RetroRSX.
 - [NotDC](https://github.com/Mayo1970/NotDC-PS3) by Mayo1970 (GPLv3): the engine of a Dreamcast core that isn't in the packages yet.
 - [PSL1GHT](https://github.com/ps3dev/PSL1GHT) and [ps3toolchain](https://github.com/ps3dev/ps3toolchain):
   the open-source PS3 SDK and toolchain.
