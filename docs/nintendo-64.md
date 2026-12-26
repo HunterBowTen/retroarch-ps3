@@ -26,8 +26,8 @@ The picture options below were tried in the RPCS3 emulator only, not yet on a PS
 
 | | |
 | --- | --- |
-| Tested on | A PS3 with custom firmware 4.93 and Cobra 8.5. Expected to work on HEN, not yet tested |
-| Speed | A European game held 49.9 of 50 pictures a second. That is the core's fast mode, which works on custom firmware with Cobra and is expected to work on HEN (not yet tested). If the fast mode can't start, games are far too slow to play |
+| Tested on | A PS3 with custom firmware 4.93 and Cobra 8.5. HEN is supported; the speed there is not measured yet |
+| Speed | A European game held 49.9 of 50 pictures a second. That is the core's fast mode, which works on custom firmware with Cobra, and on HEN (speed there not measured yet). If the fast mode can't start, games are far too slow to play |
 | Picture | Drawn by the PS3's graphics chip at 640×480, twice the N64's resolution |
 | Saves | The game's own saves work (cartridge saves and a Controller Pak). They are written when you close the game |
 | Not supported | Save states, rewind, cheats, the Rumble Pak and the Transfer Pak |

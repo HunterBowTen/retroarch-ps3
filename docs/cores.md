@@ -45,7 +45,7 @@ ColecoVision and the Sega CD BIOS's CD player screen ran at about 60 FPS on the 
 | System | Core | Tested with | FPS on PS3 | Resolution | Settings and notes | Coverage | Speed |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | PlayStation | PCSX-ReARMed | 240p Test Suite | 59.9 / 60 | 256×240 | Dynamic Recompiler enabled (lightrec). The same test reached 20 FPS with the interpreter and up to 119 FPS with fast-forward | Content | Near target |
-| Nintendo 64 | Salsa64 | A European game | 49.9 / 50 | 640×480 | Needs Cobra, or HEN (not yet tested). [What works](nintendo-64.md) | Content | Near target |
+| Nintendo 64 | Salsa64 | A European game | 49.9 / 50 | 640×480 | Needs Cobra, or HEN (speed on HEN not measured yet). [What works](nintendo-64.md) | Content | Near target |
 | SNES / Super Famicom | Snes9x | 240p Test Suite | 61.4 / 60.1 | 256×224 | — | Content | Near target |
 | SNES / Super Famicom | Snes9x 2010 | 240p Test Suite | 60.0 / 60.1 | 256×224 | — | Content | Near target |
 | Mega Drive / Genesis | Genesis Plus GX | 240p Test Suite | 59.9 / 59.9 | 256×192 | — | Content | Near target |
@@ -125,6 +125,8 @@ ColecoVision and the Sega CD BIOS's CD player screen ran at about 60 FPS on the 
 Plans, not promises: nothing here has a date.
 
 - **Nintendo 64, much faster:** a second core, Cell64, with a goal of up to four times the speed of today's core.
+- **PlayStation, sharper and steadier:** the picture drawn by the PS3's graphics chip at higher resolution, and fixes
+  for games that hang, from [PSXonPS3](https://github.com/Calyps0man/pcsx_rearmed_for_ps3) by Calyps0man.
 - **Dreamcast and GameCube cores:** not easy, but doable. The table below shows where they stand.
 - **Better cores for the systems RetroRSX already has:** more speed, fewer picture and sound errors, and tests of the
   [combinations that are still untested](#ps3-test-results).

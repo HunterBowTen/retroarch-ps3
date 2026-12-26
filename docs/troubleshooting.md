@@ -43,9 +43,9 @@ Compare against [the same test](cores.md) before changing global settings.
 On Cobra, the PS1 test suite ran near 20 FPS with the interpreter and 59.9 FPS
 with the dynamic recompiler. Check **Quick Menu → Core Options → System → Dynamic
 Recompiler**, restart the content and compare. If a title crashes, try disabling
-it and report both results. HEN performance is unverified.
+it and report both results. The speed on HEN is not measured yet.
 
-32X games need Cobra's PS3MAPI (HEN has it too, untested) for full speed: a game ran at 60 FPS with PicoDrive's
+32X games need Cobra's PS3MAPI (HEN has it too; speed there not measured yet) for full speed: a game ran at 60 FPS with PicoDrive's
 recompiler and 30 without. Check **Quick Menu → Core Options → Performance → Dynamic
 Recompilers**, then restart the game.
 

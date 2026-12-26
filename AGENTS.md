@@ -14,4 +14,6 @@ in `versions.env`; to change it, read [Change RetroArch](docs/building.md#change
   The test PS3 runs a DEX (debug) kernel with webMAN MOD; an agent can start and quit RetroRSX, press buttons,
   move files, read logs, measure FPS and drive the menu over the network with `scripts/ps3-test/ps3.py`.
 - The current state and open work: [docs/internal/verification-2026-12-19.md](docs/internal/verification-2026-12-19.md).
+- The plan for the 0.3 releases (PlayStation from PSXonPS3, a faster Nintendo 64 core, Dreamcast, GameCube):
+  [docs/internal/plan-0.3.md](docs/internal/plan-0.3.md).
 - The owner commits, pushes and publishes releases. Leave changes uncommitted and list the files you touched.

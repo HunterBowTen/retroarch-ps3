@@ -12,8 +12,7 @@ RetroRSX installs alongside the official version and keeps its cores, settings a
 
 ## Play your first game
 
-You need a PS3 that can install homebrew packages. We tested on custom firmware (CFW).
-It is expected to work on HEN, not yet tested.
+You need a PS3 that can install homebrew packages. Custom firmware (CFW) and HEN are both supported.
 
 - **Full package** (~250 MB) includes all 46 cores and Mr.Boom.
 - **[Portable package][pkg_portable]** (~10 MB) includes just the menu. [Download cores](docs/online.md#core-downloader) as you need them.
@@ -33,7 +32,7 @@ Some systems also need [BIOS files](docs/bios.md).
 
 ### Notes
 
-- Sega 32X games now run up to three times faster, at 60 FPS. Needs custom firmware with Cobra, or HEN (not yet tested on HEN).
+- Sega 32X games now run up to three times faster, at 60 FPS. Needs custom firmware with Cobra, or HEN (speed on HEN not measured yet).
   [Test results](docs/cores.md#consoles-and-handhelds)
 - **CRT TV Picture (480i, Steadier)** makes games flicker less on a real tube TV, handheld games most of all. It draws every line of the
   game twice, so both halves of the TV's interlaced picture match. Connect the PS3 with an AV cable at 480i or 576i, then turn it on in the
@@ -43,7 +42,7 @@ Some systems also need [BIOS files](docs/bios.md).
   there, then start RetroRSX and turn on **CRT TV Picture (480i, Steadier)**: RetroRSX can't switch the TV to 240p itself.
   [How to set it up](docs/online.md#crt-tv-240p)
 - **Nintendo 64 games now play inside RetroRSX,** with nothing else to install. The core is built from the engine of [Salsa64](https://github.com/ricowp81/Salsa64) by ricowp81.
-  Needs custom firmware with Cobra, or HEN (not yet tested on HEN). [What works](docs/nintendo-64.md)
+  Needs custom firmware with Cobra, or HEN (speed on HEN not measured yet). [What works](docs/nintendo-64.md)
 - Coming from [RetroArch_PSX_CE](https://github.com/crystalct/RetroArch_PSX_CE)? Its in-game saves work out of the box: start a game
   and RetroRSX picks up your progress. Keep it installed until you have opened your games. [What carries over](docs/updating.md#saves-from-retroarch-psx-ce)
 

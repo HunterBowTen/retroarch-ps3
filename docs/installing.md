@@ -3,7 +3,7 @@
 Four things make a working set-up: the RetroRSX package, a core for each system,
 that system's BIOS when it needs one, and your games in the right folders.
 
-You need a PS3 that installs homebrew packages (CFW; expected to work on HEN, not yet tested).
+You need a PS3 that installs homebrew packages (CFW or HEN; both are supported).
 
 ## 1. RetroRSX
 
