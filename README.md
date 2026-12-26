@@ -36,8 +36,13 @@ Some systems also need [BIOS files](docs/bios.md).
   [Test results](docs/cores.md#consoles-and-handhelds)
 - Dreamcast games run inside RetroRSX: Sonic Adventure plays at about full speed, with short dips. Needs your own BIOS file.
   [How to set it up](docs/playing-games.md#dreamcast) (experimental)
-- For real 240p on a CRT TV, install [CRT Toolset](https://github.com/Gabarsolon/ps3-240p/releases/latest) (custom firmware 4.93 only)
-  and turn 240p on there before you start RetroRSX. [How to set it up](docs/online.md#crt-tv-240p)
+- **CRT TV Picture (480i, Steadier)** makes games flicker less on a real tube TV, handheld games most of all. It draws every line of the
+  game twice, so both halves of the TV's interlaced picture match. Connect the PS3 with an AV cable at 480i or 576i, then turn it on in the
+  **Quick Menu**, below **CRT Filter**, or in **Settings → Video → Scaling**. It does nothing at 720p or 1080p: on a flat TV, use the [CRT filter](docs/online.md#crt-filter) instead.
+  [How it works](docs/online.md#crt-tv-240p) (tested in the RPCS3 emulator only)
+- **For a real 240p picture on a CRT TV, use [CRT Toolset](https://github.com/Gabarsolon/ps3-240p)** by Gabarsolon, a separate app for custom firmware 4.93. Turn 240p on
+  there, then start RetroRSX and turn on **CRT TV Picture (480i, Steadier)**: RetroRSX can't switch the TV to 240p itself.
+  [How to set it up](docs/online.md#crt-tv-240p)
 - For Nintendo 64 and GameCube games, install [Salsa64](https://github.com/ricowp81/Salsa64/releases) or PlayCube: RetroRSX lists the
   games and starts these emulators, but doesn't include them. [How to set it up](docs/external-emulators.md) (experimental)
 - Coming from [RetroArch_PSX_CE](https://github.com/crystalct/RetroArch_PSX_CE)? Its in-game saves work out of the box: start a game

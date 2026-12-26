@@ -243,8 +243,8 @@ the game's own frame.
 
 ## CRT TV (240p)
 
-For a real CRT TV on the PS3's AV Multi Out, turn on **Settings → Video → Scaling →
-CRT TV Picture (240p)**. Every line of the game then fills exactly two rows of the screen, so the
+For a real CRT TV on the PS3's AV Multi Out, turn on **Quick Menu → CRT TV Picture (480i, Steadier)** (while a
+game runs), or the same option in **Settings → Video → Scaling**. Every line of the game then fills exactly two rows of the screen, so the
 TV's two fields show the same picture and it doesn't flicker. While it's in use, **Integer Scale** and
 the **CRT Filter** do nothing. It's off by default, and does nothing at 720p or 1080p.
 
@@ -266,8 +266,8 @@ A bezel is artwork that fills the black bars beside a 4:3 game on a 16:9 TV. Ret
 has one for each of 15 systems: NES, SNES, Game Boy, Genesis, PlayStation,
 PC Engine, SuperGrafx, Atari 2600, 7800 and Lynx, Neo Geo Pocket, WonderSwan,
 Virtual Boy, Vectrex and Amiga. They're off by default. To turn them on, choose
-**Settings → User Interface → On-Screen Overlay → Display Overlay**; the same
-switch turns them off.
+**Quick Menu → Bezels → Display Overlay** (while a game runs), or **Settings → User Interface →
+On-Screen Overlay → Display Overlay**; the same switch turns them off.
 
 The bezels are not in the packages: the first time a game starts with Display
 Overlay on, RetroRSX downloads them (3.2 MB, once) from the downloads site, and the bezel
@@ -290,7 +290,7 @@ The artwork is the "NyNy77 1080 Bezel" set from
 [libretro/overlay-borders](https://github.com/libretro/overlay-borders) (MIT licence).
 The Game Boy Advance cores have no bezel: the set has none. To use another bezel, copy
 its `.png` and `.cfg` to `/dev_hdd0/game/RRSX00001/USRDIR/overlays/` and pick it under
-**On-Screen Overlay → Overlay Preset**.
+**Quick Menu → Bezels → Overlay Preset**.
 
 ## Wallpaper
 

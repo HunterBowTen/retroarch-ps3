@@ -64,7 +64,7 @@ of the commit's title. Newer commits have no number.
 | [c8d4a3f](https://github.com/HunterBowTen/RetroArch/commit/c8d4a3f366) | ps3 | A game without a save gets the one RetroArch PSX CE has for it, copied to the running core's save folder ([what carries over](updating.md#saves-from-retroarch-psx-ce)); `retrorsx/import_saves.c` |
 | [a837e9e](https://github.com/HunterBowTen/RetroArch/commit/a837e9e483) | ps3 | Places in the menu order for the Sega CD, SG-1000, ColecoVision, Pokémon Mini and Game & Watch lists |
 | [4caa658](https://github.com/HunterBowTen/RetroArch/commit/4caa65835c) | menu | Mega Drive comes third in the menu order, after the SNES |
-| none | rsx | CRT TV Picture (240p): on a 480 or 576 row screen each game line fills exactly two rows, so both fields of a CRT TV match |
+| none | rsx | CRT TV Picture (480i, Steadier): on a 480 or 576 row screen each game line fills exactly two rows, so both fields of a CRT TV match. In the Quick Menu and Settings → Video → Scaling |
 
 ### Network and extras (18 December 2026)
 

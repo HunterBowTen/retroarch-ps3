@@ -4,7 +4,7 @@ set -uo pipefail
 
 usage() {
   cat >&2 <<'EOF'
-usage: scripts/build.sh [--all] [--portable] [--retroarch DIR] [--crt-toolset DIR] [SYSTEM...]
+usage: scripts/build.sh [--all] [--portable] [--retroarch DIR] [SYSTEM...]
 
 Builds RetroArch and the cores of each SYSTEM in cores.txt (default: smoke-test),
 then packs them into a PKG in dist/, and each core into its own zip in
@@ -17,8 +17,6 @@ in the menu; cores are added later from the per-core zips, or from the menu
 --retroarch builds RetroArch from a local clone instead of the pinned commit, with
 its uncommitted changes and new files. The clone itself is not touched. For testing
 only: the packages are named -local, and the release workflow refuses it.
-
---crt-toolset adds a local CRT Toolset source tree to a --retroarch test build.
 
 A system's cores are tried in order of preference: the first core that builds
 becomes its default, the next one its alternate. A core that fails is logged
@@ -368,15 +366,10 @@ systems=""
 label=""
 portable=0
 RETROARCH_DIR=""
-CRT_DIR=""
 while [ $# -gt 0 ]; do
   case "$1" in
     -h|--help) usage; exit 0 ;;
     --portable) portable=1 ;;
-    --crt-toolset)
-      [ $# -ge 2 ] || { usage; exit 2; }
-      CRT_DIR="$(cd "$2" && pwd)" || die "no CRT Toolset in $2"
-      shift ;;
     --retroarch)
       [ $# -ge 2 ] || { usage; exit 2; }
       RETROARCH_DIR="$2"
@@ -469,12 +462,6 @@ MACHDEP="MACHDEP=-D__PSL1GHT__ -D__PS3__ -mcpu=cell -mno-sum-in-toc -fno-data-se
 # CFLAGS, which RetroArch's makefiles only add to, and the launcher's IDs through make.
 # Network commands (UDP 55355) for testing on a PS3; off until network_cmd_enable is set.
 RA_FEATURES="-DHAVE_COMMAND -DHAVE_NETWORK_CMD"
-if [ -n "$CRT_DIR" ]; then
-  [ -n "$RETROARCH_DIR" ] && [ -f "$RETROARCH_DIR/retrorsx/crt_toolset.c" ] ||
-    die "--crt-toolset needs --retroarch with the CRT Toolset menu"
-  [ -z "${PREBUILT:-}" ] || die "CRT Toolset needs locally built cores"
-  RA_FEATURES="$RA_FEATURES -DHAVE_CRT_TOOLSET"
-fi
 # Features RetroArch has but its PS3 makefile leaves out. Menu languages would add 2.2 MB to
 # every core's SELF, so they are packs (below); run-ahead, cloud sync of saves (WebDAV) and menu sounds (the mixer with the Vorbis
 # and WAV decoders) add 0.4 MB together. Not -DHAVE_LIBRETRODB: a database scan rewrites the
@@ -500,14 +487,9 @@ case "$v_major $v_minor $v_patch ${v_rest:-}" in
   [0-9]" "[0-9]" "[0-9]" " | [0-9]" "[0-9]" "[1-9][0-9]" ") APP_VER="$(printf '%d%d.%02d' "$v_major" "$v_minor" "$v_patch")" ;;
   *) die "VERSION must be MAJOR.MINOR.PATCH with MAJOR and MINOR below 10 and PATCH below 100, not $VERSION" ;;
 esac
-PKG_BASE="$DIST/$(printf '%s' "$NAME" | tr '[:upper:]' '[:lower:]')-$VERSION${RETROARCH_DIR:+-local}${CRT_DIR:+-crt}"
+PKG_BASE="$DIST/$(printf '%s' "$NAME" | tr '[:upper:]' '[:lower:]')-$VERSION${RETROARCH_DIR:+-local}"
 
 mkdir -p "$SRC/cores" "$LOGS" "$OUT" "$DIST"
-if [ -n "$CRT_DIR" ]; then
-  say "CRT Toolset from $CRT_DIR"
-  bash "$ROOT/scripts/build-crt-toolset.sh" "$CRT_DIR" "$TITLE_ID" > "$LOGS/crt-toolset.log" 2>&1 ||
-    { show_tail "$LOGS/crt-toolset.log"; die "CRT Toolset build failed"; }
-fi
 rm -rf "$RUN" && mkdir -p "$RUN"
 say "PS3DEV $PS3DEV: $(ppu-gcc --version | head -n 1)"
 
@@ -564,10 +546,6 @@ new_stage() {
     rm -rf "$stage/USRDIR/overlays/bezels" || die "could not zip the bezels"
   # Where the BIOS Downloader finds each missing file (patch 0024).
   cp "$ROOT/bios-sources.txt" "$stage/USRDIR/bios-sources.txt"
-  if [ -n "$CRT_DIR" ]; then
-    cp "$BUILD/crt-toolset/crt.SELF" "$CRT_DIR/plugin/vsh_240p.sprx" \
-       "$CRT_DIR/app/BuzzBridge-LICENSE" "$stage/USRDIR/" || die "could not stage CRT Toolset"
-  fi
   # The external emulators' launchers and their info files.
   for info in "$EXTERNAL_OUT"/external_*.SELF; do
     [ -f "$info" ] || continue
