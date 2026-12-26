@@ -43,7 +43,7 @@ Source: GitHub Actions**, set once.
 The package job's tests fail the run when:
 
 - a core that should build is missing, or the zips and packages disagree (`scripts/check-docs.py --build`);
-- a package has the wrong title, title ID or version in `PARAM.SFO`, lacks the XMB art or the launcher, or has the wrong executables (`scripts/ci/check-packages.py`).
+- a package has the wrong title, title ID, version or category in `PARAM.SFO`, lacks the XMB art or the launcher, or has the wrong executables (`scripts/ci/check-packages.py`).
 
 ### Caches
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks the staged full and portable packages after `scripts/build.sh --all --portable`.
 
-What a PS3 reads from each package: PARAM.SFO's title, ID and version, the XMB art, the
+What a PS3 reads from each package: PARAM.SFO's title, ID, version and category, the XMB art, the
 launcher and the menu's icons and font. Run from anywhere; needs the toolchain's `sfo` on PATH.
 """
 import ast
@@ -38,7 +38,8 @@ for kind, stage in (("full", "stage"), ("portable", "stage-portable")):
     pkg = ROOT / "dist" / f"retrorsx-{ENV['VERSION']}-{kind}.pkg"
     check(pkg.is_file() and pkg.stat().st_size > 0, f"{kind}: no {pkg.name}")
     fields = sfo(stage / "PARAM.SFO")
-    for key, want in (("TITLE", ENV["NAME"]), ("TITLE_ID", ENV["TITLE_ID"]), ("APP_VER", app_ver(ENV["VERSION"]))):
+    for key, want in (("TITLE", ENV["NAME"]), ("TITLE_ID", ENV["TITLE_ID"]), ("APP_VER", app_ver(ENV["VERSION"])),
+                      ("CATEGORY", "HG")):  # HG: the XMB's Game column; CB would be Network
         check(fields.get(key) == want, f"{kind}: PARAM.SFO {key} is {fields.get(key)!r}, not {want!r}")
     for art in ("ICON0.PNG", "PIC1.PNG"):
         check((stage / art).read_bytes() == (ROOT / "assets" / art).read_bytes(), f"{kind}: {art} is not assets/{art}")

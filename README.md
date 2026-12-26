@@ -22,7 +22,7 @@ HEN is untested.
 
 1. Copy the full package to the root of a FAT32 USB drive and plug it into the PS3.
 2. On the XMB, open **Game → Package Manager → Install Package Files → Standard** and select the package.
-3. Launch **RetroRSX**, choose **Load Core → Mr.Boom (Bomberman)**, then **Start Core**.
+3. Launch **RetroRSX** from the XMB's **Game** column, choose **Load Core → Mr.Boom (Bomberman)**, then **Start Core**.
 4. Press **L3 + R3** together to open the Quick Menu.
 
 To add your own games, copy them to the [folder for each system](docs/usb-drives.md#folder-layout)

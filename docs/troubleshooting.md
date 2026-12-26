@@ -9,6 +9,7 @@ try one uncompressed NES game to check the USB drive separately.
 | Symptom | What to check first |
 | --- | --- |
 | Package missing in Package Manager | Put the extracted `.pkg` at the USB root of a FAT32 drive: the PS3's installer can't read NTFS or exFAT. Check [FAT32 and MBR](usb-drives.md#drive-format) before considering a reformat. |
+| No RetroRSX icon after installing | Look in the XMB's **Game** column, or under **Network** for 0.1.84 and older. If it's in neither, restart the PS3. |
 | No cores listed | A clean portable install needs [individual cores](updating.md#add-a-core-to-portable). Check for an extra directory above `cores/`. |
 | Old cores still listed | Updates leave previous files in place. Check the [current list](cores.md) before reporting a removed core. |
 | Cross goes back | Try Circle. If the console normally confirms with Cross, quit, back up `retroarch.cfg` and set `menu_swap_ok_cancel_buttons = "false"`. Restart. |

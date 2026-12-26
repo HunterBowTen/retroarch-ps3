@@ -17,7 +17,7 @@ You need a PS3 that installs homebrew packages (CFW; HEN is untested).
    [NTFS or exFAT drive](usb-drives.md#ntfs-and-exfat-drives).
 2. On the XMB, open **Game → Package Manager → Install Package Files → Standard**
    and select it.
-3. Launch **RetroRSX**. To check the install, choose **Load Core → Mr.Boom
+3. Launch **RetroRSX** from the XMB's **Game** column. To check the install, choose **Load Core → Mr.Boom
    (Bomberman)**, then **Start Core** (full package).
 
 Updating an older install? [Back up your saves first](updating.md#back-up-first).

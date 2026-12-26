@@ -577,14 +577,14 @@ new_stage() {
   mkdir -p "$stage/USRDIR/assets/wallpapers" &&
     cp "$ROOT/assets/menu-wallpaper.png" "$stage/USRDIR/assets/wallpapers/retrorsx.png" ||
     die "could not copy the wallpaper"
-  # The XMB's title, ID and version: RetroArch's PARAM.SFO with only those changed, and the
-  # category CB instead of HG (HDD game), so RetroRSX sits with applications such as PKG
-  # Manager instead of among the games.
+  # The XMB's title, ID and version: RetroArch's PARAM.SFO with only those changed. The category
+  # is HG (HDD game), as in RetroArch: the icon is in the XMB's Game column. CB, used up to
+  # 0.1.84, puts it under Network, where people did not find it (issue 7).
   sfo --toxml "$stage/PARAM.SFO" "$BUILD/template/param.xml" > /dev/null &&
     sed -i.bak -e "s|\(name=\"APP_VER\" type=\"string\">\)[^<]*<|\1$APP_VER<|" \
-      -e "s|\(name=\"CATEGORY\" type=\"string\">\)[^<]*<|\1CB<|" "$BUILD/template/param.xml" &&
+      -e "s|\(name=\"CATEGORY\" type=\"string\">\)[^<]*<|\1HG<|" "$BUILD/template/param.xml" &&
     grep -q ">$APP_VER<" "$BUILD/template/param.xml" &&
-    grep -q ">CB<" "$BUILD/template/param.xml" &&
+    grep -q ">HG<" "$BUILD/template/param.xml" &&
     sfo --fromxml --title="$NAME" --appid="$TITLE_ID" "$BUILD/template/param.xml" "$stage/PARAM.SFO" > /dev/null ||
     die "could not write PARAM.SFO"
 }

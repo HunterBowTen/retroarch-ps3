@@ -24,6 +24,9 @@ one. Start Mr.Boom, then open a familiar game and check your in-game save.
 Old cores can remain visible. Installing portable over full also leaves them
 in place.
 
+RetroRSX is in the XMB's **Game** column since 0.2.0. Up to 0.1.84 it was under
+**Network**. If the icon hasn't moved after the update, restart the PS3.
+
 Existing overrides take priority. If one core behaves differently from the
 [measured settings](cores.md), quit and back up its `config/<core>/` folder.
 Move the relevant `.opt` (core options) or `.cfg` (override) out of that folder,
@@ -95,7 +98,7 @@ game with its original core before bringing back older settings. If a state
 fails after an upgrade, try the original core version and keep the backup.
 
 For a clean reinstall or removal, verify the backup, then use **Triangle →
-Delete** on the **RetroRSX** entry in the XMB Game column. Treat everything
+Delete** on the **RetroRSX** entry in the XMB's Game column (**Network** up to 0.1.84). Treat everything
 inside its install folder as disposable only after checking the backup.
 Keep the separate user folders until you have verified your restored games.
 Never remove the PS3 account or its entire home directory.
