@@ -130,7 +130,6 @@ a particular game has been tested. See the [PS3 results](cores.md) for coverage.
 | `sg1000/` | SG-1000 | Genesis Plus GX | sg |
 | `pcengine/` | PC Engine / TurboGrafx-16 | Beetle PCE Fast | pce, cue + bin (CD) |
 | `atari2600/` | Atari 2600 | Stella 2014 | a26, bin |
-| `dreamcast/` | Dreamcast | NotDC | gdi, cue + bin, cdi, chd |
 | `sega32x/` | 32X | PicoDrive | 32x |
 | `ngp/` | Neo Geo Pocket / Color | Beetle NeoPop | ngp, ngc |
 | `neogeocd/` | Neo Geo CD | NeoCD | cue + bin, chd |
@@ -145,7 +144,7 @@ a particular game has been tested. See the [PS3 results](cores.md) for coverage.
 | `pokemini/` | Pokémon Mini | PokeMini | min |
 | `gameandwatch/` | Game & Watch | GW | mgw |
 
-Nintendo 64 (`n64/`) and GameCube (`gamecube/`) games need an emulator that you install separately, and a
+Nintendo 64 (`n64/`) games need an emulator that you install separately, and a
 FAT32 drive: see [external emulators](external-emulators.md).
 
 ### Arcade

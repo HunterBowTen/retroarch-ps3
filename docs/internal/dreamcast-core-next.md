@@ -7,14 +7,24 @@ their list and run inside RetroRSX, with its menu over them, at the speed of the
 [n64-core-memory.md](n64-core-memory.md) and `src/n64-core/` (the core to copy from),
 [external-emulators.md](external-emulators.md) (the list as it is now: it starts the separate application).
 
+## Left for a later release (25 December 2026)
+
+The owner played a Sonic game with it on the PS3: sound problems, frame drops and texture errors, too many to ship. The speeds
+below came from the log and screenshots; nobody had listened or played before. The owner took Dreamcast out of 0.2.0. The log of that
+session was not saved.
+
+**To put it back:** delete `#later` in `cores.txt`, uncomment its row in `scripts/playlists.py`, copy `src/dreamcast-core/core.cfg` to
+`defaults/config/NotDC/NotDC.cfg`, and put back the docs and the counts in `scripts/check-docs.py` (its `dc-sonic` sample is still in
+[ps3-samples.tsv](ps3-samples.tsv)).
+
 ## Where it stands
 
 - **Engine:** [NotDC](https://github.com/Mayo1970/NotDC-PS3) 0.8.3, GPLv3, so a core could be released. The source is in
   `build/dreamcast-inputs/notdc-083.tgz` on the development Mac. It compiles with this project's toolchain.
 - **Memory:** 36.5 MB to spare on paper, if NotDC and RetroRSX share one RSX buffer.
-- **The core is in the build** since 24 December 2026, for release 0.2.0: a row of `cores.txt`, built by `scripts/build.sh dreamcast`. NotDC's source with
+- **The core was in the build** on 24 December 2026, for release 0.2.0: a row of `cores.txt`, built by `scripts/build.sh dreamcast`. NotDC's source with
   [our patch](../../patches/cores/NotDC-PS3/0001-libretro-core.patch), the libretro side in `src/dreamcast-core/`, its info file in `patches/core-info/0003-notdc.patch`,
-  its settings in `defaults/config/NotDC/`. Tested with `scripts/ps3-test/dreamcast.py` ([what was built](#built-so-far)).
+  its settings in `src/dreamcast-core/core.cfg`. Tested with `scripts/ps3-test/dreamcast.py` ([what was built](#built-so-far)).
 - The launcher for the separate NotDC application is gone: 0.8.3 couldn't open the chosen game.
 - NotDC does not start without the player's own BIOS file, `dc_boot.bin`. `dc_flash.bin` is optional.
 

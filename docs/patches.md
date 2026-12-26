@@ -181,7 +181,7 @@ needs testing because of the loop errors below.
 - **mrboom-libretro** — [0001-psl1ght-build-ibxm](../patches/cores/mrboom-libretro/0001-psl1ght-build-ibxm.patch)
 - **neocd_libretro** — [0001-psl1ght-own-stol](../patches/cores/neocd_libretro/0001-psl1ght-own-stol.patch), [0002-psl1ght-unhide-vsnprintf](../patches/cores/neocd_libretro/0002-psl1ght-unhide-vsnprintf.patch)
 - **nestopia** — [0001-ps3-stdint-limits](../patches/cores/nestopia/0001-ps3-stdint-limits.patch)
-- **NotDC-PS3** — [0001-libretro-core](../patches/cores/NotDC-PS3/0001-libretro-core.patch): NotDC as a core; its libretro side is `src/dreamcast-core`
+- **NotDC-PS3** — [0001-libretro-core](../patches/cores/NotDC-PS3/0001-libretro-core.patch): NotDC as a core; its libretro side is `src/dreamcast-core`. Not in the packages yet
 - **pcsx_rearmed** — [0001-dynarec-init-fallback](../patches/cores/pcsx_rearmed/0001-dynarec-init-fallback.patch), [0002-psl1ght-maxpathlen](../patches/cores/pcsx_rearmed/0002-psl1ght-maxpathlen.patch), [0003-lightrec-elfv1-function-descriptors](../patches/cores/pcsx_rearmed/0003-lightrec-elfv1-function-descriptors.patch)
 - **picodrive** — [0001-ps3-optional-ps3mapi](../patches/cores/picodrive/0001-ps3-optional-ps3mapi.patch), [0002-ps3-sh2-recompiler](../patches/cores/picodrive/0002-ps3-sh2-recompiler.patch)
 - **scummvm** — [0001-ps3-fix-build](../patches/cores/scummvm/0001-ps3-fix-build.patch)

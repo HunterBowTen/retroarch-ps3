@@ -40,7 +40,8 @@ PLAYLISTS = [
     ("Sega - Mega-CD - Sega CD", "segacd", "megadrive", "cue|chd|m3u", True, False),
     ("Sega - SG-1000", "sg1000", "mastersystem", "sg", True, True),
     ("Sega - 32X", "sega32x", "32x", "32x", True, True),
-    ("Sega - Dreamcast", "dreamcast", "dreamcast", "gdi|cue|cdi|chd|mds|nrg", True, False),
+    # Left for a later release, with its row in cores.txt:
+    # ("Sega - Dreamcast", "dreamcast", "dreamcast", "gdi|cue|cdi|chd|mds|nrg", True, False),
     ("Sony - PlayStation", "psx", "psx", "cue|chd|pbp|m3u", True, False),
     ("NEC - PC Engine - TurboGrafx 16", "pcengine", "pce", "pce", True, True),
     ("NEC - PC Engine CD - TurboGrafx-CD", "pcengine", "pce", "cue|chd", True, False),
@@ -73,6 +74,10 @@ PLAYLISTS = [
 #  the folder where the emulator finds games on the internal drive).
 EXTERNAL = [
     ("Nintendo - Nintendo 64", "n64", "salsa64", "z64|n64|v64", "/dev_hdd0/salsa64"),
+]
+# Left for a later release: no list in the package, and its launcher's info file is in
+# src/external-emulators/later. The private GameCube core's test (scripts/ps3-test/gamecube.py) uses the row.
+LATER = [
     ("Nintendo - GameCube", "gamecube", "playcube", "iso|gcm|rvz|ciso|gcz", "/dev_hdd0/GCISO"),
 ]
 EXTERNAL_INFO = Path(__file__).resolve().parent.parent / "src/external-emulators/info"
@@ -122,7 +127,7 @@ def write(dest, name, playlist):
 
 def builtin_playlist(emulator, title_id):
     core, info = BUILTIN[emulator]
-    name, folder = next(row[:2] for row in EXTERNAL if row[2] == emulator)
+    name, folder = next(row[:2] for row in EXTERNAL + LATER if row[2] == emulator)
     path = f"/dev_hdd0/game/{title_id}/USRDIR/cores/{core}_libretro_psl1ght.SELF"
     # Only external launchers have internal_content_dir. It excludes NTFS and exFAT.
     return name, playlist_of(folder, path, info_field(info, "display_name"),

@@ -2,7 +2,7 @@
 """dreamcast.py: tests the Dreamcast core on a PS3 (docs/internal/dreamcast-core-next.md).
 
   install                takes the console's lock, backs up retroarch.cfg, copies the core, its settings
-                         (defaults/config/NotDC) and our test program, turns the log and the network commands on.
+                         (src/dreamcast-core/core.cfg) and our test program, turns the log and the network commands on.
                          RetroRSX must be closed
   core                   only copies the core and the test program again
   opt KEY=VALUE...       the core's options for the next start of a game: cpu=Interpreter|Recompiler spu=On|Off
@@ -35,7 +35,7 @@ ROOT = n64.ROOT
 SELF = "notdc_libretro_psl1ght.SELF"
 CORE = f"{ROOT}/build/out/{SELF}"
 PROGRAM = f"{ROOT}/build/out/pvrtest.elf"
-CONFIG = f"{ROOT}/defaults/config/NotDC/NotDC.cfg"
+CONFIG = f"{ROOT}/src/dreamcast-core/core.cfg"
 INFO = "info/notdc_libretro.info"
 NAME = "NotDC"
 GAMES = f"{ps3.USER}/dctest"
@@ -122,7 +122,7 @@ def run(what, secs):
 def update():
     n64.closed()
     if not os.path.exists(f"{n64.STAGE}/{INFO}"):
-        sys.exit("no core in build/stage: run scripts/build.sh --all first")
+        sys.exit("no core in build/stage: put Dreamcast back first (docs/internal/dreamcast-core-next.md), then scripts/build.sh --all")
     files = [f"cores/{SELF}", INFO, "defaults/playlists/Sega - Dreamcast.lpl", f"defaults/config/{NAME}/{NAME}.cfg",
              "assets/ozone/regular.ttf", "assets/ozone/bold.ttf", "assets/xmb/monochrome/font.ttf",
              "assets/pkg/chinese-fallback-font.ttf", "assets/pkg/korean-fallback-font.ttf"]

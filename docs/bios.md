@@ -43,7 +43,6 @@ and the game then ran wrong. Start such a game again without the old state.
 | PlayStation | PCSX ReARMed lists optional `scph5500.bin` (Japan), `scph5501.bin` (US) and `scph5502.bin` (Europe). Match the disc region. |
 | Sega CD | Genesis Plus GX needs the file for the game's region: `bios_CD_U.bin` (US), `bios_CD_E.bin` (Europe) or `bios_CD_J.bin` (Japan). |
 | ColecoVision | blueMSX needs `Machines/COL - ColecoVision/coleco.rom`. Without it, a blue MSX screen says "No cartridge found". |
-| Dreamcast | NotDC needs your own `dc/dc_boot.bin`; `dc/dc_flash.bin` is optional. The menu's downloader doesn't offer them. See [Dreamcast](playing-games.md#dreamcast). |
 | Game Boy Advance | gpSP needs `gba_bios.bin`; mGBA runs without it. Add it before you make save states. |
 | Arcade | See [parent and BIOS archives](usb-drives.md#arcade). For OutRun use [Cannonball game data](usb-drives.md#bios-and-game-data). |
 | PC Engine | For Super CD-ROM², check `syscard3.pce`. A cartridge test doesn’t verify CD games. |
@@ -100,7 +99,6 @@ Search by menu name or the core ID from your ZIP. Each path is relative to
 | `mrboom` | Mr.Boom (Bomberman) | — | — | — |
 | `neocd` | SNK - Neo Geo CD (NeoCD) | — | `neocd/neocd_f.rom`<br>`neocd/neocd_sf.rom`<br>`neocd/front-sp1.bin`<br>`neocd/neocd_t.rom`<br>`neocd/neocd_st.rom`<br>`neocd/top-sp1.bin`<br>`neocd/neocd_z.rom`<br>`neocd/neocd_sz.rom`<br>`neocd/neocd.bin`<br>`neocd/ng-lo.rom`<br>`neocd/000-lo.lo`<br>`neocd/uni-bioscd.rom` | — |
 | `nestopia` | Nintendo - NES / Famicom (Nestopia) | — | `disksys.rom` | — |
-| `notdc` | Sega - Dreamcast (NotDC) | `dc/dc_boot.bin` | `dc/dc_flash.bin` | — |
 | `nxengine` | Cave Story (NXEngine) | — | — | — |
 | `pcsx_rearmed` | Sony - PlayStation (PCSX ReARMed) | — | `scph5500.bin`<br>`scph5501.bin`<br>`scph5502.bin`<br>`psxonpsp660.bin` | — |
 | `picodrive` | Sega - MS/GG/MD/CD/32X (PicoDrive) | — | `bios_CD_E.bin`<br>`bios_CD_U.bin`<br>`bios_CD_J.bin` | — |

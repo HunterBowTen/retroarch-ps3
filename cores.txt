@@ -41,7 +41,8 @@ mastersystem   1  genesis_plus_gx      https://github.com/libretro/Genesis-Plus-
 #aside mastersystem   2  gearsystem           https://github.com/drhelius/Gearsystem.git                  master     0a620e2c634724fa707f74a1d6a9d3e94c090328  Makefile           platforms/libretro   -
 #aside mastersystem   3  picodrive            https://github.com/libretro/picodrive.git                   master     1890c2932234c9d30f4cd3851d02228baae8f09e  Makefile.libretro  .                    -
 32x            1  picodrive            https://github.com/libretro/picodrive.git                   master     1890c2932234c9d30f4cd3851d02228baae8f09e  Makefile.libretro  .                    -
-dreamcast      1  notdc               https://github.com/Mayo1970/NotDC-PS3.git                   main       5d81924ec3fe5f6ea99d8a54ce0a13ca62471d0b  Makefile.libretro  .                    -
+# Left for a later release on 2026-12-25 (sound, frame drops, picture errors): docs/internal/dreamcast-core-next.md
+#later dreamcast      1  notdc               https://github.com/Mayo1970/NotDC-PS3.git                   main       5d81924ec3fe5f6ea99d8a54ce0a13ca62471d0b  Makefile.libretro  .                    -
 outrun         1  cannonball           https://github.com/libretro/cannonball.git                  master     bd35caef6e4d12013f0e694301537e3f17765815  Makefile           .                    -
 neogeo         1  fbneo_neogeo         https://github.com/libretro/FBNeo.git                       master     4985829256c84f298c481139585bbe1800470990  Makefile           src/burner/libretro  SUBSET=neogeo REGEN_HEADERS=1
 # neogeo         2  fbneo                https://github.com/libretro/FBNeo.git                       master     4985829256c84f298c481139585bbe1800470990  Makefile           src/burner/libretro  -

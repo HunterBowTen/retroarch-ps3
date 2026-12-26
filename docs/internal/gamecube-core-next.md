@@ -6,6 +6,9 @@ with the same measurement.
 **Read first:** [gamecube-core-memory.md](gamecube-core-memory.md) (what was measured), [external-emulators.md](external-emulators.md),
 [dreamcast-core-next.md](dreamcast-core-next.md) (rules, and the work on RetroRSX's memory that this plan needs).
 
+**Not in release 0.2.0:** on 25 December 2026 the owner played a game on the PS3 (sound problems, frame drops, texture errors) and left GameCube for
+later. The PlayCube list went too: `LATER` in `scripts/playlists.py`, `src/external-emulators/later/`.
+
 **Stopped on 24 December 2026.** The owner decided not to work on the speed any further. The spring cutscene of Twilight Princess runs at about 30 of 60 fields a second; the game's
 own code alone needs about 19 ms a field there, more than the 16.7 of full speed. Fastmem and a faster drawing thread together might reach 40. Lighter games were not tried.
 

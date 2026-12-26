@@ -9,11 +9,11 @@ shows which game file to open and where to put firmware.
 
 ## PS3 test results
 
-We ran 38 of the 48 system and core combinations on a PS3 with firmware 4.93 and Cobra 8.5.
+We ran 37 of the 47 system and core combinations on a PS3 with firmware 4.93 and Cobra 8.5.
 
 | Result | What the test showed |
 | --- | --- |
-| 31 content tests | Games, demos and test programs ran near full speed in short samples. |
+| 30 content tests | Games, demos and test programs ran near full speed in short samples. |
 | 1 slower game | Quake II ran at 53–60 FPS, depending on the scene. |
 | 6 startup screens | The computers' own start screens ran near full speed; no game was tried. |
 | 1 stopped for missing files | Cannonball asked for OutRun ROMs. |
@@ -28,7 +28,7 @@ only the computer’s own screen was tested. Neither establishes sustained gamep
 Systems are listed by popularity, in [the menu's order](online.md#order-of-the-systems) where
 they have a list there.
 
-The tables count **48 combinations** across 46 cores. Count each core in a
+The tables count **47 combinations** across 45 cores. Count each core in a
 shared row separately. Genesis Plus GX appears for Mega Drive and for Master System / Game Gear.
 PicoDrive appears for Mega Drive and for 32X. The [build list](../cores.txt)
 lists Genesis Plus GX under Mega Drive and Master System, which covers Game Gear.
@@ -55,7 +55,6 @@ ColecoVision and the Sega CD BIOS's CD player screen ran at about 60 FPS on the 
 | Game Boy Advance | gpSP | Celeste Classic | 60.0 / 59.7 | 240×160 | — | Content | Near target |
 | Game Boy / Color | Gearboy | Tobu Tobu Girl | 59.8 / 59.7 | 160×144 | — | Content | Near target |
 | Game Boy / Color | Gambatte | Tobu Tobu Girl | 59.9 / 59.7 | 160×144 | — | Content | Near target |
-| Dreamcast | NotDC | Sonic Adventure (Europe) | 49.9 / 50 | 640×480 | Demos, menus and the start of a new game; 49.9 is the median, with dips to 20–40 for a second now and then. Needs `dc_boot.bin`. Experimental | Content | Near target |
 | Master System / Game Gear | Genesis Plus GX | Button test (Game Gear) | 58.7 / 59.9 | 160×144 | — | Content | Near target |
 | PC Engine / TurboGrafx-16 | Beetle PCE Fast | Pad test | 59.9 / 59.8 | 256×243 | — | Content | Near target |
 | Atari 2600 | Stella 2014 | Sheep It Up | 60.0 / 59.9 | 320×210 | — | Content | Near target |
@@ -118,8 +117,10 @@ ColecoVision and the Sega CD BIOS's CD player screen ran at about 60 FPS on the 
   14–27 FPS of 60 on a PS3 under load, with picture errors. It has no fast mode (recompiler)
   for the PS3’s processor. Not measured on a PS3.
 - **PSP, PS2 and later systems:** too heavy for RetroArch on the PS3.
-- **Nintendo 64 and GameCube:** no cores, but RetroRSX can start
-  [separate emulators](external-emulators.md) for them.
+- **Nintendo 64:** no core, but RetroRSX can start
+  [a separate emulator](external-emulators.md) for it.
+- **Dreamcast and GameCube:** left for a later release. On a PS3 they still have sound problems, frame drops and
+  picture errors.
 
 ## Measurement details
 

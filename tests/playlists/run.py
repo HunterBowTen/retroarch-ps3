@@ -147,23 +147,25 @@ else:
 # Exercise the package generator and RetroArch's real startup code together.
 reset()
 templates = Path("/pkg/defaults/playlists")
-cube = "Nintendo - GameCube.lpl"
+n64 = "Nintendo - Nintendo 64.lpl"
 Path("/pkg/cores").mkdir()
-Path("/pkg/cores/external_playcube_libretro_psl1ght.SELF").touch()
+Path("/pkg/cores/external_salsa64_libretro_psl1ght.SELF").touch()
 generate = [sys.executable, "-I", "/src/scripts/playlists.py", "/tmp", "/src/cores.txt", "RRSX00001", str(templates)]
 subprocess.run(generate, check=True)
-app = json.loads((templates / cube).read_text())
-check("release keeps the PlayCube launcher", app["default_core_path"].endswith("/external_playcube_libretro_psl1ght.SELF")
-      and app["internal_content_dir"] == "/dev_hdd0/GCISO")
-subprocess.run(generate + ["harissacube"], check=True)
-games("/ntfs1a:", "gamecube", ["Example.iso"])
+app = json.loads((templates / n64).read_text())
+check("release keeps the Salsa64 launcher", app["default_core_path"].endswith("/external_salsa64_libretro_psl1ght.SELF")
+      and app["internal_content_dir"] == "/dev_hdd0/salsa64")
+check("no lists for Dreamcast and GameCube, left for later",
+      not [n for n in ("Sega - Dreamcast", "Nintendo - GameCube") if (templates / f"{n}.lpl").exists()])
+subprocess.run(generate + ["salsa64"], check=True)
+games("/ntfs1a:", "n64", ["Example.z64"])
 follow("/ntfs1a:/")
-native = json.loads((LISTS / cube).read_text())
-check("HarissaCube wins over the external launcher on NTFS",
-      native["scan_content_dir"] == "/ntfs1a:/ROMS/gamecube" and "internal_content_dir" not in native
-      and native["default_core_path"] == "/dev_hdd0/game/RRSX00001/USRDIR/cores/harissacube_libretro_psl1ght.SELF"
-      and native["default_core_name"] == "Nintendo - GameCube (HarissaCube)")
-check("HarissaCube scans only supported discs", native["scan_file_exts"] == "iso|gcm|ciso"
+native = json.loads((LISTS / n64).read_text())
+check("the N64 core wins over the external launcher on NTFS",
+      native["scan_content_dir"] == "/ntfs1a:/ROMS/n64" and "internal_content_dir" not in native
+      and native["default_core_path"] == "/dev_hdd0/game/RRSX00001/USRDIR/cores/salsa64_libretro_psl1ght.SELF"
+      and native["default_core_name"] == "Nintendo - Nintendo 64 (Salsa64)")
+check("the N64 core scans only its games", native["scan_file_exts"] == "z64|n64|v64"
       and native["scan_search_recursively"] and not native["scan_search_archives"])
 
 # Systems whose list uses a core that another system brought in, and the cores that came back

@@ -61,23 +61,6 @@ skip frames to keep full speed. Pick by what you want:
 - **The PS3's own emulator** to play a demanding 3D game at the best speed and
   sound, or when a game misbehaves in PCSX-ReARMed.
 
-### Dreamcast
-
-Dreamcast games run in the NotDC core. **This is experimental:** one game was tested on a PS3, Sonic Adventure (Europe). It ran at its
-full 50 FPS most of the time, with short dips. Other games may be slower or not start.
-
-1. Copy your own BIOS, `dc_boot.bin` (exactly 2 MB), to `/dev_hdd0/game/RRSX00001/USRDIR/system/dc/`. Create `dc` if it's missing.
-   Your `dc_flash.bin` (128 KB) can go there too; it is optional.
-2. Copy your games to `ROMS/dreamcast` on a FAT32, NTFS or exFAT drive, or on the internal drive: `.gdi`, `.cdi`, `.chd`, or a `.cue`
-   with its `.bin` files. FAT32 can't hold files of 4 GB or more; Dreamcast discs are smaller.
-3. Restart RetroRSX and open the Dreamcast list. Fill it with **Settings → Playlists → Manage Playlists → Refresh All Playlists**.
-
-- **Buttons:** Cross is A, Circle B, Square X, Triangle Y. L2 and R2 are the triggers; L1 and R1 press them all the way.
-- **Saving:** games save to a memory card (VMU) file in RetroRSX's saves folder, the same one for all games. There are no save states.
-- **Speed:** keep **Quick Menu → Core Options → Processor** on Recompiler and **SPUs** on On. The Interpreter runs at about half speed even in a
-  simple test, so use it only to find out why a game doesn't start.
-- Not tested: HEN, rumble.
-
 ## Save and resume
 
 **In-game saves** use the game's own save feature. Save normally, close content
