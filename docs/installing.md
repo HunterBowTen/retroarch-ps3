@@ -91,7 +91,8 @@ The full list, with every folder name and file type:
 Then show the games in the menu:
 
 1. Open **Settings → Playlists → Manage Playlists → Refresh All Playlists**.
-2. Each system with a folder now has its own list, with box art.
+2. Each system with a folder now has its own list, with box art. After you copy more games
+   for a system, choose **Refresh Playlist** at the top of its list.
    [How the lists work](online.md#systems-in-the-menu).
 
 Or start any file directly: **Load Core**, pick the core, then **Load Content**

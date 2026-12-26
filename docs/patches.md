@@ -64,6 +64,10 @@ of the commit's title. Newer commits have no number.
 | [c8d4a3f](https://github.com/HunterBowTen/RetroArch/commit/c8d4a3f366) | ps3 | A game without a save gets the one RetroArch PSX CE has for it, copied to the running core's save folder ([what carries over](updating.md#saves-from-retroarch-psx-ce)); `retrorsx/import_saves.c` |
 | [a837e9e](https://github.com/HunterBowTen/RetroArch/commit/a837e9e483) | ps3 | Places in the menu order for the Sega CD, SG-1000, ColecoVision, Pokémon Mini and Game & Watch lists |
 | [4caa658](https://github.com/HunterBowTen/RetroArch/commit/4caa65835c) | menu | Mega Drive comes third in the menu order, after the SNES |
+| [013fd95](https://github.com/HunterBowTen/RetroArch/commit/013fd9529a) | ps3 | **CRT TV Picture (480i, Steadier)** only doubles lines and starts no other app; On-Screen Overlay is **Bezels** in the Quick Menu, below the CRT options |
+| [6e9c2a3](https://github.com/HunterBowTen/RetroArch/commit/6e9c2a305d) | ps3 | A tap for developers that streams a running game's sound, frame timing and pictures to a computer. Only in builds made with `AVTAP=1`, never in a release |
+| [b0c405e](https://github.com/HunterBowTen/RetroArch/commit/b0c405e5a6) | menu | **Refresh Playlist** is the first row of a system's list |
+| [ca7ba97](https://github.com/HunterBowTen/RetroArch/commit/ca7ba975fa) | menu | Menu text stays readable at 480p and 576p |
 | none | rsx | CRT TV Picture (480i, Steadier): on a 480 or 576 row screen each game line fills exactly two rows, so both fields of a CRT TV match. In the Quick Menu and Settings → Video → Scaling |
 
 ### Network and extras (18 December 2026)

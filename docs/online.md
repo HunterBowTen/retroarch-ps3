@@ -65,7 +65,8 @@ covers one folder: if several drives have the system, a USB drive comes before `
    RetroRSX scans the folders for each system's file types, also inside ZIP and
    7z files for cartridge systems.
 
-Refresh again after you copy new games. Games start in the system's default core
+Refresh again after you copy new games: **Refresh Playlist**, the first row of a system's
+own list, does it for that system. Games start in the system's default core
 (the full package) or ask for a core (the portable package). A list you delete
 comes back at the next start while its folder exists: rename the folder to hide
 a system. Lists already in your `playlists` folder are never replaced.

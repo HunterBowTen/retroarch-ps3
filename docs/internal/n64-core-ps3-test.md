@@ -16,6 +16,11 @@ On the Mac, once (the files go to `build/n64-core/ps3-test`; the core must have 
 scripts/ps3-test/n64.py files SALSA64_SOURCE
 ```
 
+Rebuild the core after every RetroRSX build that goes on the console: it links RetroArch's objects from
+`build/src/RetroArch`, so a core older than the installed RetroRSX has an older menu and game-list code. On
+2026-12-25 a core one day older than the install started one game, then answered "Failed to load from playlist"
+for every next one.
+
 With the PS3 on the XMB and nobody playing:
 
 ```sh
@@ -209,6 +214,10 @@ buttons sent with `SET_INPUT`. Nobody has listened or played with a pad yet. ms 
 | [Lunar Assault 64](https://github.com/danbolt/LunarAssault64) | Not tried here: black on the Mac, an unknown graphics microcode | | |
 | [Junkrunner 64](https://github.com/lambertjamesd/n64brew2025) 3.2.1 | Not tried here: Salsa64 can't read libdragon's compressed programs | | |
 | [Platform64](https://github.com/buu342/N64-Platform64) 009 | Not tried here: only a red square on the Mac, an early demo | | |
+
+25 December 2026, measured with the [live tap](live-av.md): Super Mario 64 (Europe), 84 s of intro and play outside the
+castle. Sound without gaps; 49.92 pictures a second, emulation 5 to 11 ms a field. On the 59.94 Hz screen each fifth
+picture stays two refreshes. The N64's A button is RetroPad `b` for `SET_INPUT`, B is `y`.
 
 Why Styx was slow: it draws every second field, so in the level one field took 6.5 ms and the next 12 ms, plus the RSX's work.
 With RetroArch's two buffers (`video_max_swapchain_images = 2`) the core waits for each picture to be shown; the long field

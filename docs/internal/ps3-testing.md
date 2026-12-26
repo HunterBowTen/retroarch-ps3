@@ -72,6 +72,9 @@ Not available at our pin: `GET_LOG` (needs `HAVE_MCP`), and most keys of `GET_CO
 | Tool | What it does |
 |---|---|
 | `scripts/ps3-test/ps3.py` | the console: `status`, `launch`, `quit`, `cmd`, `menu`, `fps`, `wait-playing`, `load`, `press`, `popup`, `xmb-shot`, `shot`, `get`, `put`, `ls`, `rm`, `log`, `cfg-get`, `cfg-set`. Run it without arguments for help |
+| `scripts/ps3-test/avtap.py` | records and measures the live sound, frame times and picture of a debug build: [live sound and video](live-av.md) |
+| `scripts/ps3-test/sync-build.py` | installs a staged build (`build/stage`) over FTP: programs and changed files; lists, and with `--prune` deletes, cores and lists the build no longer has |
+| `scripts/ps3-test/crashes.py` | lists the debug kernel's crash reports (`ps3core-*.log`), saves them, and names the functions of a backtrace with `--elf` |
 | `scripts/ps3-test/n64.py` | the [test of the experimental Nintendo 64 core](n64-core-ps3-test.md): `files`, `install`, `cpu`, `run`, `report`, `stage` and `update` (a whole build over FTP), `clean` |
 | `scripts/ps3-test/dreamcast.py` | the same for the [Dreamcast core](dreamcast-core-next.md): `install`, `core`, `opt`, `run`, `report`, `update`, `clean` |
 | `scripts/ps3-test/gamecube.py` | the same for the private [GameCube core](gamecube-core-next.md#built-so-far), without `stage` and `update` |
@@ -144,7 +147,7 @@ as `-C`, so a join can't be started from there.
   four times. `GET_STATUS` over UDP is safe.
 - Never send webMAN's `/videorec.ps3` (video recording). On the XMB it answered nothing and wrote no file;
   with a game running in RetroRSX it froze the console (ping only, 19 December 2026). For a video, use an
-  HDMI capture card or record RPCS3.
+  HDMI capture card, the [live tap](live-av.md) or RPCS3.
 - Don't fetch webMAN's `/index.ps3` or `/setup.ps3`: the console stopped answering right after both were
   requested (19 December 2026, cause not confirmed).
 - Never write over FTP to a path containing `/res/`.

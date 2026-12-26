@@ -28,6 +28,7 @@ HEN is untested.
 To add your own games, copy them to the [folder for each system](docs/usb-drives.md#folder-layout)
 on the drive, for example `ROMS/nes/Example.nes`. Then select
 **Settings → Playlists → Manage Playlists → Refresh All Playlists**.
+Later, **Refresh Playlist** at the top of a system's list picks up new games for that system.
 Some systems also need [BIOS files](docs/bios.md).
 
 ### Notes

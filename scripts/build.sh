@@ -23,6 +23,9 @@ becomes its default, the next one its alternate. A core that fails is logged
 and the next one is tried.
 
 Environment:
+  AVTAP   1 for a debug build whose sound and video can be measured over the network
+          (docs/internal/live-av.md). Needs --retroarch. Packages go to build/avtap,
+          never to dist/: anyone on the network could listen in
   PS3DEV  the ps3toolchain install with PSL1GHT (required),
           e.g. ~/.ps3toolchain/nightly-2026-10-11/ps3dev
   JOBS    parallel jobs (default: half the CPUs)
@@ -383,6 +386,12 @@ while [ $# -gt 0 ]; do
   shift
 done
 [ -n "$systems" ] || [ $portable -eq 1 ] || systems=smoke-test
+STAGE="$BUILD/stage"
+if [ "${AVTAP:-0}" = 1 ]; then
+  [ -n "$RETROARCH_DIR" ] || die "AVTAP=1 is for local tests: it needs --retroarch"
+  DIST="$BUILD/avtap"
+  STAGE="$BUILD/avtap/stage"
+fi
 for s in $systems; do
   [ -n "$(system_lines "$s")" ] || die "no system '$s' in cores.txt"
 done
@@ -470,6 +479,7 @@ RA_FEATURES="$RA_FEATURES -DHAVE_LANGEXTRA -DHAVE_RUNAHEAD -DHAVE_CLOUDSYNC"
 RA_FEATURES="$RA_FEATURES -DHAVE_AUDIOMIXER -DHAVE_RVORBIS -DHAVE_RWAV"
 # Only English is in the binary; the other languages are packs a user downloads (patch 0025).
 RA_FEATURES="$RA_FEATURES -DPS3_LANG_PACKS"
+if [ "${AVTAP:-0}" = 1 ]; then RA_FEATURES="$RA_FEATURES -DHAVE_AVTAP"; fi
 # The Core Downloader's list: this version's folder on the downloads site (patch 0012).
 UPDATER_URL="$DOWNLOADS_SITE/v$VERSION/"
 UPDATER_INDEX=index-extended
@@ -625,7 +635,7 @@ if [ -n "$systems" ]; then
   [ -n "$ship" ] || die "no core built; nothing to package (see $results)"
 
   # The PKG with the cores, and each core as a zip laid out like USRDIR.
-  stage="$BUILD/stage"
+  stage="$STAGE"
   new_stage "$stage" $ship
   rm -rf "$DIST/cores" && mkdir -p "$DIST/cores"
   for core in $ship; do
@@ -675,7 +685,7 @@ if [ $portable -eq 1 ]; then
     [ -f "$RA_DUMMY/retroarch_psl1ght.self" ] ||
     { show_tail "$LOGS/retroarch-dummy.log"; die "the build of RetroArch with no core failed"; }
   # Salamander starts the first executable in USRDIR/cores; this one opens the menu.
-  stage="$BUILD/stage-portable"
+  stage="$STAGE-portable"
   new_stage "$stage"
   cp "$RA_DUMMY/retroarch_psl1ght.self" "$stage/USRDIR/cores/retroarch_libretro_psl1ght.SELF"
   lang_packs "$RA_DUMMY" || die "could not write the language packs"
