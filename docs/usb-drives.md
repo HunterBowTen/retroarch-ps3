@@ -37,8 +37,10 @@ a drive you also use with a computer, and files can be larger than 4 GiB.
   NTFS partition larger than that is not shown at all. On a larger exFAT drive, a
   game stored past that point fails to load.
 - A Windows drive left hibernated by Fast Startup can still be read.
-- Plug the drive in before you start RetroRSX. A drive plugged in later appears
-  the next time you open *Load Content*.
+- You can plug a drive in, or pull it out and put it back, while RetroRSX runs: its games start
+  from your lists, *Refresh Playlist* works, and the drive appears the next time you open
+  *Load Content*. A new system list for it needs a restart. A game that is running when its
+  drive is pulled out stops reading: close it and start it again.
 - Moved the drive to another port, or reformatted it from FAT32 with the same folders? Restart
   RetroRSX: your lists, history and favorites follow the drive to its new path.
 - `ROMS/<system>/` folders on these drives get [system lists](online.md#systems-in-the-menu)

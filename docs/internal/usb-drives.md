@@ -7,7 +7,7 @@ mounts the same drives read-write with libntfs_ext and FatFs. RetroRSX adds a ho
 the core opens the game itself.
 
 **Status:** it builds and links into every core, and passes the [synthetic drive tests](#synthetic-drive-tests)
-(`scripts/usb-drives-test.sh`: 29 tests on NTFS, exFAT and FAT32 disk images). **NTFS runs on a PS3** (21 December: four
+(`scripts/usb-drives-test.sh`: 33 tests on NTFS, exFAT and FAT32 disk images). **NTFS runs on a PS3** (21 December: four
 systems at full speed, started from the lists or by command); **exFAT has not run on one yet** (see [Testing on the PS3](#testing-on-the-ps3)). RPCS3 can't emulate a raw USB
 drive, so only a PS3 can test it.
 
@@ -27,6 +27,16 @@ drive, so only a PS3 can test it.
   and keeps the drive only if it is exFAT. A port is tried once per plug-in. A drive that is gone is
   unmounted, and files still open on it read as `EIO`. The scan runs at start, again after a failed
   exitspawn, and whenever *Load Content* lists the drives. There is no background thread.
+  Between scans, a path on a drive that is not mounted (`/ntfs0…`, `/exfat0…`) makes the library look at
+  that one port, so a game list pointing at a drive plugged in after the start works without a scan
+  (26 December, checked on the PS3 with an NTFS drive the same day; before that the games were listed but
+  would not start until a restart). This is off between
+  the unmount and the next scan.
+- **A drive pulled out and plugged in again** is still mounted, but as the old device: NTFS answers a `stat`
+  from its cache and every read fails. So before a file or a folder is opened, and in every scan, one sector
+  is read from the drive (`usb_port_alive`); a failed `stat` does the same. A drive that does not answer is
+  unmounted and, if it is plugged in, mounted afresh. Files open across the pull stay dead (`EIO`).
+  Checked on the PS3 with an NTFS drive on 26 December.
 - **Hooks:** `usb_init` saves PSL1GHT's `__syscalls` table and replaces the file entries. A path under a
   mounted root, or a descriptor or directory the library opened (`0x5A00+` and `0x5B00+`), is served by the
   library; everything else goes to the saved entry, unchanged. Writes, `O_CREAT`/`O_TRUNC`/`O_APPEND`,
@@ -69,7 +79,8 @@ drive, so only a PS3 can test it.
     `sec_t` in libntfs_ext would lift the limit.
 - One file system per drive: NTFS partitions, or else exFAT.
 - Labels are shown only in the log, because the drive list shows paths.
-- A drive plugged in while a game runs appears the next time *Load Content* lists the drives. A drive
+- A drive plugged in while RetroRSX runs is mounted when one of its paths is first used (a game from a
+  list, *Refresh Playlist*), and appears the next time *Load Content* lists the drives. A drive
   pulled out during a game makes the game's reads fail.
 
 ## File dates
@@ -125,6 +136,8 @@ for PS3 homebrew" write-up, and its stand-ins for the PS3's storage calls are re
   - other paths passed to the system untouched;
   - a FAT32 drive the system mounted is never read;
   - a drive pulled out mid-read, then plugged back in;
+  - a drive plugged in later, used with no scan in between;
+  - a drive pulled out and plugged back in with no scan in between, then opened, listed and scanned;
   - a drive failing mid-read;
   - the 64-file limit;
   - unmounting and scanning again.
@@ -156,7 +169,9 @@ or with a Linux tool such as `mkntfs`. RPCS3 can't do it.
    compared with FAT32, and FPS in a CD game that streams (PCSX-ReARMed).
 5. An exFAT drive and a GPT NTFS drive (two partitions: `/ntfs0a:/` and `/ntfs0b:/`).
 6. A FAT32 drive plugged in beside them still shows as `/dev_usbNNN` and works as before.
-7. Plug a drive in with the menu open, then open *Load Content*: it appears. Pull it out: the log says
+7. Plug a drive in with the menu open, then start a game on it from a game list: it starts (the log says
+   `mounted`). Pull it out, plug it in again and start another game: it starts (the log says
+   `was pulled out`, then `mounted`). Open *Load Content*: the drive is listed. Pull it out: the log says
    `was pulled out`.
 8. Saving a state or SRAM with content on the NTFS drive goes to `/dev_hdd0` (the default folders).
    Nothing changes on the drive: in Windows, it needs no `chkdsk`.
