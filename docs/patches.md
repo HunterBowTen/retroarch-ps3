@@ -1,6 +1,6 @@
 # RetroRSX's changes to RetroArch and the cores
 
-RetroRSX 0.2.0 is based on RetroArch commit
+RetroRSX 0.2.56 is based on RetroArch commit
 [`677d663`](https://github.com/libretro/RetroArch/commit/677d663b1c7cf982018f75ad91edba1102614a90)
 from 16 December 2026.
 
@@ -8,6 +8,7 @@ Our changes to RetroArch are commits on the
 [`retrorsx` branch](https://github.com/HunterBowTen/RetroArch/commits/retrorsx) of our fork;
 `versions.env` pins the commit a build uses. [Change RetroArch](building.md#change-retroarch) shows how to
 edit them. Changes to the cores are patch files in [patches/](#core-patch-index).
+To send a change of your own, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## RetroArch changes
 

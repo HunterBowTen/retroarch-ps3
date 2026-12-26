@@ -79,7 +79,7 @@ after a change to one RetroArch file, and 18 seconds when RetroArch's code had n
 changed. The last two need [ccache](https://ccache.dev/) (`brew install ccache`).
 Check `build/logs/link-2048.log` for progress. A full build takes longer.
 
-Look for `dist/retrorsx-0.2.0-smoke-test.pkg` and an `ok` row for
+Look for `dist/retrorsx-0.2.56-smoke-test.pkg` and an `ok` row for
 2048 in `dist/results.tsv`. This package shares the application ID with full
 and portable. Use a separate test installation if you plan to run it.
 
@@ -133,7 +133,7 @@ The build script tries them in that order:
 2. The next core that builds and links becomes the alternate.
 3. Remaining candidates are skipped. A system with no successful core is omitted.
 
-A core can serve more than one system. For 0.2.0, the full build
+A core can serve more than one system. For 0.2.56, the full build
 selects 41 defaults and 7 alternates. Genesis Plus GX and PicoDrive each
 appear twice, leaving 46 distinct executables. To check a new full build,
 run these commands before building a smaller selection:
@@ -182,6 +182,7 @@ replaces a source folder when its inputs change. To edit RetroArch, see below; s
 ## Change RetroArch
 
 Our changes are on the `retrorsx` branch of [HunterBowTen/RetroArch](https://github.com/HunterBowTen/RetroArch).
+Sending a change as a pull request? Follow [CONTRIBUTING.md](../CONTRIBUTING.md); the steps below are the maintainer's.
 
 1. In a clone of it, edit on `retrorsx` or on a branch made from it.
 2. Build with your clone, uncommitted changes and new files included, and test:

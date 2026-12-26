@@ -121,7 +121,7 @@ a particular game has been tested. See the [PS3 results](cores.md) for coverage.
 | Folder | System | Cores | Files |
 | --- | --- | --- | --- |
 | `psx/` | PlayStation | PCSX-ReARMed | cue + bin, chd, pbp |
-| `n64/` | Nintendo 64 | Salsa64 ([experimental](nintendo-64.md)) | z64, n64, v64 |
+| `n64/` | Nintendo 64 | Salsa64 ([what works](nintendo-64.md)) | z64, n64, v64 |
 | `snes/` | SNES / Super Famicom | Snes9x, Snes9x 2010 | sfc, smc |
 | `nes/` | NES / Famicom | Nestopia, FCEUmm | nes, fds |
 | `megadrive/` | Mega Drive / Genesis | Genesis Plus GX, PicoDrive | md, bin, gen, smd |
@@ -151,8 +151,7 @@ a particular game has been tested. See the [PS3 results](cores.md) for coverage.
 
 A **romset** is the collection of files a specific emulator version expects.
 MAME and FinalBurn can require different files for the same game. Renaming a
-ZIP won’t convert it. For MAME 2003-Plus start with a 0.78 set. Alien Arena in
-these tests used **MAME 2003-Plus**.
+ZIP won’t convert it. For MAME 2003-Plus start with a 0.78 set.
 
 A **clone** is a variant, such as another region. A split set stores shared
 files in the **parent** game. Keep both ZIPs together and launch the clone.

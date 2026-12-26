@@ -6,9 +6,11 @@ Nothing from a local build goes into a release.
 
 ## Steps
 
-1. Set `VERSION` in [versions.env](../versions.env), for example `0.2.0`. Use
+1. Set `VERSION` in [versions.env](../versions.env), for example `0.2.56`. Use
    `MAJOR.MINOR.PATCH` with `MAJOR` and `MINOR` below 10 and `PATCH` below 100. The PS3
-   shows it as `APP_VER` (`0.2.0` becomes `02.00`).
+   shows it as `APP_VER` (`0.2.56` becomes `02.56`).
+   `PATCH` is the number of our commits on the fork's `retrorsx` branch at the pinned `RETROARCH_COMMIT`
+   (56 for 0.2.56): GitHub shows it as "commits ahead" of `RETROARCH_BASE`.
 2. Write the release notes in `changelog/<VERSION>.md`: a short list under **Added**,
    **Fixed** and **Known issues**, without pictures. The workflow stops without them. Update the version in the docs too. `python3 scripts/check-docs.py`
    finds the package names that still need it.

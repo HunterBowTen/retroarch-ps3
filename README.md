@@ -6,7 +6,7 @@ RetroRSX is a fork of [RetroArch](https://github.com/libretro/RetroArch) for the
 Browse games by system in Ozone, download box art as you scroll, or switch to the PS3-style XMB menu.
 RetroRSX installs alongside the official version and keeps its cores, settings and saves separate.
 
-**[Download 0.2.0 (full)][pkg]** · [Release notes][app_latest] · [Supported systems](docs/cores.md) · [Features](docs/features.md) · [Screenshots](docs/features.md#screenshots)
+**[Download 0.2.56 (full)][pkg]** · [Release notes][app_latest] · [Supported systems](docs/cores.md) · [Features](docs/features.md) · [Screenshots](docs/features.md#screenshots)
 
 ![RetroRSX in the Ozone menu](docs/screenshots/menu-ozone.png)
 
@@ -33,7 +33,7 @@ Some systems also need [BIOS files](docs/bios.md).
 
 ### Notes
 
-- Sega 32X games now run up to three times faster: Knuckles' Chaotix plays at a steady 60 FPS. Needs custom firmware with Cobra, or HEN (not yet tested on HEN).
+- Sega 32X games now run up to three times faster, at 60 FPS. Needs custom firmware with Cobra, or HEN (not yet tested on HEN).
   [Test results](docs/cores.md#consoles-and-handhelds)
 - **CRT TV Picture (480i, Steadier)** makes games flicker less on a real tube TV, handheld games most of all. It draws every line of the
   game twice, so both halves of the TV's interlaced picture match. Connect the PS3 with an AV cable at 480i or 576i, then turn it on in the
@@ -42,9 +42,8 @@ Some systems also need [BIOS files](docs/bios.md).
 - **For a real 240p picture on a CRT TV, use [CRT Toolset](https://github.com/Gabarsolon/ps3-240p)** by Gabarsolon, a separate app for custom firmware 4.93. Turn 240p on
   there, then start RetroRSX and turn on **CRT TV Picture (480i, Steadier)**: RetroRSX can't switch the TV to 240p itself.
   [How to set it up](docs/online.md#crt-tv-240p)
-- **Nintendo 64 games now play inside RetroRSX,** with nothing else to install: Super Mario 64, Donkey Kong 64 and
-  Majora's Mask ran on a PS3. The core is built from the engine of [Salsa64](https://github.com/ricowp81/Salsa64) by ricowp81.
-  Needs custom firmware with Cobra, or HEN (not yet tested on HEN). [What works](docs/nintendo-64.md) (experimental)
+- **Nintendo 64 games now play inside RetroRSX,** with nothing else to install. The core is built from the engine of [Salsa64](https://github.com/ricowp81/Salsa64) by ricowp81.
+  Needs custom firmware with Cobra, or HEN (not yet tested on HEN). [What works](docs/nintendo-64.md)
 - Coming from [RetroArch_PSX_CE](https://github.com/crystalct/RetroArch_PSX_CE)? Its in-game saves work out of the box: start a game
   and RetroRSX picks up your progress. Keep it installed until you have opened your games. [What carries over](docs/updating.md#saves-from-retroarch-psx-ce)
 
@@ -52,7 +51,7 @@ Some systems also need [BIOS files](docs/bios.md).
 
 - [Installation and file locations](docs/installing.md) · [USB drives](docs/usb-drives.md) · [Nintendo 64](docs/nintendo-64.md) · [Updates and backups](docs/updating.md)
 - [Controls and saves](docs/playing-games.md) · [Settings](docs/configuring.md) · [Netplay and downloads](docs/online.md) · [Troubleshooting](docs/troubleshooting.md)
-- [Build from source](docs/building.md) · [PS3 patches](docs/patches.md) · [Test checklist](docs/ps3-test-checklist.md) · [Releasing](docs/releasing.md)
+- [Contributing](CONTRIBUTING.md) · [Build from source](docs/building.md) · [PS3 patches](docs/patches.md) · [Test checklist](docs/ps3-test-checklist.md) · [Releasing](docs/releasing.md)
 
 ## License
 
@@ -62,8 +61,8 @@ Interactive Entertainment. RetroArch is a trademark of libretro. [Credits](docs/
 
 Brewology forum: [HunterBowTen](https://www.brewology.com/forum/memberlist.php?mode=viewprofile&u=405726)
 
-[pkg]: https://github.com/HunterBowTen/retroarch-ps3/releases/latest/download/retrorsx-0.2.0-full.pkg
-[pkg_portable]: https://github.com/HunterBowTen/retroarch-ps3/releases/latest/download/retrorsx-0.2.0-portable.pkg
+[pkg]: https://github.com/HunterBowTen/retroarch-ps3/releases/latest/download/retrorsx-0.2.56-full.pkg
+[pkg_portable]: https://github.com/HunterBowTen/retroarch-ps3/releases/latest/download/retrorsx-0.2.56-portable.pkg
 [app_downloads]: https://github.com/HunterBowTen/retroarch-ps3/releases
 [app_latest]: https://github.com/HunterBowTen/retroarch-ps3/releases/latest
 [app_license]: LICENSE

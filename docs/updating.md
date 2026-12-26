@@ -24,7 +24,7 @@ one. Start Mr.Boom, then open a familiar game and check your in-game save.
 Old cores can remain visible. Installing portable over full also leaves them
 in place.
 
-RetroRSX is in the XMB's **Game** column since 0.2.0. Up to 0.1.84 it was under
+RetroRSX is in the XMB's **Game** column since 0.2.56. Up to 0.1.84 it was under
 **Network**. If the icon hasn't moved after the update, restart the PS3.
 
 Existing overrides take priority. If one core behaves differently from the

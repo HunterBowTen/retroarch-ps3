@@ -10,7 +10,7 @@ their list and run inside RetroRSX, with its menu over them, at the speed of the
 ## Left for a later release (25 December 2026)
 
 The owner played a Sonic game with it on the PS3: sound problems, frame drops and texture errors, too many to ship. The speeds
-below came from the log and screenshots; nobody had listened or played before. The owner took Dreamcast out of 0.2.0. The log of that
+below came from the log and screenshots; nobody had listened or played before. The owner took Dreamcast out of 0.2.56. The log of that
 session was not saved.
 
 **To put it back:** delete `#later` in `cores.txt`, uncomment its row in `scripts/playlists.py`, copy `src/dreamcast-core/core.cfg` to
@@ -22,7 +22,7 @@ session was not saved.
 - **Engine:** [NotDC](https://github.com/Mayo1970/NotDC-PS3) 0.8.3, GPLv3, so a core could be released. The source is in
   `build/dreamcast-inputs/notdc-083.tgz` on the development Mac. It compiles with this project's toolchain.
 - **Memory:** 36.5 MB to spare on paper, if NotDC and RetroRSX share one RSX buffer.
-- **The core was in the build** on 24 December 2026, for release 0.2.0: a row of `cores.txt`, built by `scripts/build.sh dreamcast`. NotDC's source with
+- **The core was in the build** on 24 December 2026, for release 0.2.56: a row of `cores.txt`, built by `scripts/build.sh dreamcast`. NotDC's source with
   [our patch](../../patches/cores/NotDC-PS3/0001-libretro-core.patch), the libretro side in `src/dreamcast-core/`, its info file in `patches/core-info/0003-notdc.patch`,
   its settings in `src/dreamcast-core/core.cfg`. Tested with `scripts/ps3-test/dreamcast.py` ([what was built](#built-so-far)).
 - The launcher for the separate NotDC application is gone: 0.8.3 couldn't open the chosen game.
@@ -61,7 +61,7 @@ session was not saved.
   to *Select a file*. The file was new, with no progress in it: going on from a later point in the game is not tested.
 - **Reset is a full power-on reset** (`Reset_DC(false)`). With NotDC's "manual" reset a real BIOS hung on a black screen, its processor at `a000011c`: it asks the hardware for a
   reset of the whole console (`SB_SFRES = 0x7611`) and waits for it in an endless loop, and NotDC resets only the peripherals then. Our test programs don't show this. Fixed and
-  tested with Sonic Adventure on 24 December 2026, with the core from the 0.2.0 packages: Reset, Close Content and a second start from the list.
+  tested with Sonic Adventure on 24 December 2026, with the core from the 0.2.56 packages: Reset, Close Content and a second start from the list.
 - NotDC prefers `dc_flash_wb.bin`, its own copy of the flash, to `dc_flash.bin`. After adding a real `dc_flash.bin`, delete the copy.
 - `[CDI] ERROR: bad version` in the log is harmless with a `.cue`: NotDC tries the CDI format first.
 - **Not tested:** other games, 60 Hz games, sound by ear, a save with progress, rumble, HEN.

@@ -21,4 +21,4 @@ cheats = "false"
 needs_fullpath = "true"
 hw_render = "true"
 
-description = "The Nintendo 64 engine of Salsa64 as a core of RetroRSX. Experimental: not every game works. Games keep their saves; save states are not supported."
+description = "The Nintendo 64 engine of Salsa64 as a core of RetroRSX. Not every game works. Games keep their saves; save states are not supported."

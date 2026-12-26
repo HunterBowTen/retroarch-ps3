@@ -49,7 +49,7 @@ and the game then ran wrong. Start such a game again without the old state.
 | MSX | Try blueMSX first. The full build and its core ZIP supply C-BIOS and the database. A “No cartridge found” screen means you can now load a game. |
 | Famicom Disk System | Nestopia and FCEUmm list `disksys.rom` for disk games. Ordinary NES cartridges are a separate case. |
 | Atari Lynx | Handy lists `lynxboot.img` as optional. |
-| Intellivision | FreeIntv needs **both** `exec.bin` and `grom.bin`. Without them, 4-Tris stopped at an error screen. |
+| Intellivision | FreeIntv needs **both** `exec.bin` and `grom.bin`. Without them, a game stops at an error screen. |
 
 ## All packaged cores
 

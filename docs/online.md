@@ -42,7 +42,7 @@ cores with this release's when they differ.
   version of RetroRSX. The downloader only offers cores of your version.
 - The download holds the core only. The free system files some cores use
   (blueMSX's databases, C-BIOS and ColecoVision settings) are not in it. For MSX and ColecoVision, unpack
-  [blueMSX's full zip](https://hunterbowten.github.io/retroarch-ps3/v0.2.0/bluemsx_libretro_psl1ght.zip)
+  [blueMSX's full zip](https://hunterbowten.github.io/retroarch-ps3/v0.2.56/bluemsx_libretro_psl1ght.zip)
   [by hand](updating.md#add-a-core-to-portable), or use the full package.
 - On the first start RetroArch may ask to download "downloadable files (menu assets,
   controller profiles, core info, databases)". RetroRSX ships what it needs:
@@ -113,7 +113,7 @@ fetch a whole list at once, use **Online Updater → Playlist Thumbnails Updater
 Images go to `/dev_hdd0/game/RRSX00001/USRDIR/thumbnails/`.
 
 - A picture is found by the game's name in the list. Names like libretro's (the No-Intro
-  and Redump names, for example `Super Mario World (USA)`) match directly. Other names
+  and Redump names, for example `Game Name (USA)`) match directly. Other names
   still find one for most consoles and handhelds: RetroRSX reads short region tags
   (`(NA)` as `(USA)`, `(JP)` as `(Japan)`), `The X` as `X, The`, and otherwise takes the
   same title from another region. For that it fetches a list of the collection's names
@@ -235,7 +235,7 @@ lines and an aperture-grille mask. Menus are not affected. It's off by default
 and works per core or per game through overrides (`video_rsx_crt`: `0` off,
 `1` scanlines, `2` CRT). It looks best with **Integer Scale** on, which RetroRSX
 turns on for the console and handheld cores. On a PS3 at 720p it costs no
-measurable speed (Genesis Plus GX, Snes9x and Tekken 3 stayed at 60 FPS).
+measurable speed (Genesis Plus GX, Snes9x and a PlayStation game stayed at 60 FPS).
 
 To keep a picture of it, turn on **Settings → Saving → Screenshot: Use GPU**:
 screenshots then show what the TV shows, CRT filter included, instead of only
