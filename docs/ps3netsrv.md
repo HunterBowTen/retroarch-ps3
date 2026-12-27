@@ -1,6 +1,6 @@
 # Games from a PS3 Net Server
 
-New in RetroRSX 0.2.63. It was tested on a PS3 (firmware 4.93, Cobra, over Wi-Fi) and in RPCS3 on
+New in RetroRSX 0.3.63. It was tested on a PS3 (firmware 4.93, Cobra, over Wi-Fi) and in RPCS3 on
 26 December 2026: cartridge games and a PlayStation disc game ran from the share at the speed they have
 from a USB drive (see [Limits](#limits)). Everything was measured over Wi-Fi; a wired connection was not.
 [What was tested](internal/net-share.md).

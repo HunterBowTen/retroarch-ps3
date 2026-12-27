@@ -1,6 +1,6 @@
 # RetroRSX's changes to RetroArch and the cores
 
-RetroRSX 0.2.63 is based on RetroArch commit
+RetroRSX 0.3.63 is based on RetroArch commit
 [`677d663`](https://github.com/libretro/RetroArch/commit/677d663b1c7cf982018f75ad91edba1102614a90)
 from 16 December 2026.
 

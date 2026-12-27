@@ -1,7 +1,7 @@
-# Plan for 0.3.x: handover
+# Plan for future releases: handover
 
 Written on 26 December 2026, the day 0.2.56 was merged. Nothing here is built. It lists what the owner wants in the
-0.3 releases, where each piece starts, and what is known and not known. Read [ps3-testing.md](ps3-testing.md) before
+future releases, where each piece starts, and what is known and not known. Read [ps3-testing.md](ps3-testing.md) before
 any test, and [CONTRIBUTING.md](../../CONTRIBUTING.md) for where a change goes.
 
 ## In short
