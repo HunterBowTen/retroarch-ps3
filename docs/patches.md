@@ -75,6 +75,7 @@ of the commit's title. Newer commits have no number.
 | [cc62567](https://github.com/HunterBowTen/RetroArch/commit/cc62567456) | ps3 | A core's default controls (`defaults/remaps/<core>/<core>.rmp`) are copied to the user's remaps once, when they have none for the core |
 | [3ab46c5](https://github.com/HunterBowTen/RetroArch/commit/3ab46c5d2a) | menu | A playlist named `DOS` comes after PlayStation in the menu order |
 | [0405797](https://github.com/HunterBowTen/RetroArch/commit/0405797e5c) | ps3 | Games from a [PS3 Net Server](ps3netsrv.md) share: the folder `/ps3net:/` in Load Content, the address, port and timeout in Settings → Network, a connection test, and **Add Games From the PS3 Net Server** for "(Network)" lists. Links the library of `src/net-share/` |
+| [3a8fc0c](https://github.com/HunterBowTen/RetroArch/commit/3a8fc0c110) | menu | The user's own order of the systems: **L2** and **R2** move the system under the cursor up and down in Ozone's sidebar, saved in `menu-order.txt` in the playlists folder ([order](online.md#order-of-the-systems)), with **Move Up** and **Move Down** in the footer. The order moved from `menu_displaylist.c` to `retrorsx/system_order.c`; Game Boy Advance comes before Mega Drive; the PlayStation list is shown as "PlayStation 1" |
 | none | rsx | CRT TV Picture (480i, Steadier): on a 480 or 576 row screen each game line fills exactly two rows, so both fields of a CRT TV match. In the Quick Menu and Settings → Video → Scaling |
 
 ### Network and extras (18 December 2026)

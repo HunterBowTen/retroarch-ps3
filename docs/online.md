@@ -98,12 +98,23 @@ DOS and the other game engines have no list: start them with **Load Content**.
 
 ### Order of the systems
 
-The menu lists systems by popularity, not by name: Nintendo 64, PlayStation, SNES, Mega Drive, NES,
-Game Boy Advance, Game Boy Color, Game Boy, arcade, Neo Geo and CPS come first, then the
-less common consoles, handhelds and computers. The order is our own choice, fixed in
-[patch 0036](https://github.com/HunterBowTen/RetroArch/commit/cfae364744b4118b04c6fe74c044305d464e5cb1). Playlists you
-make yourself follow in alphabetical order. One exception: a playlist you name `DOS` comes right
-after PlayStation, before SNES.
+The menu lists systems by popularity, not by name: Nintendo 64, PlayStation 1, DOS, SNES, Game Boy Advance,
+Mega Drive, NES, Game Boy Color, Game Boy, arcade, Neo Geo and CPS come first, then the less common consoles,
+handhelds and computers. Playlists you make yourself follow in alphabetical order.
+
+**To put the systems in your own order**, move to a system in Ozone's sidebar and press **L2** to move it up or
+**R2** to move it down; the bottom row shows the two buttons while the cursor is on a system. Hold the button to move it further. Your own playlists move the same way. The order is
+saved at once in `menu-order.txt` in the playlists folder, and XMB's tabs and the Playlists page use it too. A
+system whose drive is unplugged keeps its place for when it comes back. To go back to our order, delete that
+file while RetroRSX is closed.
+
+- L2 and R2 move a system only in the sidebar. In a list of games they still jump to the next first letter.
+- With **Settings → Playlists → Sort Playlists After Name Truncation** on, the sidebar is sorted by name and
+  systems cannot be moved.
+- XMB has no buttons for this yet: set the order in Ozone.
+
+The PlayStation list is shown as **PlayStation 1**. Its file is still `Sony - PlayStation.lpl`, so its icon, box
+art and your games are unchanged.
 
 ## Box art
 

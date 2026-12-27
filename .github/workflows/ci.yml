@@ -39,7 +39,7 @@ jobs:
         run: |
           bash -n scripts/build.sh scripts/ci/setup-toolchain.sh scripts/ps3-test/ps3test.sh scripts/ps3-test/ffspeed.sh \
             scripts/usb-drives-test.sh scripts/fetch-usb-drives.sh scripts/playlists-test.sh scripts/external-emulators-test.sh \
-            scripts/import-saves-test.sh scripts/dos-options-test.sh
+            scripts/import-saves-test.sh scripts/dos-options-test.sh scripts/system-order-test.sh
           python3 -m py_compile scripts/*.py scripts/ci/*.py scripts/ps3-test/*.py
           bash scripts/tests/ps3-capture.sh
           scripts/external-emulators-test.sh
@@ -101,6 +101,8 @@ jobs:
         run: scripts/import-saves-test.sh
       - name: DOS options tests
         run: scripts/dos-options-test.sh
+      - name: Order of the systems tests
+        run: scripts/system-order-test.sh
       - uses: actions/cache/save@v5
         if: always() && github.ref == 'refs/heads/master'
         with:
