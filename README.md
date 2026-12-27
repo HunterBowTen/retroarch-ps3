@@ -6,14 +6,13 @@ RetroRSX is a fork of [RetroArch](https://github.com/libretro/RetroArch) for the
 Browse games by system in Ozone, download box art as you scroll, or switch to the PS3-style XMB menu.
 RetroRSX installs alongside the official version and keeps its cores, settings and saves separate.
 
-**[Download 0.2.56 (full)][pkg]** · [Release notes][app_latest] · [Supported systems](docs/cores.md) · [Features](docs/features.md) · [Screenshots](docs/features.md#screenshots)
+**[Download 0.3.63 (full)][pkg]** · [Release notes][app_latest] · [Supported systems](docs/cores.md) · [Features](docs/features.md) · [Screenshots](docs/features.md#screenshots)
 
 ![RetroRSX in the Ozone menu](docs/screenshots/menu-ozone.png)
 
 ## Play your first game
 
-You need a PS3 that can install homebrew packages. We tested on custom firmware (CFW).
-It is expected to work on HEN, not yet tested.
+You need a PS3 that can install homebrew packages. Custom firmware (CFW) and HEN are both supported.
 
 - **Full package** (~250 MB) includes all 46 cores and Mr.Boom.
 - **[Portable package][pkg_portable]** (~10 MB) includes just the menu. [Download cores](docs/online.md#core-downloader) as you need them.
@@ -33,7 +32,16 @@ Some systems also need [BIOS files](docs/bios.md).
 
 ### Notes
 
-- Sega 32X games now run up to three times faster, at 60 FPS. Needs custom firmware with Cobra, or HEN (not yet tested on HEN).
+- **Play games from a computer on your home network.** RetroRSX reads a [ps3netsrv](docs/ps3netsrv.md) share, the server webMAN MOD uses:
+  set it up in **PS3 Net Server** in the main menu; the games stay on the computer, show up in **Load Content** as `/ps3net:/` and can be added to your systems' lists, marked **[ps3net]**. Read-only, no password: home network only.
+  Tested over Wi-Fi with cartridge games and PlayStation disc games. [Set it up](docs/ps3netsrv.md#set-it-up)
+- **DOS games now run many times faster.** The DOS core has a dynamic recompiler for the PS3's processor, written by
+  [Gabarsolon](https://github.com/Gabarsolon/ps3-dosbox): about 138,000 CPU cycles per millisecond instead of 5,000. Tested with Quake, the heaviest game we tried.
+  [Test results](docs/cores.md#computers) · [After updating](docs/updating.md#dos-after-updating)
+- **DOS games are played with the PS3 controller. A keyboard is no longer required.** The buttons are the keys DOS games expect
+  (arrows, Enter, Esc, Ctrl, Alt, Space), the right stick is the mouse, and **Select** opens a keyboard on the screen for every other key.
+  [The buttons](docs/cores.md#dos-with-a-gamepad)
+- Sega 32X games now run up to three times faster, at 60 FPS. Needs custom firmware with Cobra, or HEN (speed on HEN not measured yet).
   [Test results](docs/cores.md#consoles-and-handhelds)
 - **CRT TV Picture (480i, Steadier)** makes games flicker less on a real tube TV, handheld games most of all. It draws every line of the
   game twice, so both halves of the TV's interlaced picture match. Connect the PS3 with an AV cable at 480i or 576i, then turn it on in the
@@ -43,13 +51,13 @@ Some systems also need [BIOS files](docs/bios.md).
   there, then start RetroRSX and turn on **CRT TV Picture (480i, Steadier)**: RetroRSX can't switch the TV to 240p itself.
   [How to set it up](docs/online.md#crt-tv-240p)
 - **Nintendo 64 games now play inside RetroRSX,** with nothing else to install. The core is built from the engine of [Salsa64](https://github.com/ricowp81/Salsa64) by ricowp81.
-  Needs custom firmware with Cobra, or HEN (not yet tested on HEN). [What works](docs/nintendo-64.md)
+  Needs custom firmware with Cobra, or HEN (speed on HEN not measured yet). [What works](docs/nintendo-64.md)
 - Coming from [RetroArch_PSX_CE](https://github.com/crystalct/RetroArch_PSX_CE)? Its in-game saves work out of the box: start a game
   and RetroRSX picks up your progress. Keep it installed until you have opened your games. [What carries over](docs/updating.md#saves-from-retroarch-psx-ce)
 
 ## Guides
 
-- [Installation and file locations](docs/installing.md) · [USB drives](docs/usb-drives.md) · [Nintendo 64](docs/nintendo-64.md) · [Updates and backups](docs/updating.md)
+- [Installation and file locations](docs/installing.md) · [USB drives](docs/usb-drives.md) · [PS3 Net Server](docs/ps3netsrv.md) · [Nintendo 64](docs/nintendo-64.md) · [Updates and backups](docs/updating.md)
 - [Controls and saves](docs/playing-games.md) · [Settings](docs/configuring.md) · [Netplay and downloads](docs/online.md) · [Troubleshooting](docs/troubleshooting.md)
 - [Contributing](CONTRIBUTING.md) · [Build from source](docs/building.md) · [PS3 patches](docs/patches.md) · [Test checklist](docs/ps3-test-checklist.md) · [Releasing](docs/releasing.md)
 
@@ -61,8 +69,8 @@ Interactive Entertainment. RetroArch is a trademark of libretro. [Credits](docs/
 
 Brewology forum: [HunterBowTen](https://www.brewology.com/forum/memberlist.php?mode=viewprofile&u=405726)
 
-[pkg]: https://github.com/HunterBowTen/retroarch-ps3/releases/latest/download/retrorsx-0.2.56-full.pkg
-[pkg_portable]: https://github.com/HunterBowTen/retroarch-ps3/releases/latest/download/retrorsx-0.2.56-portable.pkg
+[pkg]: https://github.com/HunterBowTen/retroarch-ps3/releases/latest/download/retrorsx-0.3.63-full.pkg
+[pkg_portable]: https://github.com/HunterBowTen/retroarch-ps3/releases/latest/download/retrorsx-0.3.63-portable.pkg
 [app_downloads]: https://github.com/HunterBowTen/retroarch-ps3/releases
 [app_latest]: https://github.com/HunterBowTen/retroarch-ps3/releases/latest
 [app_license]: LICENSE

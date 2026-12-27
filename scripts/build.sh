@@ -551,6 +551,15 @@ fetch_bezels > "$LOGS/bezels-fetch.log" 2>&1 < /dev/null ||
 build_usb_drives || die "could not build the NTFS and exFAT library"
 export PS3_USB_DRIVES="$USB_DRIVES"
 
+# A PS3 Net Server share: RetroArch's makefile links the library when PS3_NET_SHARE names it.
+# Only a RetroArch that knows the share (retrorsx/net_share.c) gets it.
+if [ -f "$RA/retrorsx/net_share.c" ]; then
+  say "PS3 Net Server share: building"
+  "$ROOT/scripts/build-net-share.sh" "$OUT/net-share" > "$LOGS/net-share.log" 2>&1 < /dev/null ||
+    { show_tail "$LOGS/net-share.log"; die "could not build the PS3 Net Server library"; }
+  export PS3_NET_SHARE="$OUT/net-share"
+fi
+
 build_external "$RA" || die "could not build the external emulators' launchers"
 
 RA_OBJ="$(ra_obj "$RA")" || die "could not list RetroArch's objects"

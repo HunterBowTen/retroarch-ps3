@@ -86,7 +86,7 @@ Other defaults come from [core patches](../patches.md).
 |---|---|---|---|
 | vitaQuake 2 | 17.5 FPS of 60 | 59.4 | 320×240 instead of 960×544 (core patch 0002), plus threaded video |
 | Beetle VB | 30 FPS of 50.27 | 50.3 | Threaded video |
-| DOSBox-SVN | 31.6 FPS of 60 (Keen) | 59.9 | 5,000 fixed cycles instead of 10,000 (core patch 0005) |
+| DOSBox-SVN | 31.6 FPS of 60 (Keen) | 59.9 | 5,000 fixed cycles instead of 10,000 (core patch 0005). Replaced on 26 December 2026 by ps3-dosbox, which has a recompiler and sets the cycles itself: 60.0 FPS at about 137,000 cycles a millisecond (Keen), with the override of three swapchain images (56 FPS with two) |
 | PUAE (Amiga) | 30 FPS of 50 | 41–45 | Threaded video. Still short of full speed. Lighter settings (lores, no collisions, no sound interpolation) added about 1 FPS and cost compatibility, so they aren't shipped. |
 
 Threaded video isn't on for every core: it made mGBA (60 → 57.2), VICE x64 (51.6 → 48.7) and

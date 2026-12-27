@@ -42,7 +42,7 @@ cores with this release's when they differ.
   version of RetroRSX. The downloader only offers cores of your version.
 - The download holds the core only. The free system files some cores use
   (blueMSX's databases, C-BIOS and ColecoVision settings) are not in it. For MSX and ColecoVision, unpack
-  [blueMSX's full zip](https://hunterbowten.github.io/retroarch-ps3/v0.2.56/bluemsx_libretro_psl1ght.zip)
+  [blueMSX's full zip](https://hunterbowten.github.io/retroarch-ps3/v0.3.63/bluemsx_libretro_psl1ght.zip)
   [by hand](updating.md#add-a-core-to-portable), or use the full package.
 - On the first start RetroArch may ask to download "downloadable files (menu assets,
   controller profiles, core info, databases)". RetroRSX ships what it needs:
@@ -98,11 +98,26 @@ DOS and the other game engines have no list: start them with **Load Content**.
 
 ### Order of the systems
 
-The menu lists systems by popularity, not by name: Nintendo 64, PlayStation, SNES, Mega Drive, NES,
-Game Boy Advance, Game Boy Color, Game Boy, arcade, Neo Geo and CPS come first, then the
-less common consoles, handhelds and computers. The order is our own choice, fixed in
-[patch 0036](https://github.com/HunterBowTen/RetroArch/commit/cfae364744b4118b04c6fe74c044305d464e5cb1). Playlists you
-make yourself follow in alphabetical order.
+The menu lists systems by popularity, not by name: Nintendo 64, PlayStation 1, DOS, SNES, Game Boy Advance,
+Mega Drive, NES, Game Boy Color, Game Boy, arcade, Neo Geo and CPS come first, then the less common consoles,
+handhelds and computers. Playlists you make yourself follow in alphabetical order.
+
+Games of a [PS3 Net Server](ps3netsrv.md#game-lists) share are in the lists of their systems, marked
+**[ps3net]**.
+
+**To put the systems in your own order**, move to a system in Ozone's sidebar and press **L2** to move it up or
+**R2** to move it down; the bottom row shows the two buttons while the cursor is on a system. Hold the button to move it further. Your own playlists move the same way. The order is
+saved at once in `menu-order.txt` in the playlists folder, and XMB's tabs and the Playlists page use it too. A
+system whose drive is unplugged keeps its place for when it comes back. To go back to our order, delete that
+file while RetroRSX is closed.
+
+- L2 and R2 move a system only in the sidebar. In a list of games they still jump to the next first letter.
+- With **Settings → Playlists → Sort Playlists After Name Truncation** on, the sidebar is sorted by name and
+  systems cannot be moved.
+- XMB has no buttons for this yet: set the order in Ozone.
+
+The PlayStation list is shown as **PlayStation 1**. Its file is still `Sony - PlayStation.lpl`, so its icon, box
+art and your games are unchanged.
 
 ## Box art
 

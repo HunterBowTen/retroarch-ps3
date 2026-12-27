@@ -1,0 +1,25 @@
+Subject: Right stick as the mouse by default on PS3
+
+Upstream: not sent yet
+
+RetroRSX's default controls for this core make the gamepad a keyboard
+(a remap file), so the right stick is free: as the mouse it serves the
+many DOS games that want one. The option stays, to turn it off.
+---
+diff --git a/core/libretro/libretro_core_options.h b/core/libretro/libretro_core_options.h
+--- a/core/libretro/libretro_core_options.h
++++ b/core/libretro/libretro_core_options.h
+@@ -435,7 +435,13 @@
+          { "true", NULL },
+          { NULL, NULL },
+       },
++#ifdef PS3_CORE
++      /* RetroRSX's default controls make the gamepad a keyboard, with
++       * the right stick as the mouse */
++      "true"
++#else
+       "false"
++#endif
+    },
+    {
+       "dosbox_svn_emulated_mouse_deadzone",

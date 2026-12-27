@@ -9,6 +9,7 @@
  * had. The display lists and sound are worked out on the PPU: no SPU code. One retro_run is one N64
  * video field.
  */
+#include <errno.h>
 #include <malloc.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -27,6 +28,8 @@
 #include "rsp/audio/backend.h"
 #include "rsp/gfx/backend.h"
 #include "rsp/gfx/hle.h"
+
+#include "game_file.h"
 
 #ifdef N64_REC
 #include "cpu/rec.h"
@@ -581,13 +584,7 @@ static uint8_t *pages_mem;
 /* On the engine's reader thread; nothing else uses the file once the game runs. */
 static int pages_read(void *file, uint64_t off, uint8_t *to, size_t bytes)
 {
-	if (fseek(file, (long)off, SEEK_SET))
-		return -1;
-	bytes = fread(to, 1, bytes, file);
-	if (!ferror((FILE *)file))
-		return (int)bytes;
-	clearerr((FILE *)file);
-	return -1;
+	return game_file_read_at(file, off, to, bytes);
 }
 
 static void rom_close(void)
@@ -606,7 +603,7 @@ static bool rom_open_pages(FILE *file)
 	enum salsa64_rom_format format;
 	size_t bytes = PAGES_BYTES;
 	pages_file = file;
-	setvbuf(file, NULL, _IONBF, 0);
+	game_file_unbuffered(file);
 	if (!(rom = memalign(128, SALSA64_ROM_IPL3_END)) || fread(rom, 1, SALSA64_ROM_IPL3_END, file) != SALSA64_ROM_IPL3_END)
 		return false;
 	format = salsa64_rom_normalize(rom, SALSA64_ROM_IPL3_END);
@@ -625,17 +622,18 @@ static bool rom_open(const char *path)
 	FILE *file = fopen(path, "rb");
 	long size;
 	bool ok;
+	int why;
 	if (!file)
 		return false;
-	fseek(file, 0, SEEK_END);
-	size = ftell(file);
-	fseek(file, 0, SEEK_SET);
+	size = game_file_size(file);
 	rom_bytes = (uint32_t)size;
 	if (size > (long)WHOLE_MAX)
 		return rom_open_pages(file);
 	ok = size >= (long)SALSA64_ROM_IPL3_END && (rom = memalign(128, (size_t)size)) &&
 	     fread(rom, 1, (size_t)size, file) == (size_t)size;
+	why = errno;  /* what the log gets is the failed call's, not the close's */
 	fclose(file);
+	errno = why;
 	if (ok)
 		salsa64_rom_normalize(rom, rom_bytes);
 	return ok;
@@ -774,8 +772,10 @@ bool retro_load_game(const struct retro_game_info *game)
 		retro_unload_game();
 		return false;
 	}
+	errno = 0;
 	if (!rom_open(game->path)) {
-		say(RETRO_LOG_ERROR, "could not read %s", game->path);
+		/* The reason tells a file that is not there from a drive or a server that did not answer */
+		say(RETRO_LOG_ERROR, "could not read %s (%s)", game->path, errno ? strerror(errno) : "not a game of this system");
 		retro_unload_game();
 		return false;
 	}

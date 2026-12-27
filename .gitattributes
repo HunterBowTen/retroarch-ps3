@@ -1,3 +1,5 @@
 # Byte for byte as released (CRLF)
 third_party/fatfs/source/* -text linguist-vendored
 third_party/fatfs/LICENSE.txt -text
+# Byte for byte as the core has it (CRLF)
+patches/cores/ps3-dosbox/*.patch -text

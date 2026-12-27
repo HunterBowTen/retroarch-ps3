@@ -19,3 +19,9 @@
 - NTFS drives through Estwald's [libntfs_ext](https://github.com/Estwald/libntfs_ext) (GPL v2 or later; the
   copy in [ManaGunZ](https://github.com/Zarh/ManaGunZ)), exFAT drives through ChaN's
   [FatFs](https://elm-chan.org/fsw/ff/) (BSD-style licence).
+- The PS3 Net Server share: the idea, the request packing and the first settings come from a pull request by
+  [Olliek5](https://github.com/Olliek5) (its files carry the MIT licence). The protocol is that of
+  [ps3netsrv](https://github.com/aldostools/webMAN-MOD/tree/master/_Projects_/ps3netsrv) (GPL v3); none of its code is in RetroRSX.
+- DOS through [ps3-dosbox](https://github.com/Gabarsolon/ps3-dosbox) by Gabarsolon (GPL v2 or later):
+  DOSBox by the DOSBox Team, its libretro port, and a PowerPC recompiler based on the one by jmarsh,
+  retro100 and dborth in [dosbox-wii](https://github.com/dborth/dosbox-wii).

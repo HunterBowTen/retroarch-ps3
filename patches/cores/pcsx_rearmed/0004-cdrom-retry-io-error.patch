@@ -1,0 +1,76 @@
+diff --git a/libpcsxcore/cdrom.c b/libpcsxcore/cdrom.c
+--- a/libpcsxcore/cdrom.c
++++ b/libpcsxcore/cdrom.c
+@@ -23,6 +23,8 @@
+ 
+ #include <stdalign.h>
+ #include <assert.h>
++#include <errno.h>
+ #include "cdrom.h"
++#include "retrorsx_net.h"
+ #include "cdrom_bits.h"
+ #include "cdrom-async.h"
+@@ -407,6 +409,12 @@
+ 	cdr.subq.Absolute[2] = itob(time[2]);
+ }
+ 
++/* RetroRSX: the last read of a sector failed with an I/O error and the image
++ * is on a network share, whose server is away. Known only where the image
++ * is read on this thread (no USE_ASYNC_CDROM), as on the PS3. An image
++ * anywhere else is never tried again: its read error is a disc error. */
++static int read_io_error;
++
+ static int ReadTrack(const u8 *time)
+ {
+ 	int ret;
+@@ -416,7 +424,9 @@
+ 	if (memcmp(cdr.Prev, time, 3) == 0)
+ 		return 1;
+ 
++	errno = 0;
+ 	ret = cdra_readTrack(time);
++	read_io_error = retrorsx_read_comes_back(GetIsoFile(), ret, errno);
+ 	if (ret == 0)
+ 		memcpy(cdr.Prev, time, 3);
+ 	else
+@@ -1364,6 +1374,16 @@
+ 		buf = cdra_getBuffer();
+ 	if (buf == NULL)
+ 		read_ok = 0;
++
++	if (!read_ok && read_io_error) {
++		/* RetroRSX: the drive goes on trying, about seven times a second,
++		 * as a console's does with a disc it cannot read yet. The game
++		 * sees a slow drive, not an error it may never recover from, and
++		 * goes on when the image can be read again. */
++		cdr.sectorsRead--;
++		CDRPLAYREAD_INT(cdReadTime * 10, 0);
++		return;
++	}
+ 
+ 	if (!read_ok) {
+ 		CDR_LOG_I("cdrReadInterrupt() Log: err\n");
+diff --git a/libpcsxcore/retrorsx_net.h b/libpcsxcore/retrorsx_net.h
+new file mode 100644
+--- /dev/null
++++ b/libpcsxcore/retrorsx_net.h
+@@ -0,0 +1,19 @@
++/* RetroRSX: which failed reads of a disc image are worth trying again. */
++#ifndef RETRORSX_NET_H
++#define RETRORSX_NET_H
++
++#include <errno.h>
++#include <string.h>
++
++/* 1 when a read of the image at path that returned ret (0 is success) and
++ * left err in errno failed because the server of a network share is away:
++ * an I/O error on a path under /ps3net:. The cue and its tracks are in one
++ * folder, so the image's own path answers for all of them. A read error on
++ * a USB drive or the internal disk is a damaged or missing file: 0. */
++static inline int retrorsx_read_comes_back(const char *path, int ret, int err)
++{
++	return ret != 0 && err == EIO && path != NULL
++		&& strncmp(path, "/ps3net:/", 9) == 0;
++}
++
++#endif

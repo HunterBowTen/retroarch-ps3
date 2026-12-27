@@ -67,6 +67,30 @@ RetroRSX starts in Ozone.
 Ozone runs at about 30 FPS on a PS3. For a menu near 60 FPS pick `xmb` instead, without a
 wallpaper: an image halves its frame rate.
 
+## DOS after updating
+
+Up to 0.2.56 the DOS core was an interpreter with 5,000 fixed CPU cycles. It now has a
+dynamic recompiler and sets the cycles by itself. Your saved core options would keep the
+old speed, so the first time you start a DOS game after the update RetroRSX looks at
+`config/DOSBox-SVN/DOSBox-SVN.opt`:
+
+- If it still holds the old defaults (the interpreter and 5,000 fixed cycles), **System:
+  CPU core** becomes **dynamic** and **System: CPU cycles mode** becomes **max**, and
+  **Input: Enable gamepad emulated mouse** is turned on if it was off. All other options
+  stay as they are.
+- If you had chosen another core, mode or number of cycles, nothing changes.
+- A game's or a folder's own options file is never changed. If a game with one is
+  slow, set the two options in **Quick Menu → Core Options**.
+
+This happens once. If you prefer the old speed, set the interpreter (**normal**) and
+**fixed** cycles again: RetroRSX keeps them from then on.
+
+The gamepad also changes: it used to be a DOS joystick and is now a
+[keyboard, with the right stick as the mouse](cores.md#dos-with-a-gamepad). RetroRSX writes
+these controls once, when you have no remap file for the DOS core; if you have one, your
+controls stay as they are. To get the joystick back, set **Quick Menu → Controls → Port 1
+Controls → Device Type** to **Gamepad** or **Joystick**.
+
 ## Add a core to portable
 
 ![Portable package installation completed on the PS3](screenshots/portable-install.png)

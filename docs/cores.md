@@ -45,7 +45,7 @@ ColecoVision and the Sega CD BIOS's CD player screen ran at about 60 FPS on the 
 | System | Core | Tested with | FPS on PS3 | Resolution | Settings and notes | Coverage | Speed |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | PlayStation | PCSX-ReARMed | 240p Test Suite | 59.9 / 60 | 256×240 | Dynamic Recompiler enabled (lightrec). The same test reached 20 FPS with the interpreter and up to 119 FPS with fast-forward | Content | Near target |
-| Nintendo 64 | Salsa64 | A European game | 49.9 / 50 | 640×480 | Needs Cobra, or HEN (not yet tested). [What works](nintendo-64.md) | Content | Near target |
+| Nintendo 64 | Salsa64 | A European game | 49.9 / 50 | 640×480 | Needs Cobra, or HEN (speed on HEN not measured yet). [What works](nintendo-64.md) | Content | Near target |
 | SNES / Super Famicom | Snes9x | 240p Test Suite | 61.4 / 60.1 | 256×224 | — | Content | Near target |
 | SNES / Super Famicom | Snes9x 2010 | 240p Test Suite | 60.0 / 60.1 | 256×224 | — | Content | Near target |
 | Mega Drive / Genesis | Genesis Plus GX | 240p Test Suite | 59.9 / 59.9 | 256×192 | — | Content | Near target |
@@ -87,13 +87,41 @@ ColecoVision and the Sega CD BIOS's CD player screen ran at about 60 FPS on the 
 
 | System | Core | Tested with | FPS on PS3 | Resolution | Settings and notes | Coverage | Speed |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| DOS | DOSBox-SVN | A shareware game | 59.9 / 60 | 320×200 | 5,000 fixed CPU cycles: the default 10,000 ran at 31 FPS | Content | Near target |
+| DOS | DOSBox-SVN | A shareware game | 60.0 / 60 | 320×200 | Measured on 26 December 2026 on Cobra, with the dynamic recompiler and automatic CPU cycles. Three swapchain images: 56 FPS with two. Without the recompiler the core uses its interpreter, 59.9 FPS in this test. HEN not measured | Content | Near target |
 | Commodore 64 | VICE x64 | BASIC screen | 50.1 / 50.1 | 384×272 | The fast C64 model. The exact one, x64sc, was removed: 27 FPS | Startup | Near target |
 | Amiga | PUAE | AROS start screen | 50.1 / 50 | 360×287 | Threaded video. Earlier builds reached 41–45, or 30 without it | Startup | Near target |
 | ZX Spectrum | Fuse | BASIC screen | 50.1 / 50 | 320×240 | — | Startup | Near target |
 | MSX / MSX2 | blueMSX | Free C-BIOS screen | 61.4 / 59.9 | 272×240 | — | Startup | Near target |
 | Amstrad CPC | Caprice32 | BASIC screen | 50.1 / 50.1 | 768×272 | — | Startup | Near target |
 | Atari 8-bit | Atari800 | AltirraOS screen | 60.0 / 59.9 | 336×240 | — | Startup | Near target |
+
+### DOS with a gamepad
+
+DOS games and their menus expect a keyboard, so RetroRSX makes the gamepad one for the
+DOS core. These are the default controls:
+
+| Gamepad | In the DOS game |
+| --- | --- |
+| D-pad, left stick | Arrow keys |
+| Cross, Start | Enter |
+| Circle | Esc |
+| Square | Ctrl |
+| Triangle | Space |
+| L2 / R2 | Alt / Shift. They also speed up and slow down the right stick's mouse while held |
+| L3 / R3 | Y / N, for questions like "Quit?" |
+| Right stick | Mouse |
+| R1 / L1 | Left / right mouse button |
+| Select | A keyboard on the screen for every other key. The game slows down while it is shown |
+
+- **A game needs other keys on the buttons:** change them in **Quick Menu → Controls → Port 1
+  Controls** and save them for that game with **Manage Remap Files → Save Game Remap File**.
+- **The gamepad as a DOS joystick**, as before: set **Quick Menu → Controls → Port 1 Controls →
+  Device Type** to **Gamepad** (D-pad) or **Joystick** (sticks). RetroRSX keeps your choice.
+- **The right stick should not be the mouse:** turn off **Input: Enable gamepad emulated mouse**
+  in the core options.
+
+RetroRSX writes these controls once, as `remaps/DOSBox-SVN/DOSBox-SVN.rmp`, when you have no remap
+file for the core. It never changes or replaces that file later, also not when you delete it.
 
 ## Game engines
 
@@ -125,6 +153,8 @@ ColecoVision and the Sega CD BIOS's CD player screen ran at about 60 FPS on the 
 Plans, not promises: nothing here has a date.
 
 - **Nintendo 64, much faster:** a second core, Cell64, with a goal of up to four times the speed of today's core.
+- **PlayStation, sharper and steadier:** the picture drawn by the PS3's graphics chip at higher resolution, and fixes
+  for games that hang, from [PSXonPS3](https://github.com/Calyps0man/pcsx_rearmed_for_ps3) by Calyps0man.
 - **Dreamcast and GameCube cores:** not easy, but doable. The table below shows where they stand.
 - **Better cores for the systems RetroRSX already has:** more speed, fewer picture and sound errors, and tests of the
   [combinations that are still untested](#ps3-test-results).

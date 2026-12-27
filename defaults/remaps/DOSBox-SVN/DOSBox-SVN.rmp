@@ -1,0 +1,31 @@
+# RetroRSX default for this core: the gamepad is a keyboard, because DOS games
+# and their menus expect one. The numbers are libretro key codes.
+# Port 1 is "Keyboard + Mouse". Port 2 is too, with no keys, so that a game
+# does not find a joystick nobody holds. Give two ports the same key and the
+# key flickers: only port 1 has keys.
+# To play with the pad as a DOS joystick: Quick Menu > Controls > Port 1 Controls.
+input_libretro_device_p1 = "3"
+input_libretro_device_p2 = "3"
+input_player1_analog_dpad_mode = "0"
+# D-pad and left stick: the arrow keys
+input_player1_key_up = "273"
+input_player1_key_down = "274"
+input_player1_key_left = "276"
+input_player1_key_right = "275"
+input_player1_key_l_y- = "273"
+input_player1_key_l_y+ = "274"
+input_player1_key_l_x- = "276"
+input_player1_key_l_x+ = "275"
+# Cross and Start: Enter. Circle: Esc. Square: Ctrl. Triangle: Space
+input_player1_key_b = "13"
+input_player1_key_start = "13"
+input_player1_key_a = "27"
+input_player1_key_y = "306"
+input_player1_key_x = "32"
+# L2: Alt. R2: Shift. L3: Y. R3: N
+input_player1_key_l2 = "308"
+input_player1_key_r2 = "304"
+input_player1_key_l3 = "121"
+input_player1_key_r3 = "110"
+# The core's own: right stick the mouse, R1 and L1 its left and right buttons,
+# Select the on-screen keyboard

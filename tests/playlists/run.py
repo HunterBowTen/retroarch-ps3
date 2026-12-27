@@ -8,7 +8,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-RA = "/src/build/src/RetroArch"
+BUILT = "/src/build/src/RetroArch"
+RA = "/ra" if os.path.isdir("/ra") else BUILT   # scripts/playlists-test.sh, RA=dir
 COMMON = RA + "/libretro-common"
 # The list code; before retrorsx/ existed it was in platform_ps3_paths.c
 LISTS_C = next(f for f in ("/lists.c", RA + "/retrorsx/playlists.c", RA + "/frontend/drivers/platform_ps3_paths.c")
@@ -185,6 +186,121 @@ for name, folder, game, core in (
           d.get("scan_content_dir") == f"/dev_usb000/ROMS/{folder}"
           and d["default_core_path"].endswith(f"/{core}_libretro_psl1ght.SELF")
           and game.split(".")[1] in d["scan_file_exts"].split("|"))
+
+# Lists of a PS3 Net Server share (/ps3net:/): the start must not open, list or stat anything on the share,
+# or it waits for a server that is switched off. The share's own code (src/net-share) is linked in and set to
+# a server; the test counts the calls that reach it and its tries to connect.
+SHIM = "/src/tests/usb-drives/shim"
+share_flags = ["-std=gnu17", "-O1", "-g", "-w", "-fsanitize=address,undefined", "-include", f"{SHIM}/host_compat.h",
+               f"-I{SHIM}", "-I/src/src/net-share", "-I/src/tests/net-share"]
+share_objs = []
+for f in ("/src/src/net-share/netiso.c", "/src/src/net-share/ns_port.c", "/src/src/net-share/net_share.c",
+          "/src/src/net-share/net_hook.c", f"{SHIM}/host_syscalls.c", "/src/tests/net-share/host_calls.c"):
+    share_objs.append(f"/tmp/share_{Path(f).stem}.o")
+    subprocess.run(["gcc", *share_flags, "-c", f, "-o", share_objs[-1]], check=True)
+share_objs.append("/tmp/share_host_dir.o")
+subprocess.run(["gcc", "-O1", "-g", "-w", "-fsanitize=address,undefined", "-c", f"{SHIM}/host_dir.c", "-o", share_objs[-1]], check=True)
+
+
+def start_binary(lists_c, out):
+    subprocess.run(["gcc", "-O1", "-g", "-std=gnu89", "-w", "-fsanitize=address,undefined", "-fno-sanitize-recover=undefined",
+                    "-DHAVE_PS3_USB_DRIVES", f"-I{RA}", f"-I{RA}/frontend/drivers", f"-I{RA}/retrorsx", f"-I{COMMON}/include",
+                    "-I/src/src/usb-drives", "-idirafter", SHIM, "/src/tests/playlists/net_start_test.c", lists_c,
+                    *sources, *share_objs, "-lpthread", "-ldl", "-o", out], check=True)
+
+
+def network_lists():
+    """What a user of the share has: 25 systems' lists with games of a drive and of the share, 5 systems' lists
+    with games of the share only (no drive has games of them), 5 empty lists whose folder is on the share,
+    5 "(Network)" lists of an earlier build, and a history with games of the share."""
+    reset()
+    subprocess.run(generate + ["genesis_plus_gx"], check=True)
+    names = sorted(f.stem for f in templates.glob("*.lpl"))[:35]
+    for i, name in enumerate(names):
+        share = [f"/ps3net:/ROMS/s{i}/game{n}.bin" for n in range(3)]
+        if i < 25:
+            games("/dev_usb000", f"s{i}", ["a.bin", "b.bin"])
+            playlist(LISTS / f"{name}.lpl", [f"/dev_usb000/ROMS/s{i}/a.bin", *share, f"/dev_usb000/ROMS/s{i}/b.bin"],
+                     f"/dev_usb000/ROMS/s{i}")
+        elif i < 30:
+            playlist(LISTS / f"{name}.lpl", share, f"/dev_hdd0/ROMS/s{i}")
+        else:
+            playlist(LISTS / f"{name}.lpl", [], f"/ps3net:/ROMS/s{i}")
+    for i, name in enumerate(names[:5]):
+        playlist(LISTS / f"{name} (Network).lpl", [f"/ps3net:/ROMS/s{i}/game0.bin"], f"/ps3net:/ROMS/s{i}")
+    playlist(history, ["/ps3net:/ROMS/s0/game0.bin", "/ps3net:/PSXISO/disc.cue"])
+    return len(names), {f.name: f.read_bytes() for f in LISTS.rglob("*.lpl")}
+
+
+def start(binary):
+    out = subprocess.run([binary], check=True, env=dict(os.environ, ASAN_OPTIONS="detect_leaks=1"),
+                         capture_output=True, text=True).stdout
+    return tuple(int(n) for n in re.match(r"calls=(\d+) connects=(\d+)", out).groups())
+
+
+# An older RetroArch has no rule for the share
+if "ps3_path_on_network" not in Path(LISTS_C).read_text():
+    print("skip  lists of a PS3 Net Server share: not in this RetroArch")
+else:
+    start_binary(LISTS_C, "/tmp/netstart")
+    count, before = network_lists()
+    calls, connects = start("/tmp/netstart")
+    check(f"start with the share's games in {count} lists: no call reaches the share ({calls}), no try to connect ({connects})",
+          count == 35 and calls == 0 and connects == 0)
+    check("start with the share's games in the lists: every list is as it was",
+          {f.name: f.read_bytes() for f in LISTS.rglob("*.lpl")} == before)
+    if "retrorsx_net_share_mix" not in Path(LISTS_C).read_text():
+        print("skip  a list with only the share's games: not in this RetroArch")
+    else:
+        # The share's scan made a list for a system no drive had games of: its folder is the internal drive's.
+        # Once a drive has the system's games, the start makes the list again for that drive, the share's games in it.
+        reset()
+        subprocess.run(generate + ["genesis_plus_gx"], check=True)
+        name = "Sega - Mega Drive - Genesis"
+        made = LISTS / f"{name}.lpl"
+        folder = json.loads((templates / f"{name}.lpl").read_text())["scan_content_dir"].split("/", 1)[1]
+        share = [f"/ps3net:/ROMS/GENESIS/game{n}.md" for n in range(3)]
+
+        def share_only():
+            d = json.loads((templates / f"{name}.lpl").read_text())
+            d["scan_content_dir"] = f"/dev_hdd0/ROMS/{folder}"
+            d["items"] = [{"path": p, "label": f"[ps3net] game{n}", "core_path": "DETECT", "core_name": "DETECT",
+                           "crc32": "00000000|crc", "db_name": f"{name}.lpl"} for n, p in enumerate(share)]
+            d["items"][1]["label"] = "My \"own\" name"
+            made.write_text(json.dumps(d, indent=2, ensure_ascii=False))
+            return made.read_bytes()
+
+        before = share_only()
+        calls, connects = start("/tmp/netstart")
+        check("a list with only the share's games, no drive with the system's games: as it was, the share not asked",
+              made.read_bytes() == before and calls == 0 and connects == 0)
+        games("/dev_usb000", folder, ["local.md"])
+        calls, connects = start("/tmp/netstart")
+        d = json.loads(made.read_text())
+        check("the same once a drive has the system's games: the list is the drive's now, so Refresh Playlist finds them",
+              d["scan_content_dir"] == f"/dev_usb000/ROMS/{folder}" and calls == 0 and connects == 0)
+        check("and the share's games are still in it, with their names",
+              [i["path"] for i in d["items"]] == share
+              and [i["label"] for i in d["items"]] == ["[ps3net] game0", 'My "own" name', "[ps3net] game2"]
+              and not (LISTS / f"{name}.lpl.new").exists())
+        again = made.read_bytes()
+        start("/tmp/netstart")
+        check("the next start changes nothing", made.read_bytes() == again)
+        # An empty list whose folder is gone is still removed
+        reset()
+        subprocess.run(generate + ["genesis_plus_gx"], check=True)
+        playlist(made, [], f"/dev_usb000/ROMS/{folder}")
+        start("/tmp/netstart")
+        check("a list with no games and no folder is still removed", not made.exists())
+    # The same start with the list code of the pinned RetroArch, when another was asked for: before the rule it
+    # looked into the folder of an empty list, which shows that the count above can tell.
+    pinned = BUILT + "/retrorsx/playlists.c"
+    if LISTS_C != pinned and "ps3_path_on_network" not in Path(pinned).read_text():
+        start_binary(pinned, "/tmp/netstart-pinned")
+        network_lists()
+        calls, connects = start("/tmp/netstart-pinned")
+        check(f"the pinned list code, without the rule, does reach the share ({calls} calls, {connects} tries to connect)",
+              calls > 0 and connects > 0)
 
 if os.path.isdir("/real"):
     reset()

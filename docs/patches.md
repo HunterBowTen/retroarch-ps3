@@ -1,6 +1,6 @@
 # RetroRSX's changes to RetroArch and the cores
 
-RetroRSX 0.2.56 is based on RetroArch commit
+RetroRSX 0.3.63 is based on RetroArch commit
 [`677d663`](https://github.com/libretro/RetroArch/commit/677d663b1c7cf982018f75ad91edba1102614a90)
 from 16 December 2026.
 
@@ -71,6 +71,13 @@ of the commit's title. Newer commits have no number.
 | [ca7ba97](https://github.com/HunterBowTen/RetroArch/commit/ca7ba975fa) | menu | Menu text stays readable at 480p and 576p |
 | [8e2e908](https://github.com/HunterBowTen/RetroArch/commit/8e2e9080c4) | menu | Ozone's footer draws the button glyphs at full brightness |
 | [bc3c572](https://github.com/HunterBowTen/RetroArch/commit/bc3c572510) | menu | Nintendo 64 comes first in the menu order |
+| [630193a](https://github.com/HunterBowTen/RetroArch/commit/630193a871) | dos | The DOS core's old saved options are reset once after the update: the dynamic recompiler, automatic CPU cycles and the right stick as the mouse. Only a file that still holds the old defaults is changed |
+| [cc62567](https://github.com/HunterBowTen/RetroArch/commit/cc62567456) | ps3 | A core's default controls (`defaults/remaps/<core>/<core>.rmp`) are copied to the user's remaps once, when they have none for the core |
+| [3ab46c5](https://github.com/HunterBowTen/RetroArch/commit/3ab46c5d2a) | menu | A playlist named `DOS` comes after PlayStation in the menu order |
+| [0405797](https://github.com/HunterBowTen/RetroArch/commit/0405797e5c) | ps3 | Games from a [PS3 Net Server](ps3netsrv.md) share: the folder `/ps3net:/` in Load Content, the address, port and timeout in Settings → Network, a connection test, and **Add Games From the PS3 Net Server**, which puts the share's games into the systems' lists, marked "[ps3net]". Links the library of `src/net-share/` |
+| [3a8fc0c](https://github.com/HunterBowTen/RetroArch/commit/3a8fc0c110) | menu | The user's own order of the systems: **L2** and **R2** move the system under the cursor up and down in Ozone's sidebar, saved in `menu-order.txt` in the playlists folder ([order](online.md#order-of-the-systems)), with **Move Up** and **Move Down** in the footer. The order moved from `menu_displaylist.c` to `retrorsx/system_order.c`; Game Boy Advance comes before Mega Drive; the PlayStation list is shown as "PlayStation 1" |
+| [e87fc69](https://github.com/HunterBowTen/RetroArch/commit/e87fc69390) | ps3 | The configuration is written when a game is started from a game list: that path ended the menu's program without a quit, so a setting changed just before (the PS3 Net Server address) never reached the started core |
+| [c4dee49](https://github.com/HunterBowTen/RetroArch/commit/c4dee49c3c) | ps3 | The share's games go into the systems' own lists, marked `[ps3net]`; folders are found in any case and under webMAN MOD's names; a **PS3 Net Server** screen in the main menu holds the set-up steps, the settings, the test and the scan |
 | none | rsx | CRT TV Picture (480i, Steadier): on a 480 or 576 row screen each game line fills exactly two rows, so both fields of a CRT TV match. In the Quick Menu and Settings → Video → Scaling |
 
 ### Network and extras (18 December 2026)
@@ -137,17 +144,28 @@ Cores may still show their own missing-file messages.
   confirmed.
 - **Shipped per-core defaults:** on start, RetroArch copies any file in
   `USRDIR/defaults/config` the user doesn’t have to their config folder. RetroRSX
-  uses it to turn threaded video on for Beetle VB, PUAE and vitaQuake 2. The files
-  are in [defaults/config](../defaults/config).
+  uses it to turn threaded video on for Beetle VB, PUAE and vitaQuake 2, and to give
+  DOSBox-SVN three swapchain images. The files are in [defaults/config](../defaults/config).
+- **Shipped default controls:** `USRDIR/defaults/remaps/<core>/<core>.rmp` is copied to the
+  user's remap folder the first time that core starts, unless they have a remap file for it;
+  a note beside it (`<core>.rmp.default`) keeps it from being copied again, so a remap the
+  user changed or deleted stays that way. RetroRSX uses it to make the gamepad a
+  [keyboard for DOS](cores.md#dos-with-a-gamepad). The files are in
+  [defaults/remaps](../defaults/remaps).
 
 ### Core fixes
 
-- DOSBox-SVN: libco fix, and 5,000 fixed CPU cycles by default on the PS3 (the
-  default 10,000 ran at half speed).
+- DOSBox-SVN: built from [ps3-dosbox](https://github.com/Gabarsolon/ps3-dosbox), the
+  libretro core with a dynamic recompiler for the PS3's CPU. It carries its PS3 fixes
+  itself and sets the CPU cycles by itself. The one patch here turns the right stick's
+  mouse on by default, for RetroRSX's [gamepad controls](cores.md#dos-with-a-gamepad).
 - PCSX-ReARMed: PSL1GHT `MAXPATHLEN` fix, interpreter fallback when the dynarec
   can’t start, and two dynarec (lightrec) fixes for the PS3’s 64-bit PowerPC
   calling convention. The 240p Test Suite reached 59.9 FPS on Cobra, up from
   about 20 FPS with the interpreter. See the [lightrec diagnosis](internal/ps1-dynarec.md).
+  For a disc image on a PS3 Net Server share (a path under `/ps3net:/`) only, a sector that fails with an
+  I/O error is tried again instead of being reported as a disc error, so a game goes on after the server
+  was away; images on USB and the internal disk are read as before.
 - ECWolf: big-endian build flag.
 - vitaQuake 2: shrink each memory hunk to what it uses, so the game doesn’t run out
   of memory, and render at 320×240 by default on the PS3 (17 FPS at 960×544).
@@ -180,7 +198,6 @@ needs testing because of the loop errors below.
 - **Mu** — [0001-psl1ght-no-fs-external](../patches/cores/Mu/0001-psl1ght-no-fs-external.patch)
 - **blueMSX-libretro** — [0001-cbios-when-system-rom-missing](../patches/cores/blueMSX-libretro/0001-cbios-when-system-rom-missing.patch)
 - **cannonball** — [0001-ps3-std-log-cxx-only](../patches/cores/cannonball/0001-ps3-std-log-cxx-only.patch)
-- **dosbox-svn** — [0001-psl1ght-target](../patches/cores/dosbox-svn/0001-psl1ght-target.patch), [0002-include-string-h](../patches/cores/dosbox-svn/0002-include-string-h.patch), [0003-psl1ght-missing-libc](../patches/cores/dosbox-svn/0003-psl1ght-missing-libc.patch), [0004-libco-keep-entry-toc](../patches/cores/dosbox-svn/0004-libco-keep-entry-toc.patch), [0005-psl1ght-5000-cycles](../patches/cores/dosbox-svn/0005-psl1ght-5000-cycles.patch)
 - **ecwolf** — [0001-psl1ght-big-endian](../patches/cores/ecwolf/0001-psl1ght-big-endian.patch)
 - **fbalpha2012_neogeo** — [0001-burner-include-stdio](../patches/cores/fbalpha2012_neogeo/0001-burner-include-stdio.patch)
 - **fuse-libretro** — [0001-psl1ght-include-path](../patches/cores/fuse-libretro/0001-psl1ght-include-path.patch)
@@ -193,8 +210,9 @@ needs testing because of the loop errors below.
 - **nestopia** — [0001-ps3-stdint-limits](../patches/cores/nestopia/0001-ps3-stdint-limits.patch)
 - **Salsa64** — [0001-libretro-core](../patches/cores/Salsa64/0001-libretro-core.patch): Salsa64's engine as the Nintendo 64 core; its libretro side is `src/n64-core`, and three GPLv2-only files are left out
 - **NotDC-PS3** — [0001-libretro-core](../patches/cores/NotDC-PS3/0001-libretro-core.patch): NotDC as a core; its libretro side is `src/dreamcast-core`. Not in the packages yet
-- **pcsx_rearmed** — [0001-dynarec-init-fallback](../patches/cores/pcsx_rearmed/0001-dynarec-init-fallback.patch), [0002-psl1ght-maxpathlen](../patches/cores/pcsx_rearmed/0002-psl1ght-maxpathlen.patch), [0003-lightrec-elfv1-function-descriptors](../patches/cores/pcsx_rearmed/0003-lightrec-elfv1-function-descriptors.patch)
+- **pcsx_rearmed** — [0001-dynarec-init-fallback](../patches/cores/pcsx_rearmed/0001-dynarec-init-fallback.patch), [0002-psl1ght-maxpathlen](../patches/cores/pcsx_rearmed/0002-psl1ght-maxpathlen.patch), [0003-lightrec-elfv1-function-descriptors](../patches/cores/pcsx_rearmed/0003-lightrec-elfv1-function-descriptors.patch), [0004-cdrom-retry-io-error](../patches/cores/pcsx_rearmed/0004-cdrom-retry-io-error.patch)
 - **picodrive** — [0001-ps3-optional-ps3mapi](../patches/cores/picodrive/0001-ps3-optional-ps3mapi.patch), [0002-ps3-sh2-recompiler](../patches/cores/picodrive/0002-ps3-sh2-recompiler.patch)
+- **ps3-dosbox** — [0001-psl1ght-right-stick-mouse](../patches/cores/ps3-dosbox/0001-psl1ght-right-stick-mouse.patch)
 - **scummvm** — [0001-ps3-fix-build](../patches/cores/scummvm/0001-ps3-fix-build.patch)
 - **stella** — [0001-psl1ght-set-cc](../patches/cores/stella/0001-psl1ght-set-cc.patch)
 - **theodore** — [0001-static-build-m3u-file](../patches/cores/theodore/0001-static-build-m3u-file.patch)

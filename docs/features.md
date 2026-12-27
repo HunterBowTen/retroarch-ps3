@@ -12,7 +12,7 @@ To set one up, see [configure the main features](configuring.md).
 | --- | --- | --- | --- |
 | 46 cores | Consoles, handhelds, arcade, computers and game engines | PS3: 38 of 48 system and core pairs | [Systems and cores](cores.md) |
 | PlayStation at full speed | PCSX-ReARMed with a working recompiler: 60 FPS in a 3D game | PS3 | [Choosing a core](playing-games.md#choosing-a-core) |
-| 32X at full speed | PicoDrive with a working recompiler: 60 FPS, 30 without it. Needs Cobra, or HEN (not yet tested) | PS3 (one game) | [Choosing a core](playing-games.md#choosing-a-core) |
+| 32X at full speed | PicoDrive with a working recompiler: 60 FPS, 30 without it. Needs Cobra, or HEN (speed on HEN not measured yet) | PS3 (one game) | [Choosing a core](playing-games.md#choosing-a-core) |
 | Save states | Save and load anywhere, with a small screenshot | PS3 (loading hung in mGBA and Beetle VB on 19 December; not seen again on the 21st, cause unknown) | [Save and resume](playing-games.md#save-and-resume) |
 | Resume where you left off | 17 cores save on exit and load on start | PS3 for 15 cores; ProSystem and Handy in RPCS3 only | [Resume](online.md#resume-where-you-left-off) |
 | Rewind | Hold a button to play backwards | PS3: full speed on NES, SNES, Mega Drive and Game Boy | [Rewind](online.md#rewind) |
@@ -20,6 +20,7 @@ To set one up, see [configure the main features](configuring.md).
 | Cheats | libretro's cheat collection | PS3 (the download takes about 16 minutes to unpack) | [Cheats](online.md#cheats) |
 | Button remaps | Per game or per core | PS3 (a game remap saved and loaded again) | [Controller shortcuts](playing-games.md#controller-shortcuts) |
 | NTFS and exFAT drives | Games on NTFS and exFAT USB drives, read-only, files over 4 GiB included | NTFS: PS3 (SNES, NES, Mega Drive and PS1 at full speed). exFAT: not on a PS3 yet, disk images only | [NTFS and exFAT](usb-drives.md#ntfs-and-exfat-drives) |
+| Games from a PS3 Net Server | Games on a ps3netsrv share of your home network, read-only. New in 0.3.63 | On the PS3 over Wi-Fi and in RPCS3: a cartridge game at 60 FPS; a PlayStation disc game at the speed it has from a USB drive. Not tried on HEN or over a cable | [PS3 Net Server](ps3netsrv.md) |
 
 ## Picture and menu
 
@@ -68,7 +69,6 @@ All of these need the PS3 connected to the internet.
   interface, and this build has no filters. The
   [CRT filter](online.md#crt-filter) is RetroRSX's own replacement.
 - **Cores too slow for a PS3**: see [not included](cores.md#not-included).
-- **HEN:** expected to work, not yet tested.
 
 ## Menu style
 
