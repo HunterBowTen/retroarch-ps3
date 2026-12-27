@@ -42,7 +42,7 @@ cores with this release's when they differ.
   version of RetroRSX. The downloader only offers cores of your version.
 - The download holds the core only. The free system files some cores use
   (blueMSX's databases, C-BIOS and ColecoVision settings) are not in it. For MSX and ColecoVision, unpack
-  [blueMSX's full zip](https://hunterbowten.github.io/retroarch-ps3/v0.2.60/bluemsx_libretro_psl1ght.zip)
+  [blueMSX's full zip](https://hunterbowten.github.io/retroarch-ps3/v0.2.63/bluemsx_libretro_psl1ght.zip)
   [by hand](updating.md#add-a-core-to-portable), or use the full package.
 - On the first start RetroArch may ask to download "downloadable files (menu assets,
   controller profiles, core info, databases)". RetroRSX ships what it needs:
@@ -101,6 +101,9 @@ DOS and the other game engines have no list: start them with **Load Content**.
 The menu lists systems by popularity, not by name: Nintendo 64, PlayStation 1, DOS, SNES, Game Boy Advance,
 Mega Drive, NES, Game Boy Color, Game Boy, arcade, Neo Geo and CPS come first, then the less common consoles,
 handhelds and computers. Playlists you make yourself follow in alphabetical order.
+
+Games of a [PS3 Net Server](ps3netsrv.md#game-lists) share are in the lists of their systems, marked
+**[ps3net]**.
 
 **To put the systems in your own order**, move to a system in Ozone's sidebar and press **L2** to move it up or
 **R2** to move it down; the bottom row shows the two buttons while the cursor is on a system. Hold the button to move it further. Your own playlists move the same way. The order is

@@ -43,6 +43,16 @@ for d in "ABC":
     for i in range(4):
         blob(f"/ROMS/snes/{d}/{d}{i}.sfc", 64)
 blob("/ROMS/nes/one.nes", 64)
+# A share laid out for webMAN MOD beside ours: its names for the systems, in capitals and in mixed case, a system
+# with two folders, a folder in a folder, and a folder that is no system's. On Linux "snes" and "SNES" are two folders.
+blob("/ROMS/SNES/upper.smc", 64)
+blob("/ROMS/Gba/mixed.gba", 64)
+blob("/ROMS/megadrive/ours.md", 64)
+blob("/ROMS/GENESIS/theirs.md", 64)
+blob("/ROMS/Ports/Doom/doom.wad", 64)
+blob("/ROMS/DOOM/other.wad", 64)
+blob("/ROMS/JUNK/readme.txt", 64)
+blob("/ROMS/snes.txt", 64)
 blob("/PSXISO/disc.bin", 1 << 20)
 os.makedirs(root + "/roms-other", exist_ok=True)
 # Folders at and around the server's limit of 4,096 entries in one reply

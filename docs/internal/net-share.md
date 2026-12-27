@@ -36,6 +36,99 @@ What the real server does, found by reading and running it (aldostools' ps3netsr
   library therefore asks for listing entries 64 at a time and fetches file data in pieces of 64 KiB, whatever
   the size of the read. On the PS3 over Wi-Fi a piece takes 75 to 85 ms.
 
+## A share laid out for webMAN MOD, and the menu's own how-to (27 December)
+
+**Not compiled for the PS3 and not seen on a console or in RPCS3 yet.** Compiled on Linux with the share
+turned on (the fork's menu files and `retrorsx/net_share.c`), and the folder and list code is tested there.
+
+**Folders.** webMAN MOD asks a `/net` share for `ROMS/<NAME>` in capitals, with names of its own (`roms_path[]`
+in its `include/scan/games_xml.h`; which emulator a name stands for is in its `_Projects_/pkglaunch/main.c`).
+The scan now lists the share's `ROMS` once and takes, for each of our lists, every folder there that is the list's
+USB folder in any case or one of webMAN's names for it. The table is `retrorsx_net_share_webman[]` in the fork's
+`retrorsx/net_share_names.h` (libc only, so it is tested on a computer); the user page shows it. One listing
+replaces a `stat` per system; `ports/doom` costs one more listing when the share has a `ports` folder. Nothing
+changed at start-up: the scan is still the only caller.
+
+Left out on purpose: `FBA`, `FBNEO`, `FBA2012` (all of FinalBurn's arcade sets, where our list of the folder `cps`
+is Capcom's boards only), `PICO` (PicoDrive: Mega Drive, 32X or Pico games), `MAME2000` and `MIDWAY` (other set
+versions than MAME 2003-Plus), `CD32`, `ATARI5200`, `DOSBOX` (no list of ours for DOS) and every system we have no
+list for.
+
+**Several folders of one system.** RetroArch's scan takes one folder per list, so every folder of the share that
+holds a system's games (ours, webMAN MOD's, each spelling, and `PSXISO` for PlayStation) is scanned into a list of
+its own that lasts for the scan; see [The share's games in the systems' own lists](#the-shares-games-in-the-systems-own-lists).
+Paths are the server's own spelling, from the listing, and `snes/a.sfc` and `SNES/a.sfc` on a server that tells the
+cases apart are two games.
+
+**The how-to in the menu.**
+
+| Where | What |
+|---|---|
+| Load Content | the row `/ps3net:/` is always there, with the sublabel "Games on a computer in your home network (ps3netsrv)" |
+| Main menu | the row **PS3 Net Server** after Load Content (and after Load Special, when a core has subsystems), sublabel "Play games from a computer on your home network." It is `PS3NET_LIST`, an action row of `settings_def_netplay_ports.h`; OK pushes the list with its own label, as Load Content does |
+| Main Menu → PS3 Net Server (`DISPLAYLIST_PS3NET_LIST`) | five information rows (`retrorsx_net_share_guide()`: four steps and "Home network only: the server has no password"), then Address, Port, Timeout, **Test PS3 Net Server Connection**, **Add Games From the PS3 Net Server**, **Open the Share's Folder** (`PS3NET_BROWSE`: the file browser at `/ps3net:/`, pushed as Load Content's row pushes it) |
+| `/ps3net:/` with no address set | two rows of text that point to Main Menu → PS3 Net Server, and the row **PS3 Net Server**, which opens that screen |
+| Settings → Network | a first row **How to Use the PS3 Net Server**, the four steps as its sublabel; OK shows the next step as a message |
+| The share's settings | new sublabels with example values |
+| Connection test | success says what to do next; "does not answer", "no computer named", "not connected" and "no address" each name one fix |
+
+The owner's first console test (27 December) found the how-to inside `/ps3net:/` hard to find, so the steps moved
+to the screen of the main menu; Settings → Network keeps its rows, the same settings shown in two places. Not seen
+on a console or in RPCS3 yet: the new screen, its row in the main menu, the information rows (shown as System
+Information shows its rows) and the browse row.
+
+The rows are plain menu rows on purpose: the menu's dialog boxes are private to `menu_driver.c`, and a new kind of
+screen would be plumbing nobody could test this round. No Quick Menu row: it exists only while a game runs.
+
+## The share's games in the systems' own lists
+
+The owner's console test (27 December) of the "(Network)" lists, one per system beside the system's own, ended in a
+change of design: no lists of the share. Its games are in the system's ordinary list ("Nintendo - Nintendo 64.lpl"),
+their labels marked `[ps3net] `, so one system is one row of the menu.
+
+**The scan** (`retrorsx/net_share.c`). For every list template of `defaults/playlists`, the folders of the share that
+hold the system's games are found as before. Each gets a list made from the template with the folder for
+`@ROMS@/<folder>`, named "<System> (ps3net scan N).lpl", and RetroArch's own scan (the refresh of a list, a chain of
+`task_push_dbscan_chain`) fills it: the same file endings, the same names as for a drive. The lists must be in the
+playlist folder (the refresh takes no other), so they can show in the menu while the scan runs; they are deleted
+when it ends, and what a scan cut off by a power cut left is deleted when the next one starts.
+
+When the chain ends, each system whose scans all ran with the server there gets its list rewritten by
+`retrorsx_net_share_mix()` (`retrorsx/net_share_names.h`, pure text, tested on a computer):
+
+- the list's games that are not on the share (path not below `/ps3net:/`) are copied as they are, in their order;
+- its games of the share that no scan found are dropped;
+- a game of the share it already had is copied as it is, so a label the user changed and a core chosen for the
+  game stay;
+- a new one is taken from its scan, its label given the mark and its `db_name` the system's list.
+
+A game is told by its path, letter for letter. A system without a list gets one from its template for the internal
+drive's folder (`ps3_playlist_seed_absent()` in `retrorsx/playlists.c`); a system that has games of the share in its
+list and no folder on the share any more loses them, but only after a scan that ran to its end. A scan during which
+the connection failed leaves its system's list untouched. After a scan that ran to its end the "… (Network…)" lists
+of the test builds are deleted.
+
+**What must not lose them.**
+
+| What runs | Why the share's games stay |
+|---|---|
+| Start of RetroRSX (`ps3_user_playlists_seed`) | it never scans; it looks at paths as text. A list with only the share's games is not empty, so it is not removed. When a drive has the system's games now, the list is made again from the template for that drive, with the share's games carried over, so that Refresh Playlist looks at the drive. `scripts/playlists-test.sh` counts the calls on the share: none |
+| Refresh Playlist, a manual scan of the folder, Clean Playlist | all three ask `playlist_content_path_is_valid()` whether a game's file is there; for a path on the share it now says yes without looking (`playlist.c`), so nothing waits for a server and nothing is dropped while it is off |
+| A manual scan with Overwrite Playlist on | empties the list, the share's games with it: RetroArch's own meaning of that option, left alone |
+
+**Starting one.** `action_ok_playlist_entry_collection` asks `retrorsx_net_share_can_start()` first: no address, a
+server that does not answer or a file that is gone give the share's own message and no start. With the server there
+it costs one request.
+
+**Labels.** Lists are sorted by label with `strcasecmp`, so the block of `[ps3net]` games is after the names that
+start with a digit or with punctuation below `[`, and before the letters. The menu's search matches a typed text
+anywhere in the label, in any case (`compat_strcasestr`), so `ps3net` finds them. Box art goes by the label without
+the mark (`retrorsx_net_share_label()` in `gfx_thumbnail.c`); the system is the list's, so the "(Network)" name
+handling in the thumbnail code, Ozone and XMB is gone, and so is the network-lists-first order of
+`retrorsx/system_order.c`.
+
+Not run on a console or in RPCS3: all of this section. On a computer: the mixing, the start-up rule and the names.
+
 ## Reading ahead and a server that goes away
 
 **Why the disc game was slow.** The PlayStation core reads the image with stdio on the game's thread. newlib's
@@ -79,8 +172,10 @@ between an outage and a failed read, and what each core and its games do after a
 
 `scripts/net-share-test.sh [TEST-NAME]`: in Docker, with ASAN and UBSAN, against a fake server that can
 misbehave ([`tests/net-share/fake_server.py`](../../tests/net-share/fake_server.py)) and the real ps3netsrv
-built in the image. On 26 December: 32 tests pass twice (the share's hook installed before and after
-another hook) and a third time under the thread sanitizer with no report, and 11 disc checks pass.
+built in the image; `names_test` (23 checks of the folder names against the real server, which on Linux
+tells upper from lower case, and of the joining of lists) runs when the RetroArch at hand has
+`retrorsx/net_share_names.h`. On 26 December: 32 tests pass twice (the share's hook installed before and after
+another hook) and a third time under the thread sanitizer with no report, and 11 disc checks pass. `n64_test`: a Nintendo 64 game read by its core's own lines (`src/n64-core/game_file.h`), whole and in 256 KB pages from a thread, against the real server, with the address and the thread sanitizer.
 
 | Case | Test |
 |---|---|

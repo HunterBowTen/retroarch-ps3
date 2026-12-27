@@ -1,6 +1,6 @@
 # RetroRSX's changes to RetroArch and the cores
 
-RetroRSX 0.2.60 is based on RetroArch commit
+RetroRSX 0.2.63 is based on RetroArch commit
 [`677d663`](https://github.com/libretro/RetroArch/commit/677d663b1c7cf982018f75ad91edba1102614a90)
 from 16 December 2026.
 
@@ -74,8 +74,10 @@ of the commit's title. Newer commits have no number.
 | [630193a](https://github.com/HunterBowTen/RetroArch/commit/630193a871) | dos | The DOS core's old saved options are reset once after the update: the dynamic recompiler, automatic CPU cycles and the right stick as the mouse. Only a file that still holds the old defaults is changed |
 | [cc62567](https://github.com/HunterBowTen/RetroArch/commit/cc62567456) | ps3 | A core's default controls (`defaults/remaps/<core>/<core>.rmp`) are copied to the user's remaps once, when they have none for the core |
 | [3ab46c5](https://github.com/HunterBowTen/RetroArch/commit/3ab46c5d2a) | menu | A playlist named `DOS` comes after PlayStation in the menu order |
-| [0405797](https://github.com/HunterBowTen/RetroArch/commit/0405797e5c) | ps3 | Games from a [PS3 Net Server](ps3netsrv.md) share: the folder `/ps3net:/` in Load Content, the address, port and timeout in Settings → Network, a connection test, and **Add Games From the PS3 Net Server** for "(Network)" lists. Links the library of `src/net-share/` |
+| [0405797](https://github.com/HunterBowTen/RetroArch/commit/0405797e5c) | ps3 | Games from a [PS3 Net Server](ps3netsrv.md) share: the folder `/ps3net:/` in Load Content, the address, port and timeout in Settings → Network, a connection test, and **Add Games From the PS3 Net Server**, which puts the share's games into the systems' lists, marked "[ps3net]". Links the library of `src/net-share/` |
 | [3a8fc0c](https://github.com/HunterBowTen/RetroArch/commit/3a8fc0c110) | menu | The user's own order of the systems: **L2** and **R2** move the system under the cursor up and down in Ozone's sidebar, saved in `menu-order.txt` in the playlists folder ([order](online.md#order-of-the-systems)), with **Move Up** and **Move Down** in the footer. The order moved from `menu_displaylist.c` to `retrorsx/system_order.c`; Game Boy Advance comes before Mega Drive; the PlayStation list is shown as "PlayStation 1" |
+| [e87fc69](https://github.com/HunterBowTen/RetroArch/commit/e87fc69390) | ps3 | The configuration is written when a game is started from a game list: that path ended the menu's program without a quit, so a setting changed just before (the PS3 Net Server address) never reached the started core |
+| [c4dee49](https://github.com/HunterBowTen/RetroArch/commit/c4dee49c3c) | ps3 | The share's games go into the systems' own lists, marked `[ps3net]`; folders are found in any case and under webMAN MOD's names; a **PS3 Net Server** screen in the main menu holds the set-up steps, the settings, the test and the scan |
 | none | rsx | CRT TV Picture (480i, Steadier): on a 480 or 576 row screen each game line fills exactly two rows, so both fields of a CRT TV match. In the Quick Menu and Settings → Video → Scaling |
 
 ### Network and extras (18 December 2026)

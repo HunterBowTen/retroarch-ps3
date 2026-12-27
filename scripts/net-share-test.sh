@@ -13,8 +13,17 @@ if [ "${NS_TESTS_INSIDE:-}" != 1 ]; then
     docker build -q -t "$image" --build-arg "PCSX_COMMIT=$pcsx" tests/net-share >/dev/null
     # The sources are read only: everything is built and made inside the container
     # seccomp=unconfined: the thread sanitizer starts itself again with address randomisation off
+    # RetroArch's own part (the names of the share's folders, the joining of lists): from NS_RA, the build's
+    # RetroArch or a RetroArch beside this repository, whichever has it
+    ra=()
+    for d in ${NS_RA:+"$NS_RA"} build/src/RetroArch ../RetroArch; do
+        if [ -f "$d/retrorsx/net_share_names.h" ]; then
+            ra=(-v "$(cd "$d/retrorsx" && pwd)/net_share_names.h:/ra/net_share_names.h:ro" -e NS_NAMES_H=/ra/net_share_names.h)
+            break
+        fi
+    done
     exec docker run --rm --security-opt seccomp=unconfined -e NS_TESTS_INSIDE=1 ${NS_VERBOSE:+-e NS_VERBOSE=1} \
-        -v "$PWD:/src:ro" -w /src "$image" \
+        ${ra[@]+"${ra[@]}"} -v "$PWD:/src:ro" -w /src "$image" \
         scripts/net-share-test.sh "$@"
 fi
 
@@ -42,6 +51,15 @@ if [ -z "${1:-}" ]; then
     srv=$!
     disown "$srv"   # the test kills it: no "Killed" line from the shell
     for _ in $(seq 100); do (exec 3<>/dev/tcp/127.0.0.1/21990) 2>/dev/null && break; sleep 0.1; done
+    if [ -x "$NS_TESTS_BUILD/names_test" ]; then
+        run 120 "$NS_TESTS_BUILD/names_test" 21990
+    else
+        echo "skip  the names of the share's folders: no retrorsx/net_share_names.h in the RetroArch at hand"
+    fi
+    # A Nintendo 64 game as its core reads it: whole, and in pages from a thread (before the disc test, which
+    # ends the server)
+    run 300 "$NS_TESTS_BUILD/n64_test" "$NS_SHARE" 21990
+    TSAN_OPTIONS=halt_on_error=0:exitcode=66 run 300 "$NS_TESTS_BUILD/n64_test_tsan" "$NS_SHARE" 21990
     run 120 "$NS_TESTS_BUILD/disc_test" "$NS_SHARE" 21990 "$srv"
     kill "$srv" 2>/dev/null || true
 fi

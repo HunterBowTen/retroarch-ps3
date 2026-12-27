@@ -41,4 +41,18 @@ gcc $flags -Wno-unused-parameter -I"$out/pcsx/libpcsxcore" -c -o "$out/disc_test
 lib=""
 for f in netiso ns_port net_share net_hook host_syscalls host_dir host_calls; do lib="$lib $out/obj/$f.o"; done
 gcc $san -o "$out/disc_test" "$out/disc_test.o" "$out/cdriso.o" $lib -lz -lpthread
+# The names of the share's folders and the joining of two game lists: RetroArch's retrorsx/net_share_names.h, when
+# the RetroArch at hand has it (NS_NAMES_H)
+if [ -n "${NS_NAMES_H:-}" ]; then
+    gcc $flags -Wno-unused-parameter -DNS_NAMES_H="\"$NS_NAMES_H\"" -c -o "$out/names_test.o" tests/net-share/names_test.c
+    gcc $san -o "$out/names_test" "$out/names_test.o" $lib -lpthread
+fi
+# A Nintendo 64 game read by its core's own lines (src/n64-core/game_file.h); with the thread sanitizer too, for
+# the engine's reader thread beside the share's own
+gcc $flags -c -o "$out/n64_test.o" tests/net-share/n64_test.c
+gcc $san -o "$out/n64_test" "$out/n64_test.o" $lib -lpthread
+tlib=""
+for f in netiso ns_port net_share net_hook host_syscalls host_dir host_calls; do tlib="$tlib $out/tobj/$f.o"; done
+gcc $tflags -c -o "$out/tobj/n64_test.o" tests/net-share/n64_test.c
+gcc $tsan -o "$out/n64_test_tsan" "$out/tobj/n64_test.o" $tlib -lpthread
 echo "share tests: built $out/ns_tests and $out/disc_test"
