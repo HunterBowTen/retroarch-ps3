@@ -8,7 +8,7 @@ any test, and [CONTRIBUTING.md](../../CONTRIBUTING.md) for where a change goes.
 
 | Order | Work | Starts from | Size | State |
 | --- | --- | --- | --- | --- |
-| 1 | [PlayStation: the best of PSXonPS3](#1-playstation-the-best-of-psxonps3) | The PSXonPS3 fork of PCSX-ReARMed | S for the fixes, L for the picture | Not started; source read by its file list only |
+| 1 | [PlayStation: the best of PSXonPS3](#1-playstation-the-best-of-psxonps3) | The PSXonPS3 fork of PCSX-ReARMed, and a second fork that continues it | S for the fixes, L for the picture | Not started; the second fork was read on 27 December, [twelve fixes listed](#a-second-source-read-on-27-december-2026) |
 | 2 | [Nintendo 64, much faster](#2-nintendo-64-much-faster) | A second core, Cell64 | Unknown | Not started; no source located yet |
 | 3 | [Dreamcast core](#3-dreamcast-and-gamecube-cores) | [dreamcast-core-next.md](dreamcast-core-next.md) | L | Built, left out of 0.2.56 |
 | 4 | [GameCube core](#3-dreamcast-and-gamecube-cores) | [gamecube-core-next.md](gamecube-core-next.md) | XL | Private experiment, too slow |
@@ -72,6 +72,65 @@ much RSX and main memory `video.c` takes at 2x and 3x next to RetroRSX's menu.
 
 Keep the software renderer as the default until the RSX one has been played, and as the fallback after that.
 
+### A second source, read on 27 December 2026
+
+[another_pcsx_rearmed_for_ps3](https://github.com/fendimaharsi0-sketch/another_pcsx_rearmed_for_ps3) by
+fendimaharsi0-sketch, branch `ps3`, last commit 21 December 2026 (a clone is beside this repository,
+`../another_pcsx_rearmed_for_ps3`). Its code was read for this section; **nothing was built or run**, and "applies
+clean" below means `git apply --check` of one commit against libretro's pin without our patches.
+
+| Fact | Value |
+| --- | --- |
+| What it is | A continuation of PSXonPS3: Calyps0man's history up to 1 November 2026 (`e28b8325`), his later versions ported by hand and in part. It may hold less than his v0.4 |
+| Distance from our pin | 183 commits of its own; the newest commit shared with the pin is `c8816799` (2 October 2026); it lacks 65 of the pin's |
+| Who wrote it | Both authors say the code is mostly written by an AI and tested on a console by one person. Treat "tested on hardware" there as a claim |
+| Licence of the engine | "GPL v2 or later" in the file headers (`frontend/libretro.c`, `plugins/dfxvideo`); Lightrec LGPL-2.1-or-later. Usable |
+| Licence of its own new files | `ps3/src`, `ps3/spu`, the shaders, `pgxp_lite.c`: **no licence headers**. Ask the author for one line of confirmation before taking any |
+| Don't take | `ps3/data/cheats` (a cheat database from another emulator, no licence file) and `cheatdb.c` (written "close to" that emulator's code) |
+| Sony material | None found: PSL1GHT only, and the PS3's own PS1 BIOS is opened in place at `/dev_flash/ps1emu/ps1_rom.bin`, not copied |
+| Use it as | **A source of patches, not a base.** Keep libretro's pin and carry fixes over one at a time, from git: its `core-patches/` folder stops at Calyps0man's set |
+
+**Already in our pin, skip:** the big-endian GTE matrices (`b85753fc` in the pin), the CD seek fix (`48c793c7`),
+the cache flush and code buffer (`34eaf75a`, better for us) and the descriptor fix (our patch 0003).
+
+**Missing in our pin, in the order to take them:**
+
+| # | Fix | Its commit | State |
+| --- | --- | --- | --- |
+| 1 | AND marks a zero-extended 0x80000000 as sign-extended, so a branch goes wrong (`emitter.c`) | `9239e7ff` | Applies clean |
+| 2 | An unaligned word load (LWL/LWR pair) is not sign-extended on 64 bits: a crash | `5b551ea0` | `emitter.c` applies clean |
+| 3 | A jump to the uncached mirror: a hang while loading (`optimizer.c`) | `5b551ea0` | A small edit by hand |
+| 4 | Lightning for PowerPC: a signed load at offset 0, and four stores that take the offset as the base when the base is r0 (`jit_ppc-cpu.c`) | `71fb831f` | Applies clean |
+| 5 | Code buffer full: free other blocks instead of failing for good | `25938d04` | Applies clean without `misc.c` |
+| 6 | An unmapped access no longer ends the emulator | `2b51d163` | Applies clean without `misc.c` |
+| 7 | Stores through bad pointers overwrite the emulator's memory when there is no memory map (our case) | `51768431` | Applies clean without `misc.c` |
+| 8 | Conditional branches beyond 32 KB are cut short; costs one instruction per branch, so measure | `71fb831f`, needs `e098a14c` | Same file as 4 |
+| 9 | The interpreter could write register 0; bounds on branch targets and block length | `71fb831f` | Partly by hand. This commit mixes about ten changes: split it |
+| 10 | No microcoded instructions (plan step 1b) | `e098a14c` | Applies clean; measure FPS |
+| 11 | Skip loops that poll a status register | `653b3282` | Take the **final** `plugin.c`, not the first version: its comments name two games the earlier ones broke |
+| 12 | `.lsd` files and `.cue` names in any case | `dafbbeb4` | `ppf.c` clean, `cdriso.c` by hand |
+
+Then, larger and still inside the core:
+
+- **The software renderer on the PPU's second hardware thread** (`48e866a6`, with the `lwsync` barriers of
+  `71fb831f`). [ps1-dynarec.md](ps1-dynarec.md) says drawing is what pushes heavy frames past 16.7 ms, so this aims
+  at what we measured. It would share that thread with RetroArch's audio thread: measure.
+- **The PS3's own BIOS as the fallback** (step 1d): write it anew in `loadPSXBios()`; the pin rewrote that code.
+- **A software renderer on the SPUs, at 1x, 1.5x or 2x** (`ps3/src/spu_poly.c`, `ps3/spu/poly_*`). Not foreseen
+  above. It draws into the core's ordinary VRAM, so it needs no RSX context and no shared RSX memory. It needs an
+  `spu-gcc` step in our build, core options in place of its settings, a guard against RetroArch's PlayStation Move
+  code (which can claim five SPUs, see [n64-core-memory.md](n64-core-memory.md)) and about 4 MB of main memory at
+  2x. **Try it before step 1e.**
+- **Step 1e from this source:** its RSX renderer (`ps3/src/hwr/`, about 4,200 lines) goes to 5x and keeps 120 MB of
+  RSX memory for its targets, always sized for the largest scale, plus 34 MB of mapped main memory. RetroRSX has
+  about 31 MB free in the shared buffer: the targets must be sized for the chosen scale (about 24 MB at 2x, not
+  measured) and its hybrid fallback dropped. It uses RSX labels 200, 201 and 204; RetroArch owns 198 and 199.
+- Leave its threaded recompiler: its own notes call it experimental and say it can freeze games.
+
+**To check whatever we decide about PlayStation:** its `psl1ght-patches/0001` declares the registers that PSL1GHT's
+RSX command-buffer callback changes; its notes say that without it GCC 11 and later make the RSX hang after about
+1,000 frames. We build with GCC 13 and have no such patch. Nobody has checked whether our PSL1GHT has the fault.
+
 ### What not to take
 
 - Its menus, game list, covers, settings files and save-state slots: RetroArch has its own.
@@ -89,7 +148,7 @@ Keep the software renderer as the default until the RSX one has been played, and
 
 ### Credit
 
-Add PSXonPS3 and its author to [docs/credits.md](../credits.md) with the first patch that uses its code, and say in
+Add PSXonPS3 and its author, and the author of the second source for what comes from there, to [docs/credits.md](../credits.md) with the first patch that uses its code, and say in
 [docs/patches.md](../patches.md) which patches come from it.
 
 ## 2. Nintendo 64, much faster
