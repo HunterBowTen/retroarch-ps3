@@ -6,7 +6,7 @@ RetroRSX is a fork of [RetroArch](https://github.com/libretro/RetroArch) for the
 Browse games by system in Ozone, download box art as you scroll, or switch to the PS3-style XMB menu.
 RetroRSX installs alongside the official version and keeps its cores, settings and saves separate.
 
-**[Download 0.3.63 (full)][pkg]** · [Release notes][app_latest] · [Supported systems](docs/cores.md) · [Features](docs/features.md) · [Screenshots](docs/features.md#screenshots)
+**[Download 0.3.0 (full)][pkg]** · [Release notes][app_latest] · [Supported systems](docs/cores.md) · [Features](docs/features.md) · [Screenshots](docs/features.md#screenshots)
 
 ![RetroRSX in the Ozone menu](docs/screenshots/menu-ozone.png)
 
@@ -69,8 +69,8 @@ Interactive Entertainment. RetroArch is a trademark of libretro. [Credits](docs/
 
 Brewology forum: [HunterBowTen](https://www.brewology.com/forum/memberlist.php?mode=viewprofile&u=405726)
 
-[pkg]: https://github.com/HunterBowTen/retroarch-ps3/releases/latest/download/retrorsx-0.3.63-full.pkg
-[pkg_portable]: https://github.com/HunterBowTen/retroarch-ps3/releases/latest/download/retrorsx-0.3.63-portable.pkg
+[pkg]: https://github.com/HunterBowTen/retroarch-ps3/releases/latest/download/retrorsx-0.3.0-full.pkg
+[pkg_portable]: https://github.com/HunterBowTen/retroarch-ps3/releases/latest/download/retrorsx-0.3.0-portable.pkg
 [app_downloads]: https://github.com/HunterBowTen/retroarch-ps3/releases
 [app_latest]: https://github.com/HunterBowTen/retroarch-ps3/releases/latest
 [app_license]: LICENSE
