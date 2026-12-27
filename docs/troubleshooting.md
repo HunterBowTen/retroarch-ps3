@@ -49,9 +49,37 @@ it and report both results. The speed on HEN is not measured yet.
 recompiler and 30 without. Check **Quick Menu → Core Options → Performance → Dynamic
 Recompilers**, then restart the game.
 
-For Quake II, check 320×240 and threaded video. For DOSBox, the test used
-5,000 cycles. Quake II runs at 53–60 FPS, depending on the scene. If you updated,
-check [older overrides](updating.md#update-an-existing-installation).
+For Quake II, check 320×240 and threaded video. Quake II runs at 53–60 FPS,
+depending on the scene. If you updated, check
+[older overrides](updating.md#update-an-existing-installation).
+
+DOSBox uses a dynamic recompiler and sets the CPU cycles by itself. Things to check:
+
+- **An old game runs too fast.** Choose **fixed** for **System: CPU cycles mode** in the
+  core options and set the cycles for that game.
+- **You updated from 0.2.56 or earlier.** The old core's defaults were the
+  interpreter and 5,000 fixed cycles. If your saved core options still said exactly
+  that, RetroRSX set **System: CPU core** to **dynamic** and **System: CPU cycles
+  mode** to **max** [once](updating.md#dos-after-updating). Options you had chosen
+  yourself, and a game's or a folder's own options file, are as you left them: if
+  DOS is still slow, set those two options there.
+- **It is slow or the sound stutters.** The override `config/DOSBox-SVN/DOSBox-SVN.cfg`
+  should hold `video_max_swapchain_images = "3"`: with two, the test game dropped
+  from 60 to 56 FPS. RetroRSX only writes this file when you have none.
+- **Is the recompiler on?** The log says `[dosbox] recompiler: available`, or
+  `NOT available` and why. Without it the core runs its interpreter, which is enough
+  for old games only. If the test of the recompiler once ended RetroRSX, the core
+  doesn't try again while the file `/dev_hdd0/tmp/dosbox-jit-probe-running` exists:
+  delete it to retry. Cobra is tested; HEN isn't.
+- **The gamepad does nothing in a game, or does the wrong thing.** The gamepad is a
+  keyboard by default: see [the buttons](cores.md#dos-with-a-gamepad) and how to change
+  them or get the DOS joystick back.
+- **A game needs a key.** Select shows a keyboard on the screen: the D-pad picks a
+  key and RetroPad A (Circle by default) presses it. The game slows down while the
+  keyboard is shown.
+- **A game stops with a file error on an NTFS or exFAT drive.** Those drives are
+  read-only, and many DOS games write a settings file into their own folder. A game
+  that failed this way ran from the internal drive.
 
 ## Missing saves
 

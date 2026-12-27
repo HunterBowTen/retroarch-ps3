@@ -6,7 +6,7 @@ RetroRSX is a fork of [RetroArch](https://github.com/libretro/RetroArch) for the
 Browse games by system in Ozone, download box art as you scroll, or switch to the PS3-style XMB menu.
 RetroRSX installs alongside the official version and keeps its cores, settings and saves separate.
 
-**[Download 0.2.56 (full)][pkg]** · [Release notes][app_latest] · [Supported systems](docs/cores.md) · [Features](docs/features.md) · [Screenshots](docs/features.md#screenshots)
+**[Download 0.2.59 (full)][pkg]** · [Release notes][app_latest] · [Supported systems](docs/cores.md) · [Features](docs/features.md) · [Screenshots](docs/features.md#screenshots)
 
 ![RetroRSX in the Ozone menu](docs/screenshots/menu-ozone.png)
 
@@ -32,6 +32,12 @@ Some systems also need [BIOS files](docs/bios.md).
 
 ### Notes
 
+- **DOS games now run many times faster.** The DOS core has a dynamic recompiler for the PS3's processor, written by
+  [Gabarsolon](https://github.com/Gabarsolon/ps3-dosbox): about 138,000 CPU cycles per millisecond instead of 5,000. Tested with Quake, the heaviest game we tried.
+  [Test results](docs/cores.md#computers) · [After updating](docs/updating.md#dos-after-updating)
+- **DOS games are played with the PS3 controller. A keyboard is no longer required.** The buttons are the keys DOS games expect
+  (arrows, Enter, Esc, Ctrl, Alt, Space), the right stick is the mouse, and **Select** opens a keyboard on the screen for every other key.
+  [The buttons](docs/cores.md#dos-with-a-gamepad)
 - Sega 32X games now run up to three times faster, at 60 FPS. Needs custom firmware with Cobra, or HEN (speed on HEN not measured yet).
   [Test results](docs/cores.md#consoles-and-handhelds)
 - **CRT TV Picture (480i, Steadier)** makes games flicker less on a real tube TV, handheld games most of all. It draws every line of the
@@ -60,8 +66,8 @@ Interactive Entertainment. RetroArch is a trademark of libretro. [Credits](docs/
 
 Brewology forum: [HunterBowTen](https://www.brewology.com/forum/memberlist.php?mode=viewprofile&u=405726)
 
-[pkg]: https://github.com/HunterBowTen/retroarch-ps3/releases/latest/download/retrorsx-0.2.56-full.pkg
-[pkg_portable]: https://github.com/HunterBowTen/retroarch-ps3/releases/latest/download/retrorsx-0.2.56-portable.pkg
+[pkg]: https://github.com/HunterBowTen/retroarch-ps3/releases/latest/download/retrorsx-0.2.59-full.pkg
+[pkg_portable]: https://github.com/HunterBowTen/retroarch-ps3/releases/latest/download/retrorsx-0.2.59-portable.pkg
 [app_downloads]: https://github.com/HunterBowTen/retroarch-ps3/releases
 [app_latest]: https://github.com/HunterBowTen/retroarch-ps3/releases/latest
 [app_license]: LICENSE

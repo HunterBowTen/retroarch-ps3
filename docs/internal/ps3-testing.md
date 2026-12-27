@@ -89,6 +89,7 @@ Not available at our pin: `GET_LOG` (needs `HAVE_MCP`), and most keys of `GET_CO
 | `scripts/ps3-test/rpcs3-matrix.sh` | `matrix.tsv` in RPCS3: plays, FPS, sound level, screenshot, log errors per row |
 | `scripts/ps3-test/menu-tour.py` | opens every Settings page two deep over `MENU` commands and flags pages that fail or come up empty; changes nothing |
 | `scripts/ps3-test/crt-tv-rows.py` | counts the row pairs that differ between a CRT TV's two fields, in a whole-screen screenshot of a 480 or 576 row output |
+| `scripts/ps3-test/dos-keys.py` | types keys in a DOS game through the DOS core's on-screen keyboard (Select) with `SET_INPUT`: `dos-keys.py --fresh n enter` |
 | `scripts/ps3-test/doc-menu-paths.py` | walks every **A → B → C** menu path in the docs (`--quick` for Quick Menu paths, with a game running) |
 
 Outputs go to `~/.playwright-mcp/output/<topic>-<date>/`, never into the repository.
@@ -144,6 +145,47 @@ as `-C`, so a join can't be started from there.
 ## Rules
 
 - Never poll webMAN's `/home.ps3mapi` (the process list) while a title is starting: it froze the console
+## The DOS core's pad as a keyboard
+
+RetroRSX ships a remap for the DOS core (`defaults/remaps/DOSBox-SVN/DOSBox-SVN.rmp`): port 1 is "Keyboard +
+Mouse" and RetroArch's key mapper turns its buttons into keys. Found on the console on 26 December 2026:
+
+- **`SET_INPUT` does not go through the key mapper.** The mapper reads the real pad; `SET_INPUT` answers the
+  core's own pad reads. So `SET_INPUT` drives the on-screen keyboard and the right stick's mouse, and no key.
+- **webMAN's virtual pad (`ps3.py press`) is player 2**, and each press lasts long enough for DOS to repeat the
+  key four or five times. To test the keys with it, give player 2 the keys in a copy of the remap for the test
+  only, and take it out again.
+- **Never leave two players with the same key.** The mapper keeps one key state for all players: the idle
+  player lets the key go on every poll, the game sees it flicker, and a menu's selection jumps.
+- **RetroArch writes the active remap file when content closes** (`remap_save_on_exit`), and on the PS3 that
+  can be at the next load. Replace a remap file only with RetroRSX quit.
+- With every port a gamepad (RetroArch's default), the core gives DOS two joysticks; a game that looks for
+  one may ask to calibrate it at start. The shipped remap makes port 2 a keyboard with no keys.
+- A game's own frame rate is not the core's: the core's log line says how fast the emulated PC runs. For a
+  game with a benchmark, let it write its result to a file in its folder and fetch that.
+
+## The DOS core in RPCS3
+
+The DOS core (ps3-dosbox) tests its recompiler at start by writing code into the program's text segment. RPCS3
+keeps that memory read-only: "Access violation writing location 0x690f80 (read-only memory)", and the emulation
+stops. The core leaves `/dev_hdd0/tmp/dosbox-jit-probe-running` behind and would use its interpreter the next
+time, but RPCS3 empties `/dev_hdd0/tmp` at each start, so every start fails the same way.
+
+To run it in RPCS3 anyway, with the interpreter: add to the container's `config.yml`
+
+```yaml
+VFS:
+  Empty /dev_hdd0/tmp/: false
+```
+
+and start the core once (it stops), or create the marker file by hand. The next start logs
+`[dosbox] recompiler: NOT available: an earlier test ended the app` and the game runs. The recompiler itself can
+only be tested on a console. Tried on 26 December 2026; the container's `config.yml` was put back afterwards, so
+`rpcs3-matrix.sh dos-dosbox` fails until someone does this again.
+
+On the PS3, `SCREENSHOT` writes no file while a DOS game's picture stands still: the core hands RetroArch no
+new frame then. Take it while something moves (`ps3test.sh` reports `shot:none` otherwise).
+
   four times. `GET_STATUS` over UDP is safe.
 - Never send webMAN's `/videorec.ps3` (video recording). On the XMB it answered nothing and wrote no file;
   with a game running in RetroRSX it froze the console (ping only, 19 December 2026). For a video, use an
