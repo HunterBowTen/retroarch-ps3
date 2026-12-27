@@ -186,6 +186,70 @@ for name, folder, game, core in (
           and d["default_core_path"].endswith(f"/{core}_libretro_psl1ght.SELF")
           and game.split(".")[1] in d["scan_file_exts"].split("|"))
 
+# Lists of a PS3 Net Server share (/ps3net:/): the start must not open, list or stat anything on the share,
+# or it waits for a server that is switched off. The share's own code (src/net-share) is linked in and set to
+# a server; the test counts the calls that reach it and its tries to connect.
+SHIM = "/src/tests/usb-drives/shim"
+share_flags = ["-std=gnu17", "-O1", "-g", "-w", "-fsanitize=address,undefined", "-include", f"{SHIM}/host_compat.h",
+               f"-I{SHIM}", "-I/src/src/net-share", "-I/src/tests/net-share"]
+share_objs = []
+for f in ("/src/src/net-share/netiso.c", "/src/src/net-share/ns_port.c", "/src/src/net-share/net_share.c",
+          "/src/src/net-share/net_hook.c", f"{SHIM}/host_syscalls.c", "/src/tests/net-share/host_calls.c"):
+    share_objs.append(f"/tmp/share_{Path(f).stem}.o")
+    subprocess.run(["gcc", *share_flags, "-c", f, "-o", share_objs[-1]], check=True)
+share_objs.append("/tmp/share_host_dir.o")
+subprocess.run(["gcc", "-O1", "-g", "-w", "-fsanitize=address,undefined", "-c", f"{SHIM}/host_dir.c", "-o", share_objs[-1]], check=True)
+
+
+def start_binary(lists_c, out):
+    subprocess.run(["gcc", "-O1", "-g", "-std=gnu89", "-w", "-fsanitize=address,undefined", "-fno-sanitize-recover=undefined",
+                    "-DHAVE_PS3_USB_DRIVES", f"-I{RA}", f"-I{RA}/frontend/drivers", f"-I{RA}/retrorsx", f"-I{COMMON}/include",
+                    "-I/src/src/usb-drives", "-idirafter", SHIM, "/src/tests/playlists/net_start_test.c", lists_c,
+                    *sources, *share_objs, "-lpthread", "-ldl", "-o", out], check=True)
+
+
+def network_lists():
+    """35 lists of the share with games, 5 empty lists named as a system's own whose folder is on the share,
+    and a history with games of the share: what a user of the share has."""
+    reset()
+    subprocess.run(generate + ["genesis_plus_gx"], check=True)
+    names = sorted(f.stem for f in templates.glob("*.lpl"))[:35]
+    for i, name in enumerate(names):
+        folder = f"/ps3net:/ROMS/s{i}"
+        playlist(LISTS / f"{name} (Network).lpl", [f"{folder}/game{n}.bin" for n in range(3)], folder)
+    for i, name in enumerate(names[:5]):
+        playlist(LISTS / f"{name}.lpl", [], f"/ps3net:/ROMS/s{i}")
+    playlist(history, ["/ps3net:/ROMS/s0/game0.bin", "/ps3net:/PSXISO/disc.cue"])
+    return len(names), {f.name: f.read_bytes() for f in LISTS.rglob("*.lpl")}
+
+
+def start(binary):
+    out = subprocess.run([binary], check=True, env=dict(os.environ, ASAN_OPTIONS="detect_leaks=1"),
+                         capture_output=True, text=True).stdout
+    return tuple(int(n) for n in re.match(r"calls=(\d+) connects=(\d+)", out).groups())
+
+
+# An older RetroArch has no rule for the share
+if "ps3_path_on_network" not in Path(LISTS_C).read_text():
+    print("skip  lists of a PS3 Net Server share: not in this RetroArch")
+else:
+    start_binary(LISTS_C, "/tmp/netstart")
+    count, before = network_lists()
+    calls, connects = start("/tmp/netstart")
+    check(f"start with {count} network lists: no call reaches the share ({calls}), no try to connect ({connects})",
+          count == 35 and calls == 0 and connects == 0)
+    check("start with network lists: every list is as it was",
+          {f.name: f.read_bytes() for f in LISTS.rglob("*.lpl")} == before)
+    # The same start with the list code of the pinned RetroArch, when another was asked for: before the rule it
+    # looked into the folder of an empty list, which shows that the count above can tell.
+    pinned = RA + "/retrorsx/playlists.c"
+    if LISTS_C != pinned and "ps3_path_on_network" not in Path(pinned).read_text():
+        start_binary(pinned, "/tmp/netstart-pinned")
+        network_lists()
+        calls, connects = start("/tmp/netstart-pinned")
+        check(f"the pinned list code, without the rule, does reach the share ({calls} calls, {connects} tries to connect)",
+              calls > 0 and connects > 0)
+
 if os.path.isdir("/real"):
     reset()
     before = {}

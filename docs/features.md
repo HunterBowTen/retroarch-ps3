@@ -20,6 +20,7 @@ To set one up, see [configure the main features](configuring.md).
 | Cheats | libretro's cheat collection | PS3 (the download takes about 16 minutes to unpack) | [Cheats](online.md#cheats) |
 | Button remaps | Per game or per core | PS3 (a game remap saved and loaded again) | [Controller shortcuts](playing-games.md#controller-shortcuts) |
 | NTFS and exFAT drives | Games on NTFS and exFAT USB drives, read-only, files over 4 GiB included | NTFS: PS3 (SNES, NES, Mega Drive and PS1 at full speed). exFAT: not on a PS3 yet, disk images only | [NTFS and exFAT](usb-drives.md#ntfs-and-exfat-drives) |
+| Games from a PS3 Net Server | Games on a ps3netsrv share of your home network, read-only. New in 0.2.60 | On the PS3 over Wi-Fi and in RPCS3: a cartridge game at 60 FPS; a PlayStation disc game at the speed it has from a USB drive. Not tried on HEN or over a cable | [PS3 Net Server](ps3netsrv.md) |
 
 ## Picture and menu
 

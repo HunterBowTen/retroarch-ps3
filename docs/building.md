@@ -79,7 +79,7 @@ after a change to one RetroArch file, and 18 seconds when RetroArch's code had n
 changed. The last two need [ccache](https://ccache.dev/) (`brew install ccache`).
 Check `build/logs/link-2048.log` for progress. A full build takes longer.
 
-Look for `dist/retrorsx-0.2.59-smoke-test.pkg` and an `ok` row for
+Look for `dist/retrorsx-0.2.60-smoke-test.pkg` and an `ok` row for
 2048 in `dist/results.tsv`. This package shares the application ID with full
 and portable. Use a separate test installation if you plan to run it.
 
@@ -133,7 +133,7 @@ The build script tries them in that order:
 2. The next core that builds and links becomes the alternate.
 3. Remaining candidates are skipped. A system with no successful core is omitted.
 
-A core can serve more than one system. For 0.2.59, the full build
+A core can serve more than one system. For 0.2.60, the full build
 selects 41 defaults and 7 alternates. Genesis Plus GX and PicoDrive each
 appear twice, leaving 46 distinct executables. To check a new full build,
 run these commands before building a smaller selection:
@@ -162,6 +162,8 @@ After a change to the NTFS and exFAT code in `src/usb-drives/`, run `scripts/usb
 that code on disk images instead of USB drives, in about 20 seconds: on Linux directly, on a Mac in Docker.
 It fetches libntfs_ext and FatFs itself the first time (`scripts/fetch-usb-drives.sh`). See
 [the drive tests](internal/usb-drives.md#synthetic-drive-tests).
+After a change to the PS3 Net Server code in `src/net-share/`, run `scripts/net-share-test.sh`: it runs that
+code in Docker against a fake server and the real ps3netsrv. See [its tests](internal/net-share.md#tests-on-a-computer).
 After `scripts/build.sh --all --portable`, add `--build` to compare the staged
 files, ZIPs and [BIOS reference](bios.md). Use `--write-bios` only when you
 want to regenerate the firmware table. Review the diff before committing.
@@ -213,6 +215,7 @@ fetched at pinned commits during the build.
 | [scripts/build.sh](../scripts/build.sh) | Fetch, patch, compile, link, and package |
 | [src/external-emulators/](../src/external-emulators/) | Launchers for emulators that are PS3 applications of their own ([how they work](internal/external-emulators.md)); none ships in this release |
 | [src/n64-core/](../src/n64-core/) | The libretro side of the Nintendo 64 core; the engine is Salsa64's, fetched at the commit in cores.txt. Its compiled shaders are in [third_party/rsxkit-shaders](../third_party/rsxkit-shaders/) |
+| [src/net-share/](../src/net-share/) | RetroRSX's own code for a PS3 Net Server share ([status](internal/net-share.md)), linked into every core |
 | [src/usb-drives/](../src/usb-drives/) | RetroRSX's own code for NTFS and exFAT USB drives, built with libntfs_ext and FatFs (pinned in versions.env) |
 
 On the PS3, each core is a separate executable linked with RetroArch. The launcher

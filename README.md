@@ -6,7 +6,7 @@ RetroRSX is a fork of [RetroArch](https://github.com/libretro/RetroArch) for the
 Browse games by system in Ozone, download box art as you scroll, or switch to the PS3-style XMB menu.
 RetroRSX installs alongside the official version and keeps its cores, settings and saves separate.
 
-**[Download 0.2.59 (full)][pkg]** · [Release notes][app_latest] · [Supported systems](docs/cores.md) · [Features](docs/features.md) · [Screenshots](docs/features.md#screenshots)
+**[Download 0.2.60 (full)][pkg]** · [Release notes][app_latest] · [Supported systems](docs/cores.md) · [Features](docs/features.md) · [Screenshots](docs/features.md#screenshots)
 
 ![RetroRSX in the Ozone menu](docs/screenshots/menu-ozone.png)
 
@@ -32,6 +32,9 @@ Some systems also need [BIOS files](docs/bios.md).
 
 ### Notes
 
+- **Play games from a computer on your home network.** RetroRSX reads a [ps3netsrv](docs/ps3netsrv.md) share, the server webMAN MOD uses:
+  the games stay on the computer and show up in **Load Content** as `/ps3net:/`. Read-only, no password: home network only.
+  Tested over Wi-Fi with cartridge games and PlayStation disc games. [Set it up](docs/ps3netsrv.md#set-it-up)
 - **DOS games now run many times faster.** The DOS core has a dynamic recompiler for the PS3's processor, written by
   [Gabarsolon](https://github.com/Gabarsolon/ps3-dosbox): about 138,000 CPU cycles per millisecond instead of 5,000. Tested with Quake, the heaviest game we tried.
   [Test results](docs/cores.md#computers) · [After updating](docs/updating.md#dos-after-updating)
@@ -54,7 +57,7 @@ Some systems also need [BIOS files](docs/bios.md).
 
 ## Guides
 
-- [Installation and file locations](docs/installing.md) · [USB drives](docs/usb-drives.md) · [Nintendo 64](docs/nintendo-64.md) · [Updates and backups](docs/updating.md)
+- [Installation and file locations](docs/installing.md) · [USB drives](docs/usb-drives.md) · [PS3 Net Server](docs/ps3netsrv.md) · [Nintendo 64](docs/nintendo-64.md) · [Updates and backups](docs/updating.md)
 - [Controls and saves](docs/playing-games.md) · [Settings](docs/configuring.md) · [Netplay and downloads](docs/online.md) · [Troubleshooting](docs/troubleshooting.md)
 - [Contributing](CONTRIBUTING.md) · [Build from source](docs/building.md) · [PS3 patches](docs/patches.md) · [Test checklist](docs/ps3-test-checklist.md) · [Releasing](docs/releasing.md)
 
@@ -66,8 +69,8 @@ Interactive Entertainment. RetroArch is a trademark of libretro. [Credits](docs/
 
 Brewology forum: [HunterBowTen](https://www.brewology.com/forum/memberlist.php?mode=viewprofile&u=405726)
 
-[pkg]: https://github.com/HunterBowTen/retroarch-ps3/releases/latest/download/retrorsx-0.2.59-full.pkg
-[pkg_portable]: https://github.com/HunterBowTen/retroarch-ps3/releases/latest/download/retrorsx-0.2.59-portable.pkg
+[pkg]: https://github.com/HunterBowTen/retroarch-ps3/releases/latest/download/retrorsx-0.2.60-full.pkg
+[pkg_portable]: https://github.com/HunterBowTen/retroarch-ps3/releases/latest/download/retrorsx-0.2.60-portable.pkg
 [app_downloads]: https://github.com/HunterBowTen/retroarch-ps3/releases
 [app_latest]: https://github.com/HunterBowTen/retroarch-ps3/releases/latest
 [app_license]: LICENSE

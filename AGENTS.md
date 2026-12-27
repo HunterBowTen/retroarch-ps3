@@ -11,6 +11,7 @@ in `versions.env`; to change it, read [Change RetroArch](docs/building.md#change
   After a change to the import of old saves (RetroArch's `retrorsx/import_saves.c`), run `scripts/import-saves-test.sh`.
   After a change to the reset of the DOS core's old options or to the copy of a core's default controls
   (RetroArch's `retrorsx/dos_options.c`, `retrorsx/default_remap.c`), run `scripts/dos-options-test.sh`.
+  After a change to `src/net-share/` (a PS3 Net Server share), run `scripts/net-share-test.sh`.
   After a change to `src/external-emulators/` (Nintendo 64; GameCube is left for later), run `scripts/external-emulators-test.sh`.
 - **Testing on the PS3 or in RPCS3: read [docs/internal/ps3-testing.md](docs/internal/ps3-testing.md) first.**
   The test PS3 runs a DEX (debug) kernel with webMAN MOD; an agent can start and quit RetroRSX, press buttons,

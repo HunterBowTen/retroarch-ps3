@@ -90,6 +90,9 @@ Not available at our pin: `GET_LOG` (needs `HAVE_MCP`), and most keys of `GET_CO
 | `scripts/ps3-test/menu-tour.py` | opens every Settings page two deep over `MENU` commands and flags pages that fail or come up empty; changes nothing |
 | `scripts/ps3-test/crt-tv-rows.py` | counts the row pairs that differ between a CRT TV's two fields, in a whole-screen screenshot of a 480 or 576 row output |
 | `scripts/ps3-test/dos-keys.py` | types keys in a DOS game through the DOS core's on-screen keyboard (Select) with `SET_INPUT`: `dos-keys.py --fresh n enter` |
+| `scripts/ps3-test/net-share-server.sh` | a ps3netsrv in Docker for tests of the [PS3 Net Server share](net-share.md), reachable from the LAN: `start FOLDER`, `stop`, `log`. No password: a test folder only, and stop it afterwards |
+| `scripts/ps3-test/fps-trace.py` | FPS of the running game in short windows over minutes; a low window is a moment the game stood still |
+| `scripts/ps3-test/ps3-start-time.sh`, `rpcs3-start-time.sh` | seconds from starting RetroRSX to its first answer on the command port, several times |
 | `scripts/ps3-test/doc-menu-paths.py` | walks every **A → B → C** menu path in the docs (`--quick` for Quick Menu paths, with a game running) |
 
 Outputs go to `~/.playwright-mcp/output/<topic>-<date>/`, never into the repository.
@@ -142,9 +145,6 @@ as `-C`, so a join can't be started from there.
 **A wider check:** `PS3_IP=... scripts/ps3-test/ps3test.sh` runs the matrix; compare its FPS with
 `historical.tsv`.
 
-## Rules
-
-- Never poll webMAN's `/home.ps3mapi` (the process list) while a title is starting: it froze the console
 ## The DOS core's pad as a keyboard
 
 RetroRSX ships a remap for the DOS core (`defaults/remaps/DOSBox-SVN/DOSBox-SVN.rmp`): port 1 is "Keyboard +
@@ -186,6 +186,9 @@ only be tested on a console. Tried on 26 December 2026; the container's `config.
 On the PS3, `SCREENSHOT` writes no file while a DOS game's picture stands still: the core hands RetroArch no
 new frame then. Take it while something moves (`ps3test.sh` reports `shot:none` otherwise).
 
+## Rules
+
+- Never poll webMAN's `/home.ps3mapi` (the process list) while a title is starting: it froze the console
   four times. `GET_STATUS` over UDP is safe.
 - Never send webMAN's `/videorec.ps3` (video recording). On the XMB it answered nothing and wrote no file;
   with a game running in RetroRSX it froze the console (ping only, 19 December 2026). For a video, use an
