@@ -157,15 +157,27 @@ class Release(Build):
         self.assertNotIn("shields.io", self.page)
         self.assertNotIn("camo.githubusercontent", self.page)
 
-    def test_no_video_yet(self):
-        self.assertEqual(site.VIDEO_ID, "", "a video was added: test it here (see test_video)")
-        self.assertNotIn('id="video"', self.page)
-        self.assertNotIn("youtube", self.page.lower())
-        self.assertIn('<a class="button ghost" href="#features">See what it does</a>', self.page)
+    def test_page_without_a_video(self):
+        with mock.patch.object(site, "VIDEO_ID", ""):
+            page = self.build(self.release, data("notes.html"))
+        self.assertNotIn('id="video"', page)
+        self.assertNotIn("youtube", page.lower())
+        self.assertIn('<a class="button ghost" href="#features">See what it does</a>', page)
+
+    def test_the_video_of_the_page(self):
+        video = self.page[self.page.index('id="video"'):self.page.index('id="download"')]
+        self.assertEqual(video.count(f'href="https://youtu.be/{site.VIDEO_ID}"'), 2)
+        self.assertIn('src="img/video-poster.jpg"', video)
+        self.assertIn(f'data-embed="https://www.youtube-nocookie.com/embed/{site.VIDEO_ID}"', video)
+        schema = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', video, re.S).group(1))
+        self.assertEqual(schema["description"], site.VIDEO_DESCRIPTION)
+        self.assertEqual(schema["thumbnailUrl"], "https://hunterbowten.github.io/retroarch-ps3/img/video-poster.jpg")
+        self.assertTrue(os.path.isfile(os.path.join(self.out, "img", "video-poster.jpg")))
+        self.assertNotIn("<iframe", self.page)
 
     def test_video(self):
         poster = os.path.join(site.ROOT, "tests", "site", "release.json")  # any file: only its name is used
-        with mock.patch.multiple(site, VIDEO_ID="abc123XYZ_-", VIDEO_TITLE="RetroRSX <trailer>",
+        with mock.patch.multiple(site, VIDEO_ID="abc123XYZ_-", VIDEO_TITLE="RetroRSX <trailer>", VIDEO_DESCRIPTION="",
                                  VIDEO_UPLOADED="2026-12-31T10:00:00-08:00", VIDEO_DURATION="PT2M4S",
                                  VIDEO_POSTER=os.path.relpath(poster, site.ROOT)):
             page = self.build(self.release, data("notes.html"))

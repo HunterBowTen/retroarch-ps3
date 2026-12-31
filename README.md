@@ -13,7 +13,7 @@ Copy your games to a USB drive and each system gets a list of its own, with box 
 - **The picture of an old TV:** a CRT filter, bezels for 15 systems, and a steadier picture on a real tube TV.
 - **Beside the official RetroArch:** RetroRSX installs next to it and keeps its cores, settings and saves separate.
 
-**[Download 0.4.0 (full)][pkg]** · [Release notes][app_latest] · [Supported systems](docs/cores.md) · [Features](docs/features.md) · [Screenshots](docs/features.md#screenshots)
+**[Download 0.4.0 (full)][pkg]** · [Release notes][app_latest] · [Supported systems](docs/cores.md) · [Features](docs/features.md) · [Screenshots](docs/features.md#screenshots) · [Video overview](https://youtu.be/LyGFEV59Muk)
 
 ![RetroRSX in the Ozone menu](docs/screenshots/menu-ozone.png)
 

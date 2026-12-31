@@ -78,13 +78,15 @@ PACKAGES = (
 )
 # The video: set VIDEO_ID to the part of the YouTube address after "v=", fill in the rest and save the
 # poster (1280x720) as site/video-poster.jpg. Empty: the page has no video.
-VIDEO_ID = ""
-VIDEO_TITLE = ""
-VIDEO_DESCRIPTION = ""
-VIDEO_UPLOADED = ""  # 2026-12-31T10:00:00-08:00
-VIDEO_DURATION = ""  # PT2M4S
-VIDEO_PLAY_LABEL = "Play the RetroRSX video"
-VIDEO_LINK_LABEL = "Watch the RetroRSX video on YouTube"
+VIDEO_ID = "LyGFEV59Muk"
+VIDEO_TITLE = "RetroRSX 0.4.0 | GameCube on the PS3, and 40 Years of Games in One App (Overview)"
+VIDEO_DESCRIPTION = ("An overview of RetroRSX 0.4.0, a free, open-source release of RetroArch for the PlayStation 3: "
+                     "47 cores, from the arcade and the NES to the Nintendo 64 and the GameCube, set up to work from "
+                     "the first start.")
+VIDEO_UPLOADED = "2026-12-31T11:54:09-08:00"
+VIDEO_DURATION = "PT1M29S"
+VIDEO_PLAY_LABEL = "Play the RetroRSX 0.4.0 overview"
+VIDEO_LINK_LABEL = "Watch the RetroRSX 0.4.0 overview on YouTube"
 VIDEO_POSTER = "site/video-poster.jpg"
 ICON = "assets/ICON0.PNG"
 # The last one proves to Google Search Console that the site is ours: it must stay on the site.
