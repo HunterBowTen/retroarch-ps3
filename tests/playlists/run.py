@@ -145,6 +145,22 @@ if "internal_content_dir" in Path(LISTS_C).read_text():
 else:
     print("skip  external emulators: not in this RetroArch")
 
+if "internal_content_dir" in Path(LISTS_C).read_text():
+    sys.path.insert(0, "/src/scripts")
+    import playlists
+    for root in ("/dev_hdd0", "/dev_usb000", "/ntfs1a:", "/exfat1:"):
+        reset()
+        games(root, "gamecube", ["Disc.iso"])
+        name, template = playlists.gamecube_player("RRSX00001")
+        playlists.write(Path("/pkg/defaults/playlists"), name, template)
+        follow("/ntfs1a:/", "/exfat1:/")
+        path = LISTS / (name + ".lpl")
+        if root.startswith("/dev_"):
+            check("GameCube player: " + root, path.exists() and paths(path)[0] == root + "/ROMS/gamecube"
+                  and json.loads(path.read_text())["default_core_path"].endswith("/external_harissacube_libretro_psl1ght.SELF"))
+        else:
+            check("GameCube player skips " + root, not path.exists())
+
 # Exercise the package generator and RetroArch's real startup code together.
 reset()
 templates = Path("/pkg/defaults/playlists")
@@ -154,7 +170,7 @@ subprocess.run(generate, check=True)
 check("portable: the N64 list asks for a core, and is no external emulator's",
       json.loads((templates / n64).read_text())["default_core_path"] == "DETECT"
       and "internal_content_dir" not in (templates / n64).read_text())
-check("no list for GameCube, left for later", not (templates / "Nintendo - GameCube.lpl").exists())
+check("portable: no GameCube player", not (templates / "Nintendo - GameCube.lpl").exists())
 check("portable: the Dreamcast list asks for a core",
       json.loads((templates / "Sega - Dreamcast.lpl").read_text())["default_core_path"] == "DETECT")
 subprocess.run(generate + ["salsa64"], check=True)

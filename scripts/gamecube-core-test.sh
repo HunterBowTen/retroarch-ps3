@@ -19,5 +19,7 @@ F="-std=c++14 -O1 -g -fsanitize=address,undefined -Wall -I$ROOT/src/gamecube-cor
 cd "$ROOT"
 ${CXX:-c++} $F tests/gamecube-core/shader.cpp src/gamecube-core/rsx_shader.cpp -o "$OUT/shader"
 ${CXX:-c++} $F tests/gamecube-core/vertex.cpp src/gamecube-core/rsx_vertex.cpp "$OUT/engine.a" -o "$OUT/vertex"
+${CXX:-c++} $F tests/gamecube-core/audio.cpp -o "$OUT/audio"
+"$OUT/audio"
 "$OUT/shader" 100000
 "$OUT/vertex" 60000

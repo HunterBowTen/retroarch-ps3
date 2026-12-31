@@ -3,6 +3,9 @@
 - [RetroArch](https://github.com/libretro/RetroArch) and the libretro cores, by their authors.
 - [Salsa64](https://github.com/ricowp81/Salsa64) by ricowp81 (GPLv2 or later; its graphics library rsxkit is MIT): the engine of the
   Nintendo 64 core. Its three GPLv2-only files are not in RetroRSX.
+- [HarissaCube](https://github.com/kernel64/HarissaCube) by Mohamed Aymen (GPLv2 only) powers the standalone
+  GameCube player. Its source, credits, license and font notices are in `USRDIR/gamecube`. The player uses the
+  permissively licensed libretro headers and runs in a separate process.
 - [NotDC](https://github.com/Mayo1970/NotDC-PS3) by Mayo1970 (GPLv3): the Dreamcast core's engine.
 - [PSL1GHT](https://github.com/ps3dev/PSL1GHT) and [ps3toolchain](https://github.com/ps3dev/ps3toolchain):
   the open-source PS3 SDK and toolchain.

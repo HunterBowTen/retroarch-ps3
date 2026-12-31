@@ -1,5 +1,21 @@
 # GameCube inside RetroRSX: next steps
 
+**Full package, 0.3.0 development build.** The GameCube playlist now starts a separate GPLv2-only
+HarissaCube program. `scripts/gamecube-player.sh` builds it with the two libretro API headers and PSL1GHT.
+It does not link RetroArch. The program receives a disc path and returns via EBOOT.BIN. The package includes
+the corresponding player source and build script in `USRDIR/gamecube/source.zip`. The old in-process
+experiment below remains private.
+
+In RPCS3, place an empty `interpreter` file in `USRDIR/gamecube` and pass a disc path after `--`.
+The generated test ISO showed the turning triangle and responded to Cross. L3 + R3 flushed a 251-block
+card, which opened on the next run. The interpreter managed about two fields per second. This does not
+measure PS3 performance. The new player still needs real-disc tests, especially sound and frame pacing.
+The audio queue adjusts its sample spacing to the hardware read cursor. This can change pitch slightly
+and cannot hide sustained slow emulation. PlayCube's diagnostics inspired this approach. No PlayCube
+binary, pseudocode or assets are in the package.
+
+## Earlier experiments
+
 A handoff, written on 24 December 2026. Goal: GameCube games start from their list in RetroRSX. There are two ways, and both start
 with the same measurement.
 
@@ -286,4 +302,5 @@ If a previous PlayCube list points at a different folder, back up that list and 
 playlists directory before restarting RetroRSX. The template only seeds a missing list.
 
 New users on CFW get Recompiler, RSX, a second drawing thread and in-place lists. Use Interpreter in RPCS3.
-The private files stay outside the release stage and updater. Normal packages continue to use the PlayCube launcher.
+The private files stay outside the release stage and updater. The full build now ships a separate HarissaCube executable through
+`scripts/gamecube-player.sh`. It opens the selected disc directly. See [GameCube](../playing-games.md#gamecube).

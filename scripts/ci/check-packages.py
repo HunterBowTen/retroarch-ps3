@@ -109,6 +109,23 @@ for kind, stage in (("full", "stage"), ("portable", "stage-portable")):
                                         for n in launchers),
           f"{kind}: launchers {sorted(launchers)} and external emulators' lists {sorted(external)} differ, or an info file is missing")
     print(f"{kind}: {len(launchers)} external emulators")
+    player = "external_harissacube_libretro_psl1ght.SELF"
+    gc = stage / "USRDIR/gamecube"
+    check("harissacube_libretro_psl1ght.SELF" not in selfs, f"{kind}: private GameCube core included")
+    if kind == "full":
+        check(player in launchers, "full: missing standalone GameCube player")
+        for item in ("LICENSE", "gc/font-licenses.txt", "gc/font_japanese.bin", "gc/font_western.bin"):
+            check((gc / item).is_file(), f"full: missing gamecube/{item}")
+        with zipfile.ZipFile(gc / "source.zip") as z:
+            check({"upstream/core/hw/cx_system.cpp", "src/gamecube-player/main.cpp",
+                   "src/gamecube-player/audio_queue.h", "scripts/gamecube-core.sh"} <= set(z.namelist())
+                  and z.testzip() is None, "full: incomplete GameCube source")
+        data = json.loads((stage / "USRDIR/defaults/playlists/Nintendo - GameCube.lpl").read_text())
+        check(data["default_core_path"] == f"/dev_hdd0/game/{ENV['TITLE_ID']}/USRDIR/cores/{player}"
+              and data["scan_file_exts"] == "iso|gcm|ciso" and data["internal_content_dir"] == "/dev_hdd0/ROMS/gamecube",
+              "full: incorrect GameCube playlist")
+    else:
+        check(player not in launchers and not gc.exists(), "portable: unexpected GameCube player")
     if kind == "portable":
         check(selfs == ["retroarch_libretro_psl1ght.SELF"], f"portable: expected only the menu executable, found {selfs}")
         check(infos >= 40, f"portable: only {infos} core info files (the Core Downloader names cores by them)")

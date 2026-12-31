@@ -61,6 +61,26 @@ skip frames to keep full speed. Pick by what you want:
 - **The PS3's own emulator** to play a demanding 3D game at the best speed and
   sound, or when a game misbehaves in PCSX-ReARMed.
 
+### GameCube
+
+The full package includes an experimental HarissaCube player. Put unpacked ISO, GCM or CISO discs
+in `ROMS/gamecube` on FAT32 USB or in `/dev_hdd0/ROMS/gamecube`. Restart RetroRSX, refresh the
+**Nintendo - GameCube** playlist and select a game. No separate installation or BIOS is needed.
+NTFS, exFAT, network shares, RVZ and GCZ are unsupported.
+
+The player uses controller 1. Cross, Square, Circle and Triangle map to A, B, X and Y.
+R1 is Z, L2 and R2 are the triggers, and the right stick is the C stick.
+Save in the game, then press **L3 + R3** to flush the card and return to RetroRSX.
+The Quick Menu, save states and RetroArch filters are unavailable.
+
+**Back up the shared memory card before uninstalling RetroRSX.** All users of this installation share
+`/dev_hdd0/game/RRSX00001/USRDIR/gamecube/saves/MemoryCardA.raw`. Older test builds used a different card.
+If a previous GameCube playlist opens PlayCube, back up and remove that list, then restart RetroRSX.
+
+Expect slowdowns, audio gaps and graphics errors. The PS3 uses the recompiler by default.
+For RPCS3, create an empty file named `interpreter` in `USRDIR/gamecube` to use the slower interpreter
+and enable `player.log` for diagnostics.
+
 ### Dreamcast
 
 Dreamcast games run in the NotDC core. **This is experimental:** this version of its engine has not been played on a PS3 yet.

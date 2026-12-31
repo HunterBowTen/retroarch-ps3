@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-only
  *
- * EXPERIMENT for private use: HarissaCube's GameCube engine as a libretro core. HarissaCube is GPLv2 only and
+ * HarissaCube for the standalone PS3 player. The optional private link uses GPLv2-only HarissaCube and
  * RetroArch GPLv3, so a build of both must not be passed on. See docs/internal/gamecube-core-next.md.
  *
  * The picture is drawn on the RSX (rsx_gx.cpp) or by the engine itself, in software, which is very slow.
@@ -12,6 +12,7 @@
 #include "gx/cx_gx.h"
 #include "hw/cx_hw.h"
 #include "jit/cx_jit.h"
+#include "system/cx_profile.h"
 #include "draw_thread.h"
 #include "rsx_gx.h"
 
@@ -180,12 +181,18 @@ static bool recompiler_open(void)
 
 /* What HarissaCube's own program for the Xbox 360 sets (platform/xbox360/main.cpp, StartGame) and cx_jit_init() leaves
  * off. The order counts: cx_jit_reset() makes the entry code again, which depends on some of these. */
-static void recompiler_setup(void)
+static void recompiler_setup(const CxGameProfile *profile)
 {
 	CxJit *j = sys->jit;
 	if (!j)
 		return;
-	j->checkStores = 0;
+	j->checkStores = profile->codeCheck;
+	if (j->checkStores == 2)
+	{
+		cx_jit_ck_sites(j, profile->codeSites);
+		if (!j->ckSiteN)
+			j->checkStores = 1;
+	}
 	j->downCount = 1;
 	j->niFlush = 0;
 	j->noHpStores = 1;
@@ -492,7 +499,7 @@ bool retro_load_game(const struct retro_game_info *game)
 		snprintf(path, sizeof path, "%s/gc", dir);
 		cx_system_load_fonts(sys, path);
 	}
-	recompiler_setup();
+
 	{
 		struct retro_variable v = { "harissacube_drawing", NULL };
 		const char *how = environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &v) && v.value ? v.value : "RSX";
@@ -518,8 +525,21 @@ bool retro_load_game(const struct retro_game_info *game)
 		say(RETRO_LOG_ERROR, "a Wii disc: needs 64 MB more than a PS3 has");
 		cx_disc_close(disc);
 	}
-	else if (!cx_system_boot_disc(sys, disc))
+	else
 	{
+		/* Apply code-write checks before compiling even the disc loader. */
+		char id[7] = {};
+		if (cx_disc_read(disc, 0, (u8 *)id, 6))
+			id[0] = 0;
+		const CxGameProfile *profile = cx_game_profile(id);
+		extern int g_cxDlCheck;
+		g_cxDlCheck = profile->dlCheck ? profile->dlCheck : 8;
+		recompiler_setup(profile);
+		if (cx_system_boot_disc(sys, disc))
+		{
+			say(RETRO_LOG_ERROR, "disc boot failed");
+			goto fail;
+		}
 		after_boot();
 		if (environ_cb(RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY, &dir) && dir)
 		{
@@ -529,6 +549,7 @@ bool retro_load_game(const struct retro_game_info *game)
 		say(RETRO_LOG_INFO, "running; memory left: %u KB", free_kb());
 		return true;
 	}
+fail:
 	recompiler_close();
 	cx_system_free(sys);
 	free(sys);

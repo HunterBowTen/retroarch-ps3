@@ -138,6 +138,18 @@ def builtin_playlist(emulator, title_id):
                              info_field(info, "supported_extensions"), True, False)
 
 
+def gamecube_player(title_id):
+    """Only full packages include the separate PS3 player, staged by gamecube-player.sh."""
+    core = "external_harissacube_libretro"
+    info = SOURCES / "gamecube-player" / (core + ".info")
+    path = f"/dev_hdd0/game/{title_id}/USRDIR/cores/{core}_psl1ght.SELF"
+    playlist = playlist_of("gamecube", path, info_field(info, "display_name"),
+                           info_field(info, "supported_extensions"), True, False)
+    # Only native PS3 paths can be passed to the player.
+    playlist["internal_content_dir"] = "/dev_hdd0/ROMS/gamecube"
+    return "Nintendo - GameCube", playlist
+
+
 def main():
     info, cores_txt, title_id, dest = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3], Path(sys.argv[4])
     shipped = set(sys.argv[5:])

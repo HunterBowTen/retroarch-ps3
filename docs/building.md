@@ -95,6 +95,15 @@ Build all systems and also produce the package without emulation cores:
 scripts/build.sh --all --portable
 ```
 
+The stock PSL1GHT packer stops at 1,024 entries. For larger packages, `scripts/pack.py` builds
+a local copy with room for 4,096 entries from the pinned PSL1GHT sources, downloading the three
+files if needed. It checks the package listing against the staging directory before replacing the output.
+
+The full build also needs `rsync`. It runs `scripts/gamecube-player.sh` to build HarissaCube separately
+with PSL1GHT and package its source in `USRDIR/gamecube/source.zip`. The player is excluded from the
+Core Downloader and portable package. The older private experiment that links RetroArch and HarissaCube
+together must stay out of releases.
+
 Use `scripts/build.sh --portable` to build only the package without emulation cores.
 The build compiles RetroArch through ccache whenever it is installed, as the
 [release workflow](releasing.md#caches) does; `USE_CCACHE=0` turns it off.

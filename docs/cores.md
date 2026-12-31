@@ -42,6 +42,9 @@ ColecoVision and the Sega CD BIOS's CD player screen ran at about 60 FPS on the 
 
 ## Consoles and handhelds
 
+The full package also includes [GameCube](playing-games.md#gamecube) through the standalone HarissaCube player.
+It launches from the playlist and runs outside RetroArch. The core measurements below exclude it.
+
 | System | Core | Tested with | FPS on PS3 | Resolution | Settings and notes | Coverage | Speed |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | PlayStation | PCSX-ReARMed | 240p Test Suite | 59.9 / 60 | 256×240 | Dynamic Recompiler enabled (lightrec). The same test reached 20 FPS with the interpreter and up to 119 FPS with fast-forward | Content | Near target |
@@ -147,7 +150,6 @@ file for the core. It never changes or replaces that file later, also not when y
   14–27 FPS of 60 on a PS3 under load, with picture errors. It has no fast mode (recompiler)
   for the PS3’s processor. Not measured on a PS3.
 - **PSP, PS2 and later systems:** too heavy for RetroArch on the PS3.
-- **GameCube:** see [Planned for later releases](#planned-for-later-releases).
 
 ## Planned for later releases
 
@@ -156,18 +158,15 @@ Plans, not promises: nothing here has a date.
 - **Nintendo 64, much faster:** a second core, Cell64, with a goal of up to four times the speed of today's core.
 - **PlayStation, sharper and steadier:** the picture drawn by the PS3's graphics chip at higher resolution, and fixes
   for games that hang, from [PSXonPS3](https://github.com/Calyps0man/pcsx_rearmed_for_ps3) by Calyps0man.
-- **A GameCube core:** not easy, but doable. The table below shows where it stands.
 - **Better cores for the systems RetroRSX already has:** more speed, fewer picture and sound errors, and tests of the
   [combinations that are still untested](#ps3-test-results).
 
 ### Built, not released yet
 
-These were built and tried on a PS3 during the work on 0.2.56, and left out because they aren't good enough to play yet.
-None of them is in the packages or in the menu.
+This experiment remains outside the packages and menu.
 
 | System | What exists | Why it waits |
 | --- | --- | --- |
-| GameCube | A list that starts the separate PlayCube application, and an experimental core for private use | Sound problems, frame drops and picture errors in play; the core is far too slow, and its engine's licence doesn't allow releasing it |
 | Sega System 32 (arcade) | A FinalBurn Neo core with only these games | No game has run on a PS3 yet, so its speed isn't known |
 
 ## Measurement details

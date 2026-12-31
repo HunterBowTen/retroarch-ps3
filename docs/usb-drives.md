@@ -125,6 +125,7 @@ a particular game has been tested. See the [PS3 results](cores.md) for coverage.
 | --- | --- | --- | --- |
 | `psx/` | PlayStation | PCSX-ReARMed | cue + bin, chd, pbp |
 | `n64/` | Nintendo 64 | Salsa64 ([what works](nintendo-64.md)) | z64, n64, v64 |
+| `gamecube/` | GameCube (FAT32 or internal drive only) | [HarissaCube player](playing-games.md#gamecube), full package | iso, gcm, ciso |
 | `dreamcast/` | Dreamcast | NotDC ([set-up](playing-games.md#dreamcast)) | gdi, cue + bin, cdi, chd |
 | `snes/` | SNES / Super Famicom | Snes9x, Snes9x 2010 | sfc, smc |
 | `nes/` | NES / Famicom | Nestopia, FCEUmm | nes, fds |

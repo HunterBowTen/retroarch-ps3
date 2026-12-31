@@ -201,7 +201,7 @@ jobs:
       - name: Host tools
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends $APT_PACKAGES
+          sudo apt-get install -y -qq --no-install-recommends $APT_PACKAGES rsync
       - uses: actions/cache/restore@v5
         with:
           path: ${{ env.TOOLCHAIN_DIR }}

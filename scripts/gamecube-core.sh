@@ -16,7 +16,11 @@ export PS3DEV PSL1GHT="${PSL1GHT:-$PS3DEV}" PATH="$PS3DEV/bin:$PS3DEV/ppu/bin:$P
 RA="$ROOT/build/src/RetroArch" OUT="$ROOT/build/gamecube-core" C="$ROOT/src/gamecube-core"
 JOBS="${JOBS:-$(( ($(sysctl -n hw.ncpu 2>/dev/null || nproc) + 1) / 2 ))}"
 MAKE=make; if command -v gmake > /dev/null; then MAKE=gmake; fi
-ls "$RA"/griffin/*.o > /dev/null 2>&1 || { echo "run scripts/build.sh first" >&2; exit 1; }
+if [ "${GAMECUBE_STANDALONE:-0}" = 1 ]; then
+  OUT="$ROOT/build/gamecube-public"
+else
+  ls "$RA"/griffin/*.o > /dev/null 2>&1 || { echo "run scripts/build.sh first" >&2; exit 1; }
+fi
 mkdir -p "$OUT/src"
 rsync -rtc --delete "$H/core/" "$OUT/src/core/"
 rsync -rtc --delete "$C/" "$OUT/src/libretro/"
@@ -114,6 +118,7 @@ if text.count(signature) != 1:
 open(path, "w").write(text.replace(signature, signature.replace("cx_zelda_mail", "engine_zelda_mail")))
 PY
 
+if [ "${GAMECUBE_STANDALONE:-0}" != 1 ]; then
 # Use the checkout's replacement IPL fonts if system/gc lacks either file.
 # Keep the original font notice with the private build.
 cp "$H/data/sys/font-licenses.txt" "$OUT/"
@@ -149,6 +154,8 @@ path.write_text(text.replace(old, '''        f = fopen(path, "rb");
         }'''))
 PY
 
+fi
+
 cat > "$OUT/core.mk" <<'MK'
 # Left out: what needs zlib or zstd (zip, png, and the disc formats gcz, rvz and wia).
 LEFT_OUT := core/file/cx_zip.cpp core/common/cx_png.cpp core/disc/cx_gcz.cpp core/disc/cx_rvz.cpp core/disc/cx_wia_codecs.cpp
@@ -169,6 +176,17 @@ echo "compiling HarissaCube"
 $MAKE -C "$OUT/src" -f "$OUT/core.mk" -k -j"$JOBS" BUILD="$OUT/obj" \
   CXX="ppu-g++ $F" CXXFLAGS="-O2 -mcpu=cell -fno-strict-aliasing -fno-exceptions -fno-rtti -fwrapv -ffp-contract=off -w -D__PSL1GHT__ -D__PS3__ -Ilibretro/ps3 -include libretro/ps3/fenv.h -Icore -I$RA/libretro-common/include -I$PSL1GHT/ppu/include" \
   "$OUT/obj/core.a" > "$OUT/compile.log" 2>&1 || { grep -E "error|Error|\*\*\*" "$OUT/compile.log" | head -40; exit 1; }
+
+if [ "${GAMECUBE_STANDALONE:-0}" = 1 ]; then
+  echo "linking standalone HarissaCube"
+  ppu-g++ -I"$PSL1GHT/ppu/include" -L"$PSL1GHT/ppu/lib" -O2 -Wall -mcpu=cell $F -Wl,--no-toc-sort -I"$RA/libretro-common/include" \
+    "$ROOT/src/gamecube-player/main.cpp" "$OUT/obj/core.a" -o "$OUT/player.elf" \
+    -lnp -lrt -laudio -lrsx -lgcm_sys -lio -lsysutil -lsysmodule -lm -llv2 -lsysfs
+  ppu-strip "$OUT/player.elf" -o "$OUT/stripped.elf"
+  sprxlinker "$OUT/stripped.elf"
+  make_self "$OUT/stripped.elf" "$OUT/external_harissacube_libretro_psl1ght.SELF"
+  exit 0
+fi
 
 echo "linking RetroArch"
 # As in scripts/n64-core.sh: RetroArch's objects are kept, only the link runs.

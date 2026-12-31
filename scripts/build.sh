@@ -636,8 +636,7 @@ new_stage() {
 
 pack() {
   local stage="$1" pkg_file="$2"
-  rm -f "$pkg_file"
-  pkg --contentid "$CONTENT_ID" "$stage/" "$pkg_file" > "$LOGS/pkg.log" 2>&1 ||
+  python3 -I "$ROOT/scripts/pack.py" "$stage" "$pkg_file" "$CONTENT_ID" "$PSL1GHT_COMMIT" > "$LOGS/pkg.log" 2>&1 ||
     { show_tail "$LOGS/pkg.log"; die "packing $(basename "$pkg_file") failed"; }
   say "done: $pkg_file ($(du -h "$pkg_file" | cut -f1 | tr -d ' '))"
 }
@@ -696,6 +695,11 @@ if [ -n "$systems" ]; then
     ( cd "$zipdir" && zip -q -r "$DIST/cores/${core}_libretro_psl1ght.zip" . ) ||
       die "zipping $core failed"
   done
+  if [ "$label" = full ]; then
+    say "GameCube: building the standalone HarissaCube player"
+    bash "$ROOT/scripts/gamecube-player.sh" "$stage/USRDIR" > "$LOGS/gamecube.log" 2>&1 ||
+      { show_tail "$LOGS/gamecube.log"; die "could not package the GameCube player"; }
+  fi
   pack "$stage" "$PKG_BASE-$label.pkg"
   # The Core Downloader's files: each core's SELF alone in a zip, and the list of them
   # with each SELF's CRC (what the updater compares with an installed core).
