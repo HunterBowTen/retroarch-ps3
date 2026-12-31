@@ -51,7 +51,19 @@ with ZipFile(dest / 'gamecube/source.zip', 'w', ZIP_DEFLATED) as z:
     for name in ('libretro.h', 'libretro_rsx.h'):
         z.write(Path('build/src/RetroArch/libretro-common/include') / name)
     z.write('scripts/gamecube-core.sh')
+    # The NTFS and exFAT library the player links: our part, libntfs_ext as patched, FatFs, and how they are built.
+    for p in sorted(Path('src/usb-drives').iterdir()) + sorted(Path('patches/libntfs_ext').glob('*.patch')):
+        z.write(p)
+    for name in ('scripts/build.sh', 'scripts/fetch-usb-drives.sh', 'versions.env'):
+        z.write(name)
+    for folder, top in (('build/src/libntfs_ext/MGZ/lib/libntfs_ext', 'libntfs_ext'), ('build/src/fatfs', 'fatfs')):
+        for p in sorted(Path(folder).rglob('*')):
+            if p.is_file() and not p.name.startswith('.'):
+                z.write(p, top + '/' + str(p.relative_to(folder)))
     z.writestr('README.txt', 'HarissaCube PS3 player, GPL-2.0-only. With PSL1GHT, GNU make, rsync, Python 3 and PS3DEV set, run\n'
                'GAMECUBE_STANDALONE=1 bash scripts/gamecube-core.sh upstream\n'
-               'The player is in build/gamecube-public. Fonts go in USRDIR/gamecube/gc.\n')
+               'The player is in build/gamecube-public. Fonts go in USRDIR/gamecube/gc.\n'
+               'It links libps3usbdrives.a (NTFS and exFAT USB drives, read-only): src/usb-drives with libntfs_ext\n'
+               '(GPL-2.0-or-later, patched as in patches/libntfs_ext) and fatfs (its LICENSE.txt). build_usb_drives in\n'
+               'scripts/build.sh shows the compiler options; set USB_DRIVES to the folder with the library and include/.\n')
 PY

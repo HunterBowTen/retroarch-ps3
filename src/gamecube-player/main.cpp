@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// A small PSL1GHT host for HarissaCube. The only launch argument is a disc path.
+// A small PSL1GHT host for HarissaCube. The only launch argument is a disc path, which may be on an
+// NTFS or exFAT USB drive (/ntfs0a:/..., /exfat0:/...): RetroRSX's read-only drive library serves those.
 #include <audio/audio.h>
 #include <io/pad.h>
 #include <malloc.h>
 #include <np/np.h>
 #include <rsx/rsx.h>
 #include <sys/process.h>
+#include <sys/systime.h>
+#include <sys/thread.h>
 #include <sys/stat.h>
 #include <sysmodule/sysmodule.h>
 #include <sysutil/sysutil.h>
@@ -15,9 +18,14 @@
 #include <cstring>
 #include <cstdarg>
 #include <libretro_rsx.h>
+#include <ps3_usb_drives.h>
 #include "audio_queue.h"
 
-SYS_PROCESS_PARAM(1001, 0x100000)
+// src/gamecube-core/ps3_window.cpp
+extern void (*ps3_window_lost)(u32 pc, u32 address);
+
+// 2 MB of stack, as RetroArch has: the NTFS library mounts a drive on this thread.
+SYS_PROCESS_PARAM(1001, 0x200000)
 
 #define APP "/dev_hdd0/game/RRSX00001/USRDIR"
 static bool quit, return_menu;
@@ -184,19 +192,97 @@ static size_t samples(const int16_t *data, size_t count)
     return count;
 }
 
-static FILE *diagnostics;
+// The log is written with the system's own file calls, not the C library's: a line can then be
+// written from any thread, also while the drive library holds the C library's file calls.
+static s32 diagnostics = -1;
 static void log_line(retro_log_level level, const char *fmt, ...)
 {
+    char line[1024];
     va_list args;
     va_start(args, fmt);
-    if (diagnostics)
-    {
-        vfprintf(diagnostics, fmt, args);
-        fflush(diagnostics);
-    }
-    else if (level >= RETRO_LOG_WARN)
-        vprintf(fmt, args);
+    int n = vsnprintf(line, sizeof line, fmt, args);
     va_end(args);
+    if (n <= 0)
+        return;
+    if (n >= (int)sizeof line)
+        n = sizeof line - 1;
+    u64 written;
+    if (diagnostics >= 0)
+        sysFsWrite(diagnostics, line, n, &written);
+    else if (level >= RETRO_LOG_WARN)
+        fwrite(line, 1, n, stdout);
+}
+
+static void drive_line(const char *msg)
+{
+    log_line(RETRO_LOG_INFO, "[drives] %s\n", msg);
+}
+
+static u8 np_pool[SYS_NP_MIN_POOL_SIZE];
+static void back_to_menu()
+{
+    sysModuleLoad(SYSMODULE_SYSUTIL_NP);
+    if (!sysNpInit(SYS_NP_MIN_POOL_SIZE, np_pool))
+        sysNpDrmProcessExitSpawn(NULL, APP "/EBOOT.BIN", NULL, NULL, NULL, 0,
+            1001, SYS_PROCESS_SPAWN_STACK_SIZE_1M);
+}
+
+// A drive that never answers must not leave a black screen: after 30 seconds without a mounted
+// drive, go back to RetroRSX.
+static volatile bool drives_ready;
+static void drives_watchdog(void *)
+{
+    for (int i = 0; i < 300 && !drives_ready; ++i)
+    {
+        sysUsleep(100000);
+        if (i % 50 == 49)
+            log_line(RETRO_LOG_INFO, "[drives] still scanning after %d s\n", (i + 1) / 10);
+    }
+    if (!drives_ready)
+    {
+        log_line(RETRO_LOG_ERROR, "[drives] no answer in 30 s: back to RetroRSX\n");
+        back_to_menu();
+    }
+    sysThreadExit(0);
+}
+
+// A page fault in the game's memory window that the recompiler can't send to its slow way leaves the
+// game's thread stopped for good. Go back to RetroRSX, and leave the disc's path in a file: the next
+// start of that disc runs without fastmem.
+#define FASTMEM_FAILED APP "/gamecube/fastmem-failed.txt"
+static const char *disc_path;
+static void window_lost(u32 pc, u32 address)
+{
+    log_line(RETRO_LOG_ERROR, "[fastmem] a fault at %08x for address %08x is not the recompiler's: back to RetroRSX\n",
+             (unsigned)pc, (unsigned)address);
+    s32 note;
+    if (disc_path && !sysFsOpen(FASTMEM_FAILED, SYS_O_WRONLY | SYS_O_CREAT | SYS_O_TRUNC, &note, NULL, 0))
+    {
+        u64 written;
+        sysFsWrite(note, disc_path, strlen(disc_path), &written);
+        sysFsClose(note);
+    }
+    back_to_menu();
+}
+
+static bool fastmem_failed_before()
+{
+    char was[1024] = "";
+    s32 note;
+    u64 got = 0;
+    if (!disc_path || sysFsOpen(FASTMEM_FAILED, SYS_O_RDONLY, &note, NULL, 0))
+        return false;
+    sysFsRead(note, was, sizeof was - 1, &got);
+    sysFsClose(note);
+    was[got < sizeof was ? got : sizeof was - 1] = 0;
+    return !strcmp(was, disc_path);
+}
+
+static unsigned now_ms()
+{
+    u64 sec = 0, nsec = 0;
+    sysGetCurrentTime(&sec, &nsec);
+    return (unsigned)(sec * 1000 + nsec / 1000000);
 }
 
 static bool environment(unsigned command, void *out)
@@ -223,9 +309,14 @@ static bool environment(unsigned command, void *out)
         case RETRO_ENVIRONMENT_GET_VARIABLE:
         {
             retro_variable *v = (retro_variable *)out;
-            if (strcmp(v->key, "harissacube_cpu"))
+            // Empty files beside the player are its switches: "interpreter", and "nofastmem" for the
+            // recompiler with a test of the address at every memory access.
+            if (!strcmp(v->key, "harissacube_cpu"))
+                v->value = access(APP "/gamecube/interpreter", F_OK) ? "Recompiler" : "Interpreter";
+            else if (!strcmp(v->key, "harissacube_fastmem"))
+                v->value = access(APP "/gamecube/nofastmem", F_OK) && !fastmem_failed_before() ? "On" : "Off";
+            else
                 return false;
-            v->value = access(APP "/gamecube/interpreter", F_OK) ? "Recompiler" : "Interpreter";
             return true;
         }
         default: return false;
@@ -234,8 +325,14 @@ static bool environment(unsigned command, void *out)
 
 int main(int argc, char **argv)
 {
-    if (!access(APP "/gamecube/interpreter", F_OK))
-        diagnostics = fopen(APP "/gamecube/player.log", "w");
+    // The system's file module is not in a new process by itself, and the sysFs calls (ours for the log,
+    // the drive library's) are null until it is loaded: without this the player stopped on a black screen
+    // at its first one.
+    sysModuleLoad(SYSMODULE_FS);
+    // An empty file named "log" beside the player turns on player.log; "interpreter" does too.
+    if (!access(APP "/gamecube/interpreter", F_OK) || !access(APP "/gamecube/log", F_OK))
+        if (sysFsOpen(APP "/gamecube/player.log", SYS_O_WRONLY | SYS_O_CREAT | SYS_O_TRUNC, &diagnostics, NULL, 0))
+            diagnostics = -1;
     const char *disc = nullptr;
     for (int i = 1; i < argc; ++i)
         if (argv[i] && argv[i][0] == '/')
@@ -244,6 +341,28 @@ int main(int argc, char **argv)
             break;
         }
     log_line(RETRO_LOG_INFO, "argc=%d disc=%s\n", argc, disc ? disc : "(none)");
+    disc_path = disc;
+    // The system's own drives (/dev_...) need no mounting; only another path costs the scan.
+    bool drives = disc && strncmp(disc, "/dev_", 5);
+    if (drives)
+    {
+        ps3_usb_drives_log = drive_line;
+        sys_ppu_thread_t watchdog;
+        sysThreadCreate(&watchdog, drives_watchdog, NULL, 1000, 0x10000, 0, (char *)"drives watchdog");
+        log_line(RETRO_LOG_INFO, "[drives] scanning\n");
+        unsigned t = now_ms();
+        ps3_usb_drives_scan();
+        drives_ready = true;
+        log_line(RETRO_LOG_INFO, "[drives] scan took %u ms\n", now_ms() - t);
+        ps3_usb_drive list[PS3_USB_DRIVES_MAX];
+        size_t n = ps3_usb_drives_list(list, PS3_USB_DRIVES_MAX);
+        for (size_t i = 0; i < n; ++i)
+            log_line(RETRO_LOG_INFO, "[drives] %s %s port %d\n", list[i].root, list[i].kind, list[i].port);
+        struct stat st;
+        int found = stat(disc, &st);
+        log_line(RETRO_LOG_INFO, "[drives] %u mounted, disc %s, %lld bytes\n", (unsigned)n,
+                 found ? "not found" : "found", found ? 0LL : (long long)st.st_size);
+    }
     sysUtilRegisterCallback(SYSUTIL_EVENT_SLOT0, system_event, NULL);
     if (disc && display())
     {
@@ -256,12 +375,17 @@ int main(int argc, char **argv)
         retro_set_input_poll(poll);
         retro_set_input_state(input);
         retro_init();
+        ps3_window_lost = window_lost;
+        log_line(RETRO_LOG_INFO, "engine ready\n");
         retro_game_info game = {};
         game.path = disc;
-        if (retro_load_game(&game))
+        bool loaded = retro_load_game(&game);
+        log_line(RETRO_LOG_INFO, "disc %s\n", loaded ? "loaded" : "refused");
+        if (loaded)
         {
             if (hw.context_reset)
                 hw.context_reset();
+            log_line(RETRO_LOG_INFO, "graphics ready\n");
             audioPortParam params = {2, 16, 0, 1.0f};
             bool ready = !audioInit();
             bool opened = ready && !audioPortOpen(&params, &port);
@@ -270,6 +394,9 @@ int main(int argc, char **argv)
             {
                 sysUtilCheckCallback();
                 retro_run();
+                static unsigned frames;
+                if (diagnostics >= 0 && (++frames <= 3 || frames % 300 == 0))
+                    log_line(RETRO_LOG_INFO, "frame %u\n", frames);
             }
             if (playing) audioPortStop(port);
             if (opened) audioPortClose(port);
@@ -280,15 +407,11 @@ int main(int argc, char **argv)
         retro_deinit();
         ioPadEnd();
     }
-    if (diagnostics) fclose(diagnostics);
+    // RetroRSX mounts the drives again.
+    if (drives) ps3_usb_drives_unmount();
+    if (diagnostics >= 0) sysFsClose(diagnostics);
     sysUtilUnregisterCallback(SYSUTIL_EVENT_SLOT0);
     if (!quit)
-    {
-        sysModuleLoad(SYSMODULE_SYSUTIL_NP);
-        void *pool = malloc(SYS_NP_MIN_POOL_SIZE);
-        if (pool && !sysNpInit(SYS_NP_MIN_POOL_SIZE, pool))
-            sysNpDrmProcessExitSpawn(NULL, APP "/EBOOT.BIN", NULL, NULL, NULL, 0,
-                1001, SYS_PROCESS_SPAWN_STACK_SIZE_1M);
-    }
+        back_to_menu();
     return 0;
 }

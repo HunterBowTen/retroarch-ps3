@@ -107,15 +107,53 @@ assert text.count(old) == 1, old
 open(path, "w").write(text.replace(old, "else if (0)"))
 PY
 
-# Time the engine's Zelda DSP handler in the libretro wrapper.
-python3 - "$OUT/src/core/hw/cx_dsp_zelda.cpp" <<'PY'
+# Time the engine's two sound mixers (the "Zelda" and the "AX" programs of the DSP) in the libretro wrapper.
+python3 - "$OUT/src/core/hw" <<'PY'
 import sys
-path = sys.argv[1]
-text = open(path).read()
-signature = "void cx_zelda_mail(CxSystem *s, u32 mail)"
-if text.count(signature) != 1:
-    sys.exit("unexpected HarissaCube Zelda DSP handler")
-open(path, "w").write(text.replace(signature, signature.replace("cx_zelda_mail", "engine_zelda_mail")))
+for name, signature, ours in (("cx_dsp_zelda.cpp", "void cx_zelda_mail(CxSystem *s, u32 mail)", "engine_zelda_mail"),
+                              ("cx_dsp_ax.cpp", "void cx_ax_command_list(CxSystem *s, u32 addr, u32 size)", "engine_ax_command_list")):
+    path = sys.argv[1] + "/" + name
+    text = open(path).read()
+    if text.count(signature) != 1:
+        sys.exit("unexpected HarissaCube DSP handler in " + name)
+    theirs = signature.split("(")[0].split()[-1]
+    open(path, "w").write(text.replace(signature, signature.replace(theirs, ours)))
+PY
+
+# Fastmem (libretro/ps3_window.cpp): the game's memory in a window of addresses, with the PS3's page faults.
+# 1. The window's three calls are ours. 2. The PS3 repeats the instruction that stopped and can't be sent back to the
+# start of the sequence as the Xbox 360 is, so that instruction becomes a branch to the slow way too; what ran before
+# it is the same on both. 3. A disc read into the window goes through a buffer of the program's own, so that the
+# system's file and drive calls never write into that region themselves.
+python3 - "$OUT/src/core" <<'PY'
+import sys
+from pathlib import Path
+core = Path(sys.argv[1])
+for name, old, new in (
+    ("common/cx_mem.cpp",
+     "u8 *cx_window_reserve(size_t, u32 *pageKb)\n{\n    *pageKb = 0;\n    return 0;\n}\nint cx_window_commit(u8 *, size_t) { return -1; }\nvoid cx_window_free(u8 *, size_t) {}\n",
+     "#if !defined(__PS3__)\nu8 *cx_window_reserve(size_t, u32 *pageKb)\n{\n    *pageKb = 0;\n    return 0;\n}\nint cx_window_commit(u8 *, size_t) { return -1; }\nvoid cx_window_free(u8 *, size_t) {}\n#endif\n"),
+    ("jit/cx_jit.cpp",
+     "    *at = 0x48000000u | ((u32)((j->fmTab[4 * lo + 2] - j->fmTab[4 * lo]) * 4) & 0x03FFFFFCu);\n",
+     "    *at = 0x48000000u | ((u32)((j->fmTab[4 * lo + 2] - j->fmTab[4 * lo]) * 4) & 0x03FFFFFCu);\n"
+     "    if (off != j->fmTab[4 * lo])\n    {\n        u32 *here = (u32 *)j->mem + off;\n"
+     "        *here = 0x48000000u | ((u32)((j->fmTab[4 * lo + 2] - off) * 4) & 0x03FFFFFCu);\n"
+     "        if (j->flushIcache) j->flushIcache(here, 4);\n    }\n"),
+    ("disc/cx_disc.cpp",
+     "    if (offset > d->size || len > d->size - offset) return -1;\n    if (s_discDepth++)",
+     "    if (offset > d->size || len > d->size - offset) return -1;\n"
+     "    {\n        extern u8 *g_cxWindow;\n        extern u32 g_cxWindowSize;\n"
+     "        if (g_cxWindow && (u8 *)out >= g_cxWindow && (u8 *)out < g_cxWindow + g_cxWindowSize)\n        {\n"
+     "            static u8 bounce[256 << 10];\n            while (len)\n            {\n"
+     "                u32 n = len < sizeof(bounce) ? len : (u32)sizeof(bounce);\n"
+     "                r = cx_disc_read(d, offset, bounce, n);\n                if (r) return r;\n"
+     "                memcpy(out, bounce, n);\n                out = (u8 *)out + n;\n                offset += n;\n                len -= n;\n"
+     "            }\n            return 0;\n        }\n    }\n    if (s_discDepth++)"),
+):
+    path = core / name
+    text = path.read_text()
+    assert text.count(old) == 1, name
+    path.write_text(text.replace(old, new))
 PY
 
 if [ "${GAMECUBE_STANDALONE:-0}" != 1 ]; then
@@ -179,8 +217,12 @@ $MAKE -C "$OUT/src" -f "$OUT/core.mk" -k -j"$JOBS" BUILD="$OUT/obj" \
 
 if [ "${GAMECUBE_STANDALONE:-0}" = 1 ]; then
   echo "linking standalone HarissaCube"
+  # The NTFS and exFAT library of src/usb-drives (libntfs_ext is GPLv2 or later, FatFs BSD-style), which
+  # scripts/build.sh makes: USB_DRIVES names another copy.
+  drives="${USB_DRIVES:-$ROOT/build/out/usb-drives}"
+  [ -f "$drives/libps3usbdrives.a" ] || { echo "no $drives/libps3usbdrives.a: run scripts/build.sh first"; exit 1; }
   ppu-g++ -I"$PSL1GHT/ppu/include" -L"$PSL1GHT/ppu/lib" -O2 -Wall -mcpu=cell $F -Wl,--no-toc-sort -I"$RA/libretro-common/include" \
-    "$ROOT/src/gamecube-player/main.cpp" "$OUT/obj/core.a" -o "$OUT/player.elf" \
+    -I"$drives/include" "$ROOT/src/gamecube-player/main.cpp" "$OUT/obj/core.a" "$drives/libps3usbdrives.a" -o "$OUT/player.elf" \
     -lnp -lrt -laudio -lrsx -lgcm_sys -lio -lsysutil -lsysmodule -lm -llv2 -lsysfs
   ppu-strip "$OUT/player.elf" -o "$OUT/stripped.elf"
   sprxlinker "$OUT/stripped.elf"

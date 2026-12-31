@@ -42,6 +42,8 @@ drive, so only a PS3 can test it.
   library; everything else goes to the saved entry, unchanged. Writes, `O_CREAT`/`O_TRUNC`/`O_APPEND`,
   `unlink`, `rename`, `mkdir` and the other changing calls fail with `EROFS`. One recursive lwmutex guards
   the library. Limits: 64 open files and 16 open directories on the drives, 16 volumes.
+- **The GameCube player** (`src/gamecube-player`) links the same library and scans by itself: it is no core, so RetroArch's
+  scan is not in its process.
 - **VFS:** RetroArch's `vfs_implementation.c` calls `sysFsStat`, `sysFsOpendir`, `sysFsReaddir` and
   `sysFsClosedir` directly, which skips newlib. Patch 0030 `#define`s those four to the library's
   `ps3_usb_fs_*`, which pass every other path to the real call. File opens in the VFS already go through

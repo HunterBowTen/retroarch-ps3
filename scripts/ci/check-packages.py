@@ -92,8 +92,9 @@ for kind, stage in (("full", "stage"), ("portable", "stage-portable")):
         check(data["scan_content_dir"].startswith("@ROMS@/") and data["items"] == [],
               f"{kind}: {path.name} is not an empty playlist of a ROMS folder")
         core = data["default_core_path"]
-        # An external emulator's list: its launcher is in both packages
-        if "internal_content_dir" in data:
+        # A list of a program outside RetroArch: an external emulator's (its launcher is in both packages)
+        # or the GameCube player's (full package only, checked below)
+        if "internal_content_dir" in data or Path(core).name.startswith("external_"):
             external.add(Path(core).name)
             continue
         if kind == "portable":
@@ -118,11 +119,13 @@ for kind, stage in (("full", "stage"), ("portable", "stage-portable")):
             check((gc / item).is_file(), f"full: missing gamecube/{item}")
         with zipfile.ZipFile(gc / "source.zip") as z:
             check({"upstream/core/hw/cx_system.cpp", "src/gamecube-player/main.cpp",
-                   "src/gamecube-player/audio_queue.h", "scripts/gamecube-core.sh"} <= set(z.namelist())
+                   "src/gamecube-player/audio_queue.h", "scripts/gamecube-core.sh", "src/usb-drives/usb_drives.c",
+                   "libntfs_ext/source/ntfs.c", "fatfs/source/ff.c", "fatfs/LICENSE.txt"} <= set(z.namelist())
                   and z.testzip() is None, "full: incomplete GameCube source")
         data = json.loads((stage / "USRDIR/defaults/playlists/Nintendo - GameCube.lpl").read_text())
         check(data["default_core_path"] == f"/dev_hdd0/game/{ENV['TITLE_ID']}/USRDIR/cores/{player}"
-              and data["scan_file_exts"] == "iso|gcm|ciso" and data["internal_content_dir"] == "/dev_hdd0/ROMS/gamecube",
+              and data["scan_file_exts"] == "iso|gcm|ciso" and data["scan_content_dir"] == "@ROMS@/gamecube"
+              and data.get("keep_when_empty") is True and "internal_content_dir" not in data,
               "full: incorrect GameCube playlist")
     else:
         check(player not in launchers and not gc.exists(), "portable: unexpected GameCube player")

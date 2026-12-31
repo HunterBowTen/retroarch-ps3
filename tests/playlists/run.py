@@ -145,21 +145,30 @@ if "internal_content_dir" in Path(LISTS_C).read_text():
 else:
     print("skip  external emulators: not in this RetroArch")
 
-if "internal_content_dir" in Path(LISTS_C).read_text():
+# The GameCube player reads every drive, and its list stays in the menu with no games. An older RetroArch has no such list.
+if "keep_when_empty" in Path(LISTS_C).read_text():
     sys.path.insert(0, "/src/scripts")
     import playlists
-    for root in ("/dev_hdd0", "/dev_usb000", "/ntfs1a:", "/exfat1:"):
+    name, template = playlists.gamecube_player("RRSX00001")
+    path = LISTS / (name + ".lpl")
+
+    def player(root):
         reset()
-        games(root, "gamecube", ["Disc.iso"])
-        name, template = playlists.gamecube_player("RRSX00001")
+        if root:
+            games(root, "gamecube", ["Disc.iso"])
         playlists.write(Path("/pkg/defaults/playlists"), name, template)
         follow("/ntfs1a:/", "/exfat1:/")
-        path = LISTS / (name + ".lpl")
-        if root.startswith("/dev_"):
-            check("GameCube player: " + root, path.exists() and paths(path)[0] == root + "/ROMS/gamecube"
-                  and json.loads(path.read_text())["default_core_path"].endswith("/external_harissacube_libretro_psl1ght.SELF"))
-        else:
-            check("GameCube player skips " + root, not path.exists())
+        return paths(path)[0] if path.exists() else None
+
+    for root in ("/dev_hdd0", "/dev_usb000", "/ntfs1a:", "/exfat1:"):
+        check("GameCube player: " + root, player(root) == root + "/ROMS/gamecube"
+              and json.loads(path.read_text())["default_core_path"].endswith("/external_harissacube_libretro_psl1ght.SELF"))
+    check("GameCube player: no games, the list is there", player(None) == "/dev_hdd0/ROMS/gamecube")
+    games("/ntfs1a:", "gamecube", ["Disc.iso"])
+    follow("/ntfs1a:/", "/exfat1:/")
+    check("GameCube player: the empty list moves to a drive that got games", paths(path)[0] == "/ntfs1a:/ROMS/gamecube")
+else:
+    print("skip  GameCube player's list: not in this RetroArch")
 
 # Exercise the package generator and RetroArch's real startup code together.
 reset()

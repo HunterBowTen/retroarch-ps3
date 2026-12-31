@@ -42,8 +42,9 @@ ColecoVision and the Sega CD BIOS's CD player screen ran at about 60 FPS on the 
 
 ## Consoles and handhelds
 
-The full package also includes [GameCube](playing-games.md#gamecube) through the standalone HarissaCube player.
-It launches from the playlist and runs outside RetroArch. The core measurements below exclude it.
+**Nintendo GameCube** comes first: the full package includes the standalone [GameCube](playing-games.md#gamecube) player, built on HarissaCube's engine.
+Its list is the first system in the menu; a game launches from it and runs outside RetroArch. Lighter games reach full speed, demanding ones
+run below it. The core measurements below exclude it.
 
 | System | Core | Tested with | FPS on PS3 | Resolution | Settings and notes | Coverage | Speed |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -93,7 +94,7 @@ It launches from the playlist and runs outside RetroArch. The core measurements 
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | DOS | DOSBox-SVN | A shareware game | 60.0 / 60 | 320×200 | Measured on 26 December 2026 on Cobra, with the dynamic recompiler and automatic CPU cycles. Three swapchain images: 56 FPS with two. Without the recompiler the core uses its interpreter, 59.9 FPS in this test. HEN not measured | Content | Near target |
 | Commodore 64 | VICE x64 | BASIC screen | 50.1 / 50.1 | 384×272 | The fast C64 model. The exact one, x64sc, was removed: 27 FPS | Startup | Near target |
-| Amiga | PUAE | AROS start screen | 50.1 / 50 | 360×287 | Threaded video. Earlier builds reached 41–45, or 30 without it | Startup | Near target |
+| Amiga | PUAE | AROS start screen | 50.1 / 50 | 360×287 | Threaded video. Earlier builds reached 41–45, or 30 without it. Only the start screen was measured: demos and games that load the Amiga harder run below full speed | Startup | Near target |
 | ZX Spectrum | Fuse | BASIC screen | 50.1 / 50 | 320×240 | — | Startup | Near target |
 | MSX / MSX2 | blueMSX | Free C-BIOS screen | 61.4 / 59.9 | 272×240 | — | Startup | Near target |
 | Amstrad CPC | Caprice32 | BASIC screen | 50.1 / 50.1 | 768×272 | — | Startup | Near target |

@@ -145,8 +145,9 @@ def gamecube_player(title_id):
     path = f"/dev_hdd0/game/{title_id}/USRDIR/cores/{core}_psl1ght.SELF"
     playlist = playlist_of("gamecube", path, info_field(info, "display_name"),
                            info_field(info, "supported_extensions"), True, False)
-    # Only native PS3 paths can be passed to the player.
-    playlist["internal_content_dir"] = "/dev_hdd0/ROMS/gamecube"
+    # The player reads every drive RetroRSX does (it links src/usb-drives), so this is a list like a core's,
+    # with no internal_content_dir. RetroRSX keeps it in the menu when no drive has GameCube games.
+    playlist["keep_when_empty"] = True
     return "Nintendo - GameCube", playlist
 
 

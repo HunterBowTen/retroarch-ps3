@@ -6,6 +6,14 @@ It does not link RetroArch. The program receives a disc path and returns via EBO
 the corresponding player source and build script in `USRDIR/gamecube/source.zip`. The old in-process
 experiment below remains private.
 
+Since 30 December the player links the NTFS and exFAT library of `src/usb-drives` ([how it works](usb-drives.md#how-it-works)):
+for a disc path outside `/dev_...` it scans the drives before the engine opens the disc, and unmounts them before the return to
+RetroRSX. Its list is a list like a core's (no `internal_content_dir`) with `"keep_when_empty": true`: RetroArch's
+`retrorsx/playlists.c` keeps such a list in the menu with no games, and `retrorsx/system_order.c` puts GameCube first.
+`source.zip` carries the library's sources too. **Not run on a PS3 yet.** **Open: the licence of `src/usb-drives`.** The
+repository is GPLv3 and the player GPLv2 only, so our own files there need a licence the player can take (for example
+GPL-2.0-or-later) before a release; libntfs_ext (GPLv2 or later) and FatFs (BSD-style) already fit.
+
 In RPCS3, place an empty `interpreter` file in `USRDIR/gamecube` and pass a disc path after `--`.
 The generated test ISO showed the turning triangle and responded to Cross. L3 + R3 flushed a 251-block
 card, which opened on the next run. The interpreter managed about two fields per second. This does not
@@ -182,6 +190,28 @@ The next step, 40 fields a second, needs about 25 ms a field for everything; now
 **Next for B:** fastmem (memory window, handler thread, `fastMem` in the recompiler; Twilight Princess starts with it off in HarissaCube's profiles, find out why first), then the stream's double copy.
 Neither reaches full speed in heavy scenes: the game's own code takes about 20 ms a field in the cutscene, more than
 the whole budget of 16.7 ms, so after that only a faster recompiler (fastmem) helps.
+
+### Fastmem in the player (31 December)
+
+Built, **not run on a PS3 yet**. On the PS3 the player ran the lighter of the owner's games at 55 fields a second in play and 35 to 40 in
+heavy moments, with 17 to 24 ms a field in the game's own code; drawing was not what held it back (13.7 ms on its own thread, no waits).
+
+- `src/gamecube-core/ps3_window.cpp` gives the engine its three window calls: 1 GB of addresses, 33 MB of memory at its start and 1 MB for the
+  locked cache, and the handler thread of the test above. It refuses a window under 1 GB: the PS3 tells us only of faults inside the region,
+  and the recompiler's code reaches every place in the gigabyte.
+- `scripts/gamecube-core.sh` changes three places of the engine's copy: the empty window calls step aside; `cx_jit_fault()` makes the
+  instruction that stopped a branch to the slow way too, since the PS3 repeats it; a disc read into the window goes through a buffer of the
+  program's own, so the system's file and drive calls never write into that region.
+- `libretro.cpp` asks for the window when the recompiler runs, sets `fastMem`, and keeps the hardware sites the recompiler learns in
+  `saves/fastmem_<game>.bin`, as HarissaCube's own program does. A game whose profile says "no fastmem" runs without it until that file
+  exists: its first start learns the sites the slow way.
+- It also takes `polyIC` from the game's profile now, which the Xbox 360 program does and ours didn't.
+- Switches of the player, empty files in `USRDIR/gamecube`: `nofastmem` turns it off. A fault that isn't the recompiler's sends the player
+  back to RetroRSX and leaves the disc's path in `fastmem-failed.txt`; the next start of that disc runs without fastmem.
+- The log has two new lines: how many accesses went to the slow way, and the time of the "AX" sound mixer a field (the "Zelda" one was there).
+
+What it can gain is the estimate above: about 2 ms a field from the tests alone, more from the shorter code for stores and the stack.
+To do on the PS3: the same scene with and without `nofastmem`, and a game with the "no fastmem" profile on its second start.
 
 What PlayCube 1.0's own messages show about the same two problems (messages only, no code taken; whether each part is in use wasn't checked):
 

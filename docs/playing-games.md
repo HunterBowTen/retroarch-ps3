@@ -63,10 +63,11 @@ skip frames to keep full speed. Pick by what you want:
 
 ### GameCube
 
-The full package includes an experimental HarissaCube player. Put unpacked ISO, GCM or CISO discs
-in `ROMS/gamecube` on FAT32 USB or in `/dev_hdd0/ROMS/gamecube`. Restart RetroRSX, refresh the
+The full package includes the HarissaCube player. Put unpacked ISO, GCM or CISO discs
+in `ROMS/gamecube` on a FAT32, NTFS or exFAT USB drive, or in `/dev_hdd0/ROMS/gamecube`. Restart RetroRSX, refresh the
 **Nintendo - GameCube** playlist and select a game. No separate installation or BIOS is needed.
-NTFS, exFAT, network shares, RVZ and GCZ are unsupported.
+The playlist is first in the menu and stays there when no drive has GameCube games.
+Network shares, RVZ and GCZ are unsupported.
 
 The player uses controller 1. Cross, Square, Circle and Triangle map to A, B, X and Y.
 R1 is Z, L2 and R2 are the triggers, and the right stick is the C stick.
