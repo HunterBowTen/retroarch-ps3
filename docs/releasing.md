@@ -35,7 +35,8 @@ There are no drafts: the last job makes the release, already public. Don't merge
 the run has to start again.
 
 A release holds only the two packages. The repository needs **Settings → Pages →
-Source: GitHub Actions**, set once.
+Source: GitHub Actions**, set once. The site has the files the menu downloads and
+[the landing page](#the-landing-page).
 
 ## What the workflow does
 
@@ -45,8 +46,8 @@ Source: GitHub Actions**, set once.
 | toolchain | Downloads the pinned ps3toolchain release for Linux, checks its SHA-256, builds PSL1GHT at its pin and caches the result |
 | cores 1–8 | Each builds the cores of one group in parallel and uploads one zip per core |
 | package | Packs the full and portable packages from those zips with `PREBUILT=prebuilt scripts/build.sh --all --portable`, then tests them |
-| downloads | Puts the files the menu downloads (cores, languages, icons, bezels) on [GitHub Pages](https://pages.github.com/) with `scripts/ci/downloads-site.sh`, under `v<VERSION>/`, and checks that the site serves them. The two versions before stay available |
-| release | Makes the public release with the full and portable packages, checks that both are there, and marks it as the latest |
+| downloads | Puts the files the menu downloads (cores, languages, icons, bezels) on [GitHub Pages](https://pages.github.com/) with `scripts/ci/downloads-site.sh`, under `v<VERSION>/`, and checks that the site serves them. The two versions before stay available, and so does the landing page |
+| release | Makes the public release with the full and portable packages, checks that both are there, and marks it as the latest. Then it starts the pages workflow, which puts the new version on [the landing page](#the-landing-page) |
 
 The package job's tests fail the run when:
 
@@ -86,3 +87,35 @@ publishing unticked still produces files to test.
 `scripts/ci/setup-toolchain.sh DIR` installs the same pinned toolchain the
 workflow uses, on Linux x86-64 or an Apple Silicon Mac. Then set
 `PS3DEV=DIR/ps3dev` and follow [Building RetroRSX](building.md).
+
+## The landing page
+
+<https://hunterbowten.github.io/retroarch-ps3/> is what players find from a forum or a search: what RetroRSX
+is, a download button for each package of the latest release (with its size and SHA-256), that release's notes,
+screenshots, and the README's **Play your first game** and **Guides**. The first paragraph of the release notes
+is shown as what is new, so it has to say that in a sentence; the menu shows the same line to players of older versions.
+
+[scripts/site.py](../scripts/site.py) writes the page from the template in [site/](../site/). Its texts, pictures
+and the video are constants at the top of the script. To add the video, set `VIDEO_ID` there, fill in the lines
+below it and save the poster as `site/video-poster.jpg` (1280×720).
+
+```sh
+python3 -I scripts/site.py                       # an offline preview in build/site, from the answers saved in tests/site
+python3 -m http.server -d build/site             # then open http://localhost:8000
+scripts/site-test.sh                             # the tests
+```
+
+The page lives on the same GitHub Pages site as the files the menu downloads, and a deploy replaces the whole
+site. So every deploy carries both:
+
+- The [pages workflow](../.github/workflows/pages.yml) runs when `README.md`, `site/`, the screenshots, the icon or
+  the page's scripts change on `master`, after every release, and by hand (**Actions → pages → Run workflow**).
+  It copies every version's downloads from the live site with `scripts/ci/downloads-site.sh --mirror`, checks each
+  file against the site's own SHA-256 list, adds the page with `scripts/ci/landing-page.sh` and deploys.
+  It stops when the copy lacks the downloads of the latest release.
+- The release workflow's downloads job adds the page too, still with the release before; the pages workflow
+  replaces it a few minutes after the release is public.
+
+Both workflows share one concurrency group, so a deploy never copies the downloads while another replaces them.
+GitHub keeps one waiting run per group: don't push a change to the page while a release run is waiting to start,
+or GitHub cancels the one that waited.

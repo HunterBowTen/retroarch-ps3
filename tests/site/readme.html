@@ -1,0 +1,91 @@
+<div class="markdown-heading"><h1 class="heading-element">RetroRSX</h1><a id="user-content-retrorsx" class="anchor" aria-label="Permalink: RetroRSX" href="#retrorsx"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p><a href="https://github.com/HunterBowTen/retroarch-ps3/releases"><img src="https://camo.githubusercontent.com/d42e4664fc6bd0367a7c16ba130e0c433557bb825cf756e47190378bd02eb2d7/68747470733a2f2f696d672e736869656c64732e696f2f6769746875622f646f776e6c6f6164732f48756e746572426f7754656e2f726574726f617263682d7073332f746f74616c2e7376673f6d61784167653d33363030" alt="Downloads" data-canonical-src="https://img.shields.io/github/downloads/HunterBowTen/retroarch-ps3/total.svg?maxAge=3600" style="max-width: 100%;"></a> <a href="https://github.com/HunterBowTen/retroarch-ps3/releases/latest"><img src="https://camo.githubusercontent.com/27b911330c5c817ca248c2d6b28943089dc3cfc2df9ec4823b9bb5dfb0b6c0c1/68747470733a2f2f696d672e736869656c64732e696f2f6769746875622f72656c656173652f48756e746572426f7754656e2f726574726f617263682d7073332e7376673f6d61784167653d33363030" alt="Release" data-canonical-src="https://img.shields.io/github/release/HunterBowTen/retroarch-ps3.svg?maxAge=3600" style="max-width: 100%;"></a> <a href="LICENSE"><img src="https://camo.githubusercontent.com/3a1a83290f9ef6d854a301ada94f6ee2a8702546cfc5fc32e647f8452594ee1b/68747470733a2f2f696d672e736869656c64732e696f2f6769746875622f6c6963656e73652f48756e746572426f7754656e2f726574726f617263682d7073332e7376673f6d61784167653d32353932303030" alt="License" data-canonical-src="https://img.shields.io/github/license/HunterBowTen/retroarch-ps3.svg?maxAge=2592000" style="max-width: 100%;"></a> <a href="https://www.psx-place.com/resources/retrorsx.1961/" rel="nofollow"><img src="https://camo.githubusercontent.com/575b267a3963bceb472c3adb98cc0451c8ba7eb0dc06e0c6be168e19a401ed53/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f5053582d2d506c6163652d526574726f5253582d626c75652e737667" alt="PSX-Place" data-canonical-src="https://img.shields.io/badge/PSX--Place-RetroRSX-blue.svg" style="max-width: 100%;"></a></p>
+<p>RetroRSX is a fork of <a href="https://github.com/libretro/RetroArch">RetroArch</a> for the PlayStation 3.
+Browse games by system in Ozone, download box art as you scroll, or switch to the PS3-style XMB menu.
+RetroRSX installs alongside the official version and keeps its cores, settings and saves separate.</p>
+<p><strong><a href="https://github.com/HunterBowTen/retroarch-ps3/releases/latest/download/retrorsx-0.4.0-full.pkg">Download 0.4.0 (full)</a></strong> · <a href="https://github.com/HunterBowTen/retroarch-ps3/releases/latest">Release notes</a> · <a href="docs/cores.md">Supported systems</a> · <a href="docs/features.md">Features</a> · <a href="docs/features.md#screenshots">Screenshots</a></p>
+<p><a target="_blank" rel="noopener noreferrer" href="docs/screenshots/menu-ozone.png"><img src="docs/screenshots/menu-ozone.png" alt="RetroRSX in the Ozone menu" style="max-width: 100%;"></a></p>
+<div class="markdown-heading"><h2 class="heading-element">Play your first game</h2><a id="user-content-play-your-first-game" class="anchor" aria-label="Permalink: Play your first game" href="#play-your-first-game"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>You need a PS3 that can install homebrew packages. Custom firmware (CFW) and HEN are both supported.</p>
+<ul>
+<li>
+<strong>Full package</strong> (~250 MB) includes all 47 cores and Mr.Boom.</li>
+<li>
+<strong><a href="https://github.com/HunterBowTen/retroarch-ps3/releases/latest/download/retrorsx-0.4.0-portable.pkg">Portable package</a></strong> (~10 MB) includes just the menu. <a href="docs/online.md#core-downloader">Download cores</a> as you need them.</li>
+</ul>
+<p><a href="docs/updating.md#back-up-first">Back up your saves</a> before updating.</p>
+<ol>
+<li>Copy the full package to the root of a FAT32 USB drive and plug it into the PS3.</li>
+<li>On the XMB, open <strong>Game → Package Manager → Install Package Files → Standard</strong> and select the package.</li>
+<li>Launch <strong>RetroRSX</strong> from the XMB's <strong>Game</strong> column, choose <strong>Load Core → Mr.Boom (Bomberman)</strong>, then <strong>Start Core</strong>.</li>
+<li>Press <strong>L3 + R3</strong> together to open the Quick Menu.</li>
+</ol>
+<p>To add your own games, copy them to the <a href="docs/usb-drives.md#folder-layout">folder for each system</a>
+on the drive, for example <code>ROMS/nes/Example.nes</code>. Then select
+<strong>Settings → Playlists → Manage Playlists → Refresh All Playlists</strong>.
+Later, <strong>Refresh Playlist</strong> at the top of a system's list picks up new games for that system.
+Some systems also need <a href="docs/bios.md">BIOS files</a>.</p>
+<div class="markdown-heading"><h3 class="heading-element">Notes</h3><a id="user-content-notes" class="anchor" aria-label="Permalink: Notes" href="#notes"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<ul>
+<li>
+<strong>Nintendo GameCube games now play on the PS3.</strong> The full package includes a player built on the engine of <a href="https://github.com/kernel64/HarissaCube">HarissaCube</a> by Mohamed Aymen.
+Put your discs in <code>ROMS/gamecube</code> on a FAT32, NTFS or exFAT drive: <strong>Nintendo - GameCube</strong> is the first system in the menu. A game runs outside the menu, and <strong>L3 + R3</strong> brings you back.
+Lighter games reach full speed; demanding ones run below it. <a href="docs/playing-games.md#gamecube">How to play</a>
+</li>
+<li>
+<strong>Sega Dreamcast joins as an experimental core,</strong> built on the engine of <a href="https://github.com/Mayo1970/NotDC-PS3">NotDC</a> by Mayo1970. It needs your own BIOS,
+and this version has not been played on a PS3 yet: games may be slow or not start. <a href="docs/playing-games.md#dreamcast">Set-up</a>
+</li>
+<li>
+<strong>Play games from a computer on your home network.</strong> RetroRSX reads a <a href="docs/ps3netsrv.md">ps3netsrv</a> share, the server webMAN MOD uses:
+set it up in <strong>PS3 Net Server</strong> in the main menu; the games stay on the computer, show up in <strong>Load Content</strong> as <code>/ps3net:/</code> and can be added to your systems' lists, marked <strong>[ps3net]</strong>. Read-only, no password: home network only.
+Tested over Wi-Fi with cartridge games and PlayStation disc games. <a href="docs/ps3netsrv.md#set-it-up">Set it up</a>
+</li>
+<li>
+<strong>DOS games now run many times faster.</strong> The DOS core has a dynamic recompiler for the PS3's processor, written by
+<a href="https://github.com/Gabarsolon/ps3-dosbox">Gabarsolon</a>: about 138,000 CPU cycles per millisecond instead of 5,000. Tested with Quake, the heaviest game we tried.
+<a href="docs/cores.md#computers">Test results</a> · <a href="docs/updating.md#dos-after-updating">After updating</a>
+</li>
+<li>
+<strong>DOS games are played with the PS3 controller. A keyboard is no longer required.</strong> The buttons are the keys DOS games expect
+(arrows, Enter, Esc, Ctrl, Alt, Space), the right stick is the mouse, and <strong>Select</strong> opens a keyboard on the screen for every other key.
+<a href="docs/cores.md#dos-with-a-gamepad">The buttons</a>
+</li>
+<li>Sega 32X games now run up to three times faster, at 60 FPS. Needs custom firmware with Cobra. On HEN they run at about half that speed, and RetroRSX says so on the screen.
+<a href="docs/cores.md#consoles-and-handhelds">Test results</a>
+</li>
+<li>
+<strong>CRT TV Picture (480i, Steadier)</strong> makes games flicker less on a real tube TV, handheld games most of all. It draws every line of the
+game twice, so both halves of the TV's interlaced picture match. Connect the PS3 with an AV cable at 480i or 576i, then turn it on in the
+<strong>Quick Menu</strong>, below <strong>CRT Filter</strong>, or in <strong>Settings → Video → Scaling</strong>. It does nothing at 720p or 1080p: on a flat TV, use the <a href="docs/online.md#crt-filter">CRT filter</a> instead.
+<a href="docs/online.md#crt-tv-240p">How it works</a> (tested in the RPCS3 emulator only)</li>
+<li>
+<strong>For a real 240p picture on a CRT TV, use <a href="https://github.com/Gabarsolon/ps3-240p">CRT Toolset</a></strong> by Gabarsolon, a separate app for custom firmware 4.93. Turn 240p on
+there, then start RetroRSX and turn on <strong>CRT TV Picture (480i, Steadier)</strong>: RetroRSX can't switch the TV to 240p itself.
+<a href="docs/online.md#crt-tv-240p">How to set it up</a>
+</li>
+<li>
+<strong>Nintendo 64 games now play inside RetroRSX,</strong> with nothing else to install. The core is built from the engine of <a href="https://github.com/ricowp81/Salsa64">Salsa64</a> by ricowp81.
+Needs custom firmware with Cobra, or HEN (speed on HEN not measured yet). <a href="docs/nintendo-64.md">What works</a>
+</li>
+<li>Coming from <a href="https://github.com/crystalct/RetroArch_PSX_CE">RetroArch_PSX_CE</a>? Its in-game saves work out of the box: start a game
+and RetroRSX picks up your progress. Keep it installed until you have opened your games. <a href="docs/updating.md#saves-from-retroarch-psx-ce">What carries over</a>
+</li>
+</ul>
+<div class="markdown-heading"><h2 class="heading-element">Guides</h2><a id="user-content-guides" class="anchor" aria-label="Permalink: Guides" href="#guides"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<ul>
+<li>
+<a href="docs/installing.md">Installation and file locations</a> · <a href="docs/usb-drives.md">USB drives</a> · <a href="docs/ps3netsrv.md">PS3 Net Server</a> · <a href="docs/nintendo-64.md">Nintendo 64</a> · <a href="docs/updating.md">Updates and backups</a>
+</li>
+<li>
+<a href="docs/playing-games.md">Controls and saves</a> · <a href="docs/configuring.md">Settings</a> · <a href="docs/online.md">Netplay and downloads</a> · <a href="docs/troubleshooting.md">Troubleshooting</a>
+</li>
+<li>
+<a href="CONTRIBUTING.md">Contributing</a> · <a href="docs/building.md">Build from source</a> · <a href="docs/patches.md">PS3 patches</a> · <a href="docs/ps3-test-checklist.md">Test checklist</a> · <a href="docs/releasing.md">Releasing</a>
+</li>
+</ul>
+<div class="markdown-heading"><h2 class="heading-element">License</h2><a id="user-content-license" class="anchor" aria-label="Permalink: License" href="#license"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>RetroRSX is free software under the <a href="LICENSE">GNU GPL v3</a>. Each core keeps its own licence, and some
+restrict commercial use. RetroRSX is an independent build, not affiliated with libretro or Sony
+Interactive Entertainment. RetroArch is a trademark of libretro. <a href="docs/credits.md">Credits</a></p>
+<p>Brewology forum: <a href="https://www.brewology.com/forum/memberlist.php?mode=viewprofile&amp;u=405726" rel="nofollow">HunterBowTen</a></p>

@@ -210,8 +210,15 @@ jobs:
       - uses: actions/download-artifact@v7
         with:
           pattern: cores-*
-          path: prebuilt
-          merge-multiple: true
+          path: prebuilt-groups
+      - name: Put the groups' zips in one folder
+        # A core that serves systems of two groups is built in both. One folder per group and a copy,
+        # not merge-multiple: that downloads the groups at once, and two writers of one file left a broken zip.
+        run: |
+          mkdir -p prebuilt
+          for d in prebuilt-groups/cores-*; do cp "$d"/*.zip prebuilt/; done
+          for z in prebuilt/*.zip; do unzip -tq "$z" > /dev/null || { echo "broken zip: $z"; exit 1; }; done
+          ls prebuilt | wc -l
       - uses: actions/cache/restore@v5
         with:
           path: ${{ env.CCACHE_DIR }}
@@ -282,6 +289,11 @@ jobs:
           name: menu-downloads
           path: menu-downloads
       - run: scripts/ci/downloads-site.sh menu-downloads site
+      - name: The landing page, still with the release before this one
+        # The page is on the same site, and this deploy replaces the whole site.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/ci/landing-page.sh site
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site
@@ -305,6 +317,7 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+      actions: write  # starts the pages workflow
     env:
       VERSION: ${{ needs.prepare.outputs.version }}
       GH_TOKEN: ${{ github.token }}
@@ -337,3 +350,9 @@ jobs:
           fi
           gh api -X PATCH "repos/$GH_REPO/releases/$id" -f make_latest=true --silent
           echo "### Published: [RetroRSX $VERSION]($url)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Put the new version on the landing page
+        # A release made with the workflow's token starts no workflow, so the pages workflow is
+        # started here. It is in this run's concurrency group and waits for this run to end.
+        run: |
+          gh workflow run pages.yml --ref master ||
+            echo "::warning::The landing page still shows the version before: run Actions > pages > Run workflow"

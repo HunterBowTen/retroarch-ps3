@@ -1,0 +1,74 @@
+name: pages
+
+# Rebuilds the landing page, https://hunterbowten.github.io/retroarch-ps3/, when what it shows
+# changes on master, and after a release (the release workflow starts it). The same site holds
+# the files the menu downloads, and a deploy replaces the whole site: this run copies them from
+# the live site, as they are, and adds the page. See docs/releasing.md.
+on:
+  push:
+    branches: [master]
+    paths:
+      - README.md
+      - site/**
+      - scripts/site.py
+      - scripts/ci/landing-page.sh
+      - scripts/ci/downloads-site.sh
+      - docs/screenshots/**
+      - assets/ICON0.PNG
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# The release workflow's group: one deploy of the site at a time, so that this run never copies
+# the downloads while a release is replacing them. A run waits for the one before it.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: landing page
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Tests
+        run: scripts/site-test.sh
+      - name: The menu's downloads, from the live site
+        run: scripts/ci/downloads-site.sh --mirror site
+      - name: The landing page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          scripts/ci/landing-page.sh site
+          echo "### Site built ($(du -sh site | cut -f1)): $(paste -sd' ' site/versions.txt 2> /dev/null || echo 'no downloads yet')" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - uses: actions/deploy-pages@v5
+        id: deploy
+      - name: Check the site serves the page and the downloads
+        run: |
+          . ./versions.env
+          for i in $(seq 30); do
+            fresh="?run=$GITHUB_RUN_ID-$i"
+            if curl -fsSL "$DOWNLOADS_SITE/index.html$fresh" -o live.html && cmp -s live.html site/index.html; then
+              [ -e site/versions.txt ] || exit 0
+              curl -fsSL "$DOWNLOADS_SITE/versions.txt$fresh" -o live.txt && cmp -s live.txt site/versions.txt && exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::$DOWNLOADS_SITE does not serve this build"
+          exit 1

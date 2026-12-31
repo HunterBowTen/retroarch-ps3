@@ -15,6 +15,8 @@ in `versions.env`; to change it, read [Change RetroArch](docs/building.md#change
   After a change to the menu's order of the systems or the names it shows (RetroArch's `retrorsx/system_order.c`), run `scripts/system-order-test.sh`.
   After a change to `src/net-share/` (a PS3 Net Server share), run `scripts/net-share-test.sh`.
   After a change to `src/external-emulators/` (Nintendo 64; GameCube is left for later), run `scripts/external-emulators-test.sh`.
+  After a change to the landing page (`site/`, `scripts/site.py`) or to `scripts/ci/downloads-site.sh`, run `scripts/site-test.sh`;
+  the page shares GitHub Pages with the files the menu downloads: read [The landing page](docs/releasing.md#the-landing-page) first.
   After a change to the Dreamcast core's flash patches (`patches/cores/NotDC-PS3` 0003 and 0004: region, language and
   TV system for a disc), run `scripts/build.sh dreamcast`, then `scripts/dreamcast-flash-test.sh`: on this computer, no BIOS needed.
 - **Testing on the PS3 or in RPCS3: read [docs/internal/ps3-testing.md](docs/internal/ps3-testing.md) first.**

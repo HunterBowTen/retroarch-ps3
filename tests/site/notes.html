@@ -1,0 +1,35 @@
+<p dir="auto">GameCube games now play on the PS3, started from RetroRSX's own game list, and Dreamcast joins as an experimental core.</p>
+<ul dir="auto">
+<li><strong>Full</strong> — the menu, all 47 cores and the GameCube player. Recommended for most users.</li>
+<li><strong>Portable</strong> — the menu only. Download the cores you want from Online Updater.</li>
+</ul>
+<h3 dir="auto">Added</h3>
+<ul dir="auto">
+<li>
+<p dir="auto"><strong>Nintendo GameCube.</strong> The full package includes a GameCube player built on the engine of <a href="https://github.com/kernel64/HarissaCube">HarissaCube</a> by Mohamed Aymen. Nothing else to install. <a href="https://github.com/HunterBowTen/retroarch-ps3/blob/v0.4.0/docs/playing-games.md#gamecube">How to play</a>.</p>
+<ul dir="auto">
+<li>Put ISO, GCM or CISO discs in <code class="notranslate">ROMS/gamecube</code> on a FAT32, NTFS or exFAT USB drive, or in <code class="notranslate">/dev_hdd0/ROMS/gamecube</code>, and refresh the playlists.</li>
+<li><strong>Nintendo - GameCube</strong> is the first system in the menu, and it stays there when no drive has GameCube games yet.</li>
+<li>A game starts from its list and runs outside the menu: press <strong>L3 + R3</strong> to come back to RetroRSX. There is no Quick Menu and no save states; games save to a memory card of their own.</li>
+<li>The player's recompiler reads and writes the game's memory without a test at every access, which is what brings lighter games to full speed.</li>
+<li>Full package only. Tested on custom firmware with Cobra; not tried on HEN.</li>
+</ul>
+</li>
+<li>
+<p dir="auto"><strong>Sega Dreamcast (experimental).</strong> A Dreamcast core built on the engine of <a href="https://github.com/Mayo1970/NotDC-PS3">NotDC</a> by Mayo1970, with its recompiler. <a href="https://github.com/HunterBowTen/retroarch-ps3/blob/v0.4.0/docs/playing-games.md#dreamcast">Set-up</a>.</p>
+<ul dir="auto">
+<li>Needs your own BIOS, <code class="notranslate">dc_boot.bin</code>, in <code class="notranslate">system/dc</code>. Games go in <code class="notranslate">ROMS/dreamcast</code>: <code class="notranslate">.gdi</code>, <code class="notranslate">.cdi</code>, <code class="notranslate">.chd</code>, or a <code class="notranslate">.cue</code> with its <code class="notranslate">.bin</code> files.</li>
+<li>The Dreamcast list comes right after PlayStation 1. A disc that has both a <code class="notranslate">.gdi</code> and a <code class="notranslate">.cue</code> is listed once.</li>
+<li>Region, language and TV system follow the disc. Games save to a memory card (VMU) file; there are no save states.</li>
+</ul>
+</li>
+</ul>
+<h3 dir="auto">Changed</h3>
+<ul dir="auto">
+<li>PlayStation 1 starts with a DualShock in both controller ports, so games played with the sticks work without a setting.</li>
+<li><strong>Sega 32X tells you when it runs slowly.</strong> The fast mode of the 32X core needs custom firmware with Cobra. Where it can't start, the game still runs, at about half speed, and a message on the screen now says why when the game starts.</li>
+</ul>
+<h3 dir="auto">Fixed</h3>
+<ul dir="auto">
+<li>NTFS drives: a folder with one file the drive library can't read is no longer shown as empty, and a colon in a file name no longer cuts the path.</li>
+</ul>

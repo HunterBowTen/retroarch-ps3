@@ -1,0 +1,21 @@
+{
+  "tag_name": "v0.4.0",
+  "name": "RetroRSX 0.4.0",
+  "html_url": "https://github.com/HunterBowTen/retroarch-ps3/releases/tag/v0.4.0",
+  "published_at": "2026-12-31T07:14:15Z",
+  "body": "GameCube games now play on the PS3, started from RetroRSX's own game list, and Dreamcast joins as an experimental core.\n\n* **Full** — the menu, all 47 cores and the GameCube player. Recommended for most users.\n* **Portable** — the menu only. Download the cores you want from Online Updater.\n\n### Added\n\n* **Nintendo GameCube.** The full package includes a GameCube player built on the engine of [HarissaCube](https://github.com/kernel64/HarissaCube) by Mohamed Aymen. Nothing else to install. [How to play](https://github.com/HunterBowTen/retroarch-ps3/blob/v0.4.0/docs/playing-games.md#gamecube).\n  * Put ISO, GCM or CISO discs in `ROMS/gamecube` on a FAT32, NTFS or exFAT USB drive, or in `/dev_hdd0/ROMS/gamecube`, and refresh the playlists.\n  * **Nintendo - GameCube** is the first system in the menu, and it stays there when no drive has GameCube games yet.\n  * A game starts from its list and runs outside the menu: press **L3 + R3** to come back to RetroRSX. There is no Quick Menu and no save states; games save to a memory card of their own.\n  * The player's recompiler reads and writes the game's memory without a test at every access, which is what brings lighter games to full speed.\n  * Full package only. Tested on custom firmware with Cobra; not tried on HEN.\n\n* **Sega Dreamcast (experimental).** A Dreamcast core built on the engine of [NotDC](https://github.com/Mayo1970/NotDC-PS3) by Mayo1970, with its recompiler. [Set-up](https://github.com/HunterBowTen/retroarch-ps3/blob/v0.4.0/docs/playing-games.md#dreamcast).\n  * Needs your own BIOS, `dc_boot.bin`, in `system/dc`. Games go in `ROMS/dreamcast`: `.gdi`, `.cdi`, `.chd`, or a `.cue` with its `.bin` files.\n  * The Dreamcast list comes right after PlayStation 1. A disc that has both a `.gdi` and a `.cue` is listed once.\n  * Region, language and TV system follow the disc. Games save to a memory card (VMU) file; there are no save states.\n\n### Changed\n\n* PlayStation 1 starts with a DualShock in both controller ports, so games played with the sticks work without a setting.\n* **Sega 32X tells you when it runs slowly.** The fast mode of the 32X core needs custom firmware with Cobra. Where it can't start, the game still runs, at about half speed, and a message on the screen now says why when the game starts.\n\n### Fixed\n\n* NTFS drives: a folder with one file the drive library can't read is no longer shown as empty, and a colon in a file name no longer cuts the path.\n",
+  "assets": [
+    {
+      "name": "retrorsx-0.4.0-full.pkg",
+      "size": 275086976,
+      "digest": "sha256:d67eb58d2a645a232e3af9b062be8c0a6ea8f78d6cc910b20d98f946e92841af",
+      "browser_download_url": "https://github.com/HunterBowTen/retroarch-ps3/releases/download/v0.4.0/retrorsx-0.4.0-full.pkg"
+    },
+    {
+      "name": "retrorsx-0.4.0-portable.pkg",
+      "size": 9472576,
+      "digest": "sha256:9f473dbb442e5aa5b5d4c69acbf53d0755e82ea8a2b3eba912a9257bc59581fb",
+      "browser_download_url": "https://github.com/HunterBowTen/retroarch-ps3/releases/download/v0.4.0/retrorsx-0.4.0-portable.pkg"
+    }
+  ]
+}
