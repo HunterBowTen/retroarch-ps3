@@ -142,8 +142,8 @@ class Release(Build):
         self.assertIn("<title>RetroRSX: RetroArch for the PS3", self.page)
         self.assertIn('<link rel="canonical" href="https://hunterbowten.github.io/retroarch-ps3/">', self.page)
         self.assertIn('content="https://hunterbowten.github.io/retroarch-ps3/img/menu-xmb.png"', self.page)
-        self.assertIn('<meta name="description" content="RetroRSX is a fork of RetroArch for the PlayStation 3. '
-                      "Browse games by system in Ozone", self.page)
+        self.assertIn('<meta name="description" content="RetroRSX is a fork of RetroArch for the PlayStation 3: '
+                      "47 cores, from the NES", self.page)
         self.assertNotIn("${", self.page)
         self.assertNotIn("](", self.page)
 

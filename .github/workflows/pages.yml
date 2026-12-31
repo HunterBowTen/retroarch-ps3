@@ -47,16 +47,16 @@ jobs:
       - name: Tests
         run: scripts/site-test.sh
       - name: The menu's downloads, from the live site
-        run: scripts/ci/downloads-site.sh --mirror site
+        run: scripts/ci/downloads-site.sh --mirror _site
       - name: The landing page
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          scripts/ci/landing-page.sh site
-          echo "### Site built ($(du -sh site | cut -f1)): $(paste -sd' ' site/versions.txt 2> /dev/null || echo 'no downloads yet')" >> "$GITHUB_STEP_SUMMARY"
+          scripts/ci/landing-page.sh _site
+          echo "### Site built ($(du -sh _site | cut -f1)): $(paste -sd' ' _site/versions.txt 2> /dev/null || echo 'no downloads yet')" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: site
+          path: _site
       - uses: actions/deploy-pages@v5
         id: deploy
       - name: Check the site serves the page and the downloads
@@ -64,9 +64,9 @@ jobs:
           . ./versions.env
           for i in $(seq 30); do
             fresh="?run=$GITHUB_RUN_ID-$i"
-            if curl -fsSL "$DOWNLOADS_SITE/index.html$fresh" -o live.html && cmp -s live.html site/index.html; then
-              [ -e site/versions.txt ] || exit 0
-              curl -fsSL "$DOWNLOADS_SITE/versions.txt$fresh" -o live.txt && cmp -s live.txt site/versions.txt && exit 0
+            if curl -fsSL "$DOWNLOADS_SITE/index.html$fresh" -o live.html && cmp -s live.html _site/index.html; then
+              [ -e _site/versions.txt ] || exit 0
+              curl -fsSL "$DOWNLOADS_SITE/versions.txt$fresh" -o live.txt && cmp -s live.txt _site/versions.txt && exit 0
             fi
             sleep 10
           done

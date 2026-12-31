@@ -288,15 +288,15 @@ jobs:
         with:
           name: menu-downloads
           path: menu-downloads
-      - run: scripts/ci/downloads-site.sh menu-downloads site
+      - run: scripts/ci/downloads-site.sh menu-downloads _site
       - name: The landing page, still with the release before this one
         # The page is on the same site, and this deploy replaces the whole site.
         env:
           GH_TOKEN: ${{ github.token }}
-        run: scripts/ci/landing-page.sh site
+        run: scripts/ci/landing-page.sh _site
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: site
+          path: _site
       - uses: actions/deploy-pages@v5
         id: deploy
       - name: Check the site serves this build
@@ -304,7 +304,7 @@ jobs:
           . ./versions.env
           for i in $(seq 30); do
             curl -fsSL "$DOWNLOADS_SITE/v$VERSION/files.txt?run=$GITHUB_RUN_ID-$i" -o live.txt &&
-              cmp -s live.txt "site/v$VERSION/files.txt" && exit 0
+              cmp -s live.txt "_site/v$VERSION/files.txt" && exit 0
             sleep 10
           done
           echo "::error::$DOWNLOADS_SITE/v$VERSION/ does not serve this build's files"

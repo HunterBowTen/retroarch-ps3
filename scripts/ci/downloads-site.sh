@@ -47,6 +47,9 @@ report() {
   [ "$(du -sm "$site" | cut -f1)" -lt 1000 ] || { echo "over GitHub Pages' 1 GB: lower KEEP" >&2; exit 1; }
 }
 
+# SITE is emptied first: never the folder that holds the page's template.
+[ ! -e "$site/style.css" ] || { echo "$site holds the landing page's template: name another folder" >&2; exit 1; }
+
 if [ "$files" = --mirror ]; then
   rm -rf "$site" && mkdir -p "$site"
   live_versions
