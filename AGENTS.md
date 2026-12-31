@@ -17,11 +17,6 @@ in `versions.env`; to change it, read [Change RetroArch](docs/building.md#change
   After a change to `src/external-emulators/` (Nintendo 64; GameCube is left for later), run `scripts/external-emulators-test.sh`.
   After a change to the Dreamcast core's flash patches (`patches/cores/NotDC-PS3` 0003 and 0004: region, language and
   TV system for a disc), run `scripts/build.sh dreamcast`, then `scripts/dreamcast-flash-test.sh`: on this computer, no BIOS needed.
-  After a change to the PlayStation core's patches for GNU Lightning (`patches/cores/pcsx_rearmed`, the files under
-  `deps/lightning`), run `scripts/build.sh psx`, then `scripts/ps1-recompiler-test.sh`: the PowerPC emitter in QEMU, in Docker.
-  After a change to the shader sources of the PlayStation core's RSX renderer (`frontend/ps3rsx/shaders` in patch 0020),
-  run `scripts/build.sh psx`, then `scripts/ps1-rsx-shaders.sh` (Docker), then build again: the build links the compiled
-  programs in `third_party/psxonps3-shaders`.
 - **Testing on the PS3 or in RPCS3: read [docs/internal/ps3-testing.md](docs/internal/ps3-testing.md) first.**
   The test PS3 runs a DEX (debug) kernel with webMAN MOD; an agent can start and quit RetroRSX, press buttons,
   move files, read logs, measure FPS and drive the menu over the network with `scripts/ps3-test/ps3.py`.

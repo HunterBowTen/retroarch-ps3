@@ -3,14 +3,6 @@
 - [RetroArch](https://github.com/libretro/RetroArch) and the libretro cores, by their authors.
 - [Salsa64](https://github.com/ricowp81/Salsa64) by ricowp81 (GPLv2 or later; its graphics library rsxkit is MIT): the engine of the
   Nintendo 64 core. Its three GPLv2-only files are not in RetroRSX.
-- [PSXonPS3](https://github.com/Calyps0man/pcsx_rearmed_for_ps3) by Calyps0man and its continuation
-  [another_pcsx_rearmed_for_ps3](https://github.com/fendimaharsi0-sketch/another_pcsx_rearmed_for_ps3) by
-  fendimaharsi0-sketch, two PS3 ports of PCSX-ReARMed: fixes to the PlayStation core's recompiler (Lightrec,
-  LGPL 2.1 or later, and GNU Lightning, LGPL 3 or later) and to its disc and BIOS code (GPL 2 or later), carried
-  over as [core patches](patches.md#core-fixes), and the idea of using the PS3's own PS1 BIOS. PSXonPS3's
-  renderer for the PS3's graphics chip and its shaders (GPL 2 or later) are the PlayStation core's *RSX 2x*
-  renderer, made to draw in RetroArch's RSX context, with the hooks it needs in the core's GPU code. None of
-  their front end or SPU code is in RetroRSX.
 - [NotDC](https://github.com/Mayo1970/NotDC-PS3) by Mayo1970 (GPLv3): the Dreamcast core's engine.
 - [PSL1GHT](https://github.com/ps3dev/PSL1GHT) and [ps3toolchain](https://github.com/ps3dev/ps3toolchain):
   the open-source PS3 SDK and toolchain.

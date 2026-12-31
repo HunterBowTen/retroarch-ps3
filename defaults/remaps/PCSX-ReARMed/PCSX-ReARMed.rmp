@@ -1,0 +1,7 @@
+# RetroRSX default for this core: both ports hold a DualShock, the pad with two
+# sticks, because some games are played with the sticks alone. It answers as a
+# digital pad until a game turns its sticks on, so older games work as before.
+# 517 is the core's "dualshock" type. To change it: Quick Menu > Controls >
+# Port 1 Controls > Device Type.
+input_libretro_device_p1 = "517"
+input_libretro_device_p2 = "517"

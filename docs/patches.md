@@ -167,48 +167,6 @@ Cores may still show their own missing-file messages.
   For a disc image on a PS3 Net Server share (a path under `/ps3net:/`) only, a sector that fails with an
   I/O error is tried again instead of being reported as a disc error, so a game goes on after the server
   was away; images on USB and the internal disk are read as before.
-
-  Patches 0005 to 0013, 0015 and 0016 carry fixes over from two other PS3 ports of the same engine:
-  [PSXonPS3](https://github.com/Calyps0man/pcsx_rearmed_for_ps3) by Calyps0man and its continuation
-  [another_pcsx_rearmed_for_ps3](https://github.com/fendimaharsi0-sketch/another_pcsx_rearmed_for_ps3) by
-  fendimaharsi0-sketch, whose commits they were taken from. Each patch names its commit. All of them build, and
-  the three for the PowerPC emitter (0007, 0015, 0016) pass the [emitter tests](../scripts/ps1-recompiler-test.sh);
-  none has run on a PS3 yet.
-
-  | Patch | What it fixes | From the other ports |
-  | --- | --- | --- |
-  | 0005 | The recompiler took a value for sign-extended after an AND when it was not, and a branch went the wrong way | Yes |
-  | 0006 | A word read from an unaligned address was not sign-extended: a crash | Yes |
-  | 0007 | The PowerPC emitter: an unsigned load at offset 0 was signed, and four stores used the offset as the base register | Yes |
-  | 0008 | With the code buffer full, the recompiler failed for good; it now frees the other blocks | Yes |
-  | 0009 | A read or write of unmapped memory ended the emulator; it now reads all ones and goes on, as the interpreter does | Yes |
-  | 0010 | Stores through bad pointers could overwrite the emulator's own memory | Yes |
-  | 0011 | The recompiler's interpreter could write register 0; limits on the branch tables and the length of a block | Yes; the table limits are written anew |
-  | 0012 | Loops that wait on a hardware status register are skipped, so the BIOS logo and some waits run at full speed. It changes timing | Yes |
-  | 0013 | `.lsd` protection files beside `.sbi`; a `.cue` that names its tracks in another case (internal disk and FAT32 drives) | Yes |
-  | 0014 | With no BIOS file, the core reads the PS3's own PS1 BIOS, `/dev_flash/ps1emu/ps1_rom.bin`, where it is. A BIOS file in the system folder still wins, and *HLE* in the core's BIOS option stays the built-in one | No: the idea is PSXonPS3's, the code is ours |
-  | 0015 | No microcoded instructions in the recompiled code (slow on the PS3's processor). **Measure FPS before a release** | Yes |
-  | 0016 | Conditional branches reach further than 32 KB; each costs one instruction more. **Measure FPS before a release** | Yes |
-  | 0017 | Not a fix, a measurement: the core option *Log Frame Times* (off by default) writes once a second how long a frame takes and how much of it is drawing | No |
-
-  Patches 0018 to 0023 add a second renderer, for the PS3's graphics chip, at twice the PlayStation's resolution
-  each way. It is [PSXonPS3](https://github.com/Calyps0man/pcsx_rearmed_for_ps3)'s renderer by Calyps0man (GPL 2 or
-  later), made to draw in RetroArch's RSX context. It is a core option, *Renderer (Restart)*, and *RSX 2x* unless
-  the player changes it (patch 0023): with *Software* none of it is started. On a PS3 it held 59 to 60 FPS in games
-  that the software renderer ran at 30 to 35; [the plan](internal/plan-future.md#step-1e-the-state-on-28-december-2026)
-  has the test and what it did not cover.
-
-  | Patch | What it adds | From PSXonPS3 |
-  | --- | --- | --- |
-  | 0018 | gpulib: optional hooks for a front end that draws with the host's graphics chip. All unset unless the renderer runs | Yes: three of its core patches put together |
-  | 0019 | dfxvideo: a textured polygon that the front end draws still sets the texture page | Yes |
-  | 0020 | The renderer and its shader sources, as they are (this patch compiles nothing) | Yes, unchanged but for comments |
-  | 0021 | The renderer draws in the frontend's RSX context: memory from RetroArch's RSX buffer, targets sized for 2x (19 MiB of RSX memory in place of 120), RetroArch shows the picture, so its filters, bezels and menu work | The changes are ours |
-  | 0022 | The core option, the calls from the core's libretro side, the build. If the renderer cannot start, the software renderer draws and the log says why. No frameskip while it draws | No |
-  | 0023 | *RSX 2x* is the option's default: on a PS3 the software renderer's drawing held 3D games at half speed | No |
-
-  Its 38 shader programs are kept compiled in [third_party/psxonps3-shaders](../third_party/psxonps3-shaders/),
-  because the compiler doesn't exist for a Mac; `scripts/ps1-rsx-shaders.sh` makes them again in Docker.
 - ECWolf: big-endian build flag.
 - vitaQuake 2: shrink each memory hunk to what it uses, so the game doesn’t run out
   of memory, and render at 320×240 by default on the PS3 (17 FPS at 960×544).
@@ -253,7 +211,7 @@ needs testing because of the loop errors below.
 - **nestopia** — [0001-ps3-stdint-limits](../patches/cores/nestopia/0001-ps3-stdint-limits.patch)
 - **Salsa64** — [0001-libretro-core](../patches/cores/Salsa64/0001-libretro-core.patch): Salsa64's engine as the Nintendo 64 core; its libretro side is `src/n64-core`, and three GPLv2-only files are left out
 - **NotDC-PS3** — [0001-libretro-core](../patches/cores/NotDC-PS3/0001-libretro-core.patch): NotDC as a core; its libretro side is `src/dreamcast-core`. [0002-core-knows-its-commit](../patches/cores/NotDC-PS3/0002-core-knows-its-commit.patch): the core gets the NotDC commit it is built from, to set aside a settings file that an older NotDC wrote. [0003-flash-save-keeps-the-running-values](../patches/cores/NotDC-PS3/0003-flash-save-keeps-the-running-values.patch): the region, language and TV system chosen for a disc stay in the running console after the flash is saved; the core saves it after the first field, and the BIOS then read the flash file's own values, PAL for a disc of the USA with a European flash file. [0004-flash-follows-the-discs-own-area](../patches/cores/NotDC-PS3/0004-flash-follows-the-discs-own-area.patch): that choice reads the area symbols the disc has, not the "JUE" the image reader hands to the BIOS, so a disc of Europe alone gets PAL
-- **pcsx_rearmed** — [0001-dynarec-init-fallback](../patches/cores/pcsx_rearmed/0001-dynarec-init-fallback.patch), [0002-psl1ght-maxpathlen](../patches/cores/pcsx_rearmed/0002-psl1ght-maxpathlen.patch), [0003-lightrec-elfv1-function-descriptors](../patches/cores/pcsx_rearmed/0003-lightrec-elfv1-function-descriptors.patch), [0004-cdrom-retry-io-error](../patches/cores/pcsx_rearmed/0004-cdrom-retry-io-error.patch), [0005-lightrec-and-sign-extension-flag](../patches/cores/pcsx_rearmed/0005-lightrec-and-sign-extension-flag.patch), [0006-lightrec-sign-extend-unaligned-load](../patches/cores/pcsx_rearmed/0006-lightrec-sign-extend-unaligned-load.patch), [0007-lightning-ppc-load-store-fixes](../patches/cores/pcsx_rearmed/0007-lightning-ppc-load-store-fixes.patch), [0008-lightrec-code-buffer-full-free-all](../patches/cores/pcsx_rearmed/0008-lightrec-code-buffer-full-free-all.patch), [0009-lightrec-unmapped-access-goes-on](../patches/cores/pcsx_rearmed/0009-lightrec-unmapped-access-goes-on.patch), [0010-lightrec-keep-bad-pointer-stores-inside](../patches/cores/pcsx_rearmed/0010-lightrec-keep-bad-pointer-stores-inside.patch), [0011-lightrec-register-zero-and-table-bounds](../patches/cores/pcsx_rearmed/0011-lightrec-register-zero-and-table-bounds.patch), [0012-lightrec-skip-status-polling-loops](../patches/cores/pcsx_rearmed/0012-lightrec-skip-status-polling-loops.patch), [0013-cdriso-lsd-files-and-cue-any-case](../patches/cores/pcsx_rearmed/0013-cdriso-lsd-files-and-cue-any-case.patch), [0014-ps3-own-bios-fallback](../patches/cores/pcsx_rearmed/0014-ps3-own-bios-fallback.patch), [0015-lightning-ppc-no-microcoded-instructions](../patches/cores/pcsx_rearmed/0015-lightning-ppc-no-microcoded-instructions.patch), [0016-lightning-ppc-long-conditional-branches](../patches/cores/pcsx_rearmed/0016-lightning-ppc-long-conditional-branches.patch), [0017-ps3-log-frame-times](../patches/cores/pcsx_rearmed/0017-ps3-log-frame-times.patch), [0018-gpulib-front-end-hooks](../patches/cores/pcsx_rearmed/0018-gpulib-front-end-hooks.patch), [0019-dfxvideo-texture-page-of-front-end-polygons](../patches/cores/pcsx_rearmed/0019-dfxvideo-texture-page-of-front-end-polygons.patch), [0020-rsx-renderer-from-psxonps3](../patches/cores/pcsx_rearmed/0020-rsx-renderer-from-psxonps3.patch), [0021-rsx-renderer-on-the-frontend-context](../patches/cores/pcsx_rearmed/0021-rsx-renderer-on-the-frontend-context.patch), [0022-rsx-renderer-core-option](../patches/cores/pcsx_rearmed/0022-rsx-renderer-core-option.patch), [0023-rsx-renderer-is-the-default](../patches/cores/pcsx_rearmed/0023-rsx-renderer-is-the-default.patch)
+- **pcsx_rearmed** — [0001-dynarec-init-fallback](../patches/cores/pcsx_rearmed/0001-dynarec-init-fallback.patch), [0002-psl1ght-maxpathlen](../patches/cores/pcsx_rearmed/0002-psl1ght-maxpathlen.patch), [0003-lightrec-elfv1-function-descriptors](../patches/cores/pcsx_rearmed/0003-lightrec-elfv1-function-descriptors.patch), [0004-cdrom-retry-io-error](../patches/cores/pcsx_rearmed/0004-cdrom-retry-io-error.patch)
 - **picodrive** — [0001-ps3-optional-ps3mapi](../patches/cores/picodrive/0001-ps3-optional-ps3mapi.patch), [0002-ps3-sh2-recompiler](../patches/cores/picodrive/0002-ps3-sh2-recompiler.patch)
 - **ps3-dosbox** — [0001-psl1ght-right-stick-mouse](../patches/cores/ps3-dosbox/0001-psl1ght-right-stick-mouse.patch)
 - **scummvm** — [0001-ps3-fix-build](../patches/cores/scummvm/0001-ps3-fix-build.patch)

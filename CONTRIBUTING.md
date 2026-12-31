@@ -96,8 +96,6 @@ Run what applies before you open the pull request. CI runs the first three by it
 | The import of old saves | `scripts/import-saves-test.sh` |
 | `src/external-emulators/` | `scripts/external-emulators-test.sh` |
 | The Dreamcast core's flash patches (0003, 0004) | `scripts/build.sh dreamcast`, then `scripts/dreamcast-flash-test.sh` |
-| The PlayStation core's patches for GNU Lightning | `scripts/build.sh psx`, then `scripts/ps1-recompiler-test.sh` |
-| The shader sources of the PlayStation core's RSX renderer (patch 0020) | `scripts/build.sh psx`, then `scripts/ps1-rsx-shaders.sh`, then `scripts/build.sh psx` again |
 | A core, or anything that can cost speed | The game on a PS3: FPS over at least 10 seconds, and a few minutes of play with sound |
 
 The [PS3 test checklist](docs/ps3-test-checklist.md) lists what a release goes through.

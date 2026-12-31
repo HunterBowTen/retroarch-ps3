@@ -62,7 +62,7 @@ renderer at the PS1's own resolution ([ps1-dynarec.md](ps1-dynarec.md)).
 | 1b | **Recompiler fixes**: its two fixes for Lightrec on big-endian 64-bit processors, and "no microcoded instructions" in generated code | Small, in files we already build, and the bugs (a freeze and a crash while loading) are likely in our core too | Core patches `0004…` in `patches/cores/pcsx_rearmed/`; FPS on the PS3 no lower than before. **Patches 0005 to 0012, 0015 and 0016 exist since 27 December; the FPS is not measured** |
 | 1c | **Engine fixes** that don't need its front end (CD speed, a black screen on a VRAM copy, a timing fix that brought one game to full speed) | Same files, low risk | One patch per fix, each tested with and without |
 | 1d | **The PS3's own PS1 BIOS**, used when the player has none | Small, and removes a set-up step | A game starts with no BIOS file copied. **Patch 0014 exists since 27 December; not run on a PS3** |
-| 1e | **Picture on the RSX** at 2x to 4x, with its texture and sprite filters | The large gain, and the large job | See below. **Since 28 December the renderer exists at 2x as a core option (patches 0018 to 0022). On 30 December it ran on a PS3: 59 to 60 FPS where the software renderer gave 30 to 35, and it is the default since then (patch 0023)** |
+| 1e | **Picture on the RSX** at 2x to 4x, with its texture and sprite filters | The large gain, and the large job | See below. **Since 28 December the renderer exists at 2x as a core option (patches 0018 to 0022). On 30 December it ran on a PS3: 59 to 60 FPS where the software renderer gave 30 to 35, and was made the default (patch 0023). The same evening the owner saw the picture jump in play in one game, and a part of it ran at 45 FPS; patch 0023 was taken out and the software renderer is the default again** |
 | 1f | **PGXP (the light version) and widescreen for 3D**, as core options, off by default | They build on 1e | Options in the Quick Menu |
 | 1g | **SPU programs** for video decoding and edge smoothing | Only if 1e leaves the CPU short | Measured gain on the PS3 |
 
@@ -72,8 +72,14 @@ bezels and screenshots. `src/n64-core/` did exactly this for Salsa64's renderer:
 [n64-core-memory.md](n64-core-memory.md) for the memory budget. Start with a measurement, not with the port: how
 much RSX and main memory `video.c` takes at 2x and 3x next to RetroRSX's menu.
 
-The software renderer was the default until the RSX one had run on a PS3 (30 December 2026, below); it is the
-fallback since then.
+The software renderer is the default. The RSX one was the default for a few hours on 30 December 2026, after
+its first run on a PS3 (below), and went back to an option when the owner saw the picture jump in play.
+
+**Taken out on 30 December 2026.** The owner played the new core that evening and decided against it: the
+picture jumped in play, a part of one game ran at 45 FPS with the RSX renderer, and the core from 0.3.0 was
+steady in the same games. Patches 0005 to 0023, the compiled shaders, the shader script and the recompiler test
+are no longer in the tree; the PlayStation core is the one from 0.3.0 again (patches 0001 to 0004). They are in
+commit `ad43701` of the branch `release-0.3.x`. What this file says below about them is the state before that.
 
 ### Step 1e: the state on 28 December 2026
 
@@ -83,11 +89,11 @@ headers; his README says "Licensed under the GPL v2 or later; see `COPYING`", an
 
 | What | Where | State |
 | --- | --- | --- |
-| A measurement: the core option *Log Frame Times* | [patch 0017](../../patches/cores/pcsx_rearmed/0017-ps3-log-frame-times.patch) | Works in RPCS3: `frame times: 42 frames, per frame: drawing 0.16 ms, picture out 0.01 ms, retro_run 24.08 ms`. Read on a PS3 on 30 December (below) |
-| The renderer at 2x behind the core option *Renderer (Restart)*, *RSX 2x* by default since [patch 0023](../../patches/cores/pcsx_rearmed/0023-rsx-renderer-is-the-default.patch) | Patches 0018 to 0023 in [patches/cores/pcsx_rearmed](../../patches/cores/pcsx_rearmed/), in the default build | Builds. In RPCS3 it starts, passes its self-test and draws a test program's screens as the software renderer does (below). On a PS3 it started in five games and held 59 to 60 FPS (below) |
+| A measurement: the core option *Log Frame Times* | patch 0017 | Works in RPCS3: `frame times: 42 frames, per frame: drawing 0.16 ms, picture out 0.01 ms, retro_run 24.08 ms`. Read on a PS3 on 30 December (below) |
+| The renderer at 2x behind the core option *Renderer (Restart)*, *Software* by default | Patches 0018 to 0022 in [patches/cores/pcsx_rearmed](../../patches/cores/pcsx_rearmed/), in the default build | Builds. In RPCS3 it starts, passes its self-test and draws a test program's screens as the software renderer does (below). On a PS3 it started in five games and held 59 to 60 FPS (below) |
 | Its 38 shader programs, compiled | `third_party/psxonps3-shaders/`, made by `scripts/ps1-rsx-shaders.sh` (Docker: Debian's `nvidia-cg-toolkit` and PSL1GHT's `cgcomp` from the pinned commit) | The script gives the same files each run. PSXonPS3's `fpcheck.py` accepts all 35 fragment programs |
 
-To take the renderer out of a build, move patches 0018 to 0023 out of `patches/cores/pcsx_rearmed/` (and their
+To take the renderer out of a build, move patches 0018 to 0022 out of `patches/cores/pcsx_rearmed/` (and their
 links out of [patches.md](../patches.md)): 0017 and the patches before it don't depend on them.
 
 **Seen in RPCS3** (the 240p Test Suite, interpreter, screenshots compared with the software renderer's): the menu

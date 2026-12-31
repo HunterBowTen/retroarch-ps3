@@ -222,11 +222,6 @@ build_core() {
   if [ "$core" = salsa64 ]; then
     key="$key $(cat "$ROOT"/src/n64-core/* "$ROOT"/third_party/rsxkit-shaders/* "$RA/libretro-common/include/libretro_rsx.h" | shasum -a 256 | cut -c1-16)"
   fi
-  # The PlayStation core's RSX renderer (a core option) links compiled shaders and draws through
-  # RetroArch's RSX interface.
-  if [ "$core" = pcsx_rearmed ]; then
-    key="$key $(cat "$ROOT"/third_party/psxonps3-shaders/*.[vf]po "$RA/libretro-common/include/libretro_rsx.h" | shasum -a 256 | cut -c1-16)"
-  fi
   if [ -f "$OUT/$core.a" ] && [ "$(cat "$OUT/$core.a.key" 2>/dev/null)" = "$key" ] &&
      { [ "$core" != salsa64 ] || [ -f "$OUT/$core.ld" ]; }; then
     # The library may come from another run's cache, without its source, which holds the
