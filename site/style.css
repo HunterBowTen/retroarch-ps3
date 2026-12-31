@@ -86,6 +86,12 @@ h3 { font-size: 1.2rem; margin: 1.6rem 0 .6rem; }
   border: 1px solid rgba(195, 166, 255, .3);
   box-shadow: 0 24px 70px rgba(0, 0, 0, .55), 0 0 90px rgba(150, 84, 255, .28);
 }
+.hero-shot .video {
+  border-radius: 12px;
+  border-color: rgba(195, 166, 255, .3);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .55), 0 0 90px rgba(150, 84, 255, .28);
+}
+.hero-shot .more { margin: 10px 0 0; font-size: .9rem; text-align: right; }
 
 #features { margin: 8px 0 36px; }
 .lead { font-size: 1.15rem; color: var(--muted); margin: 0 0 8px; max-width: 760px; }
@@ -200,10 +206,10 @@ details[open] summary { margin-bottom: 8px; }
 }
 .video img { display: block; width: 100%; height: auto; }
 .video iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; }
-#video { margin-bottom: 32px; }
+#video { scroll-margin-top: 16px; }
 .video .play {
   position: absolute;
-  top: 86%;
+  top: 50%;
   left: 50%;
   width: 96px;
   height: 96px;

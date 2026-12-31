@@ -97,7 +97,8 @@ is shown as what is new, so it has to say that in a sentence; the menu shows the
 
 [scripts/site.py](../scripts/site.py) writes the page from the template in [site/](../site/). Its texts, pictures
 and the video are constants at the top of the script. To add the video, set `VIDEO_ID` there, fill in the lines
-below it and save the poster as `site/video-poster.jpg` (1280×720).
+below it and save the poster as `site/video-poster.jpg` (1280×720). The video takes the place of the
+screenshot at the top of the page and plays there from YouTube after a click.
 
 ```sh
 python3 -I scripts/site.py                       # an offline preview in build/site, from the answers saved in tests/site

@@ -15,6 +15,8 @@ Copy your games to a USB drive and each system gets a list of its own, with box 
 
 **[Download 0.4.0 (full)][pkg]** · [Release notes][app_latest] · [Supported systems](docs/cores.md) · [Features](docs/features.md) · [Screenshots](docs/features.md#screenshots) · [Video overview](https://youtu.be/LyGFEV59Muk)
 
+https://github.com/user-attachments/assets/3355147f-7968-41a9-a5b8-5198ed78b059
+
 ![RetroRSX in the Ozone menu](docs/screenshots/menu-ozone.png)
 
 ## Play your first game

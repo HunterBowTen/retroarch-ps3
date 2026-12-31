@@ -15,3 +15,8 @@ document.querySelectorAll("a.video[data-embed]").forEach((link) => {
     player.focus();
   });
 });
+
+// "Watch the video" starts the player, which is beside the button on a wide screen.
+document.querySelectorAll('a[href="#video"]').forEach((button) => {
+  button.addEventListener("click", () => document.querySelector("a.video[data-embed]")?.click());
+});

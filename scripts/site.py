@@ -77,7 +77,8 @@ PACKAGES = (
     ("portable", "Portable package", "The menu only. Download the cores you want from Online Updater."),
 )
 # The video: set VIDEO_ID to the part of the YouTube address after "v=", fill in the rest and save the
-# poster (1280x720) as site/video-poster.jpg. Empty: the page has no video.
+# poster (1280x720) as site/video-poster.jpg. The video takes the place of HERO_SHOT at the top of the page and
+# plays there from YouTube after a click. Empty: the page has no video and shows HERO_SHOT.
 VIDEO_ID = "LyGFEV59Muk"
 VIDEO_TITLE = "RetroRSX 0.4.0 | GameCube on the PS3, and 40 Years of Games in One App (Overview)"
 VIDEO_DESCRIPTION = ("An overview of RetroRSX 0.4.0, a free, open-source release of RetroArch for the PlayStation 3: "
@@ -403,7 +404,10 @@ def cta_block(info, repo):
             f'<p class="fine">Free and open source. {esc(NEEDS)}</p>')
 
 
-def hero_shot_block():
+def hero_shot_block(url):
+    """The right half of the top of the page: the video, or the screenshot when there is no video."""
+    if VIDEO_ID:
+        return f'<div class="hero-shot" id="video">\n{video_block(url)}\n</div>'
     return '<div class="hero-shot">' + image(HERO_SHOT[0], HERO_SHOT[1], lazy=False) + "</div>"
 
 
@@ -440,19 +444,16 @@ def video_schema(poster_url, embed_url):
 
 
 def video_block(url):
-    if not VIDEO_ID:
-        return ""
     poster = f"img/{os.path.basename(VIDEO_POSTER)}"
     watch_url = f"https://youtu.be/{VIDEO_ID}"
     embed_url = f"https://www.youtube-nocookie.com/embed/{VIDEO_ID}"
-    return ('<section id="video">\n<h2>Video</h2>\n'
-            f'<a class="video" href="{esc(watch_url)}" data-embed="{esc(embed_url)}" '
+    return (f'<a class="video" href="{esc(watch_url)}" data-embed="{esc(embed_url)}" '
             f'data-title="{esc(VIDEO_TITLE or VIDEO_PLAY_LABEL)}">'
-            f'<img src="{esc(poster)}" alt="{esc(VIDEO_PLAY_LABEL)}" width="1280" height="720" loading="lazy">'
+            f'<img src="{esc(poster)}" alt="{esc(VIDEO_PLAY_LABEL)}" width="1280" height="720">'
             '<span class="play" aria-hidden="true"></span></a>\n'
             f'<p class="more"><a href="{esc(watch_url)}">{esc(VIDEO_LINK_LABEL)}</a></p>\n'
             f'<script type="application/ld+json">\n{video_schema(url + poster, embed_url)}\n</script>\n'
-            '<script src="video.js" defer></script>\n</section>')
+            '<script src="video.js" defer></script>')
 
 
 def screenshots_block():
@@ -492,10 +493,9 @@ def build(readme_md, readme_html, release, notes_html, out_dir, repo=REPO):
         credits_url=esc(f"{repo_url(repo)}/blob/{BRANCH}/docs/credits.md"),
         badge=badge_block(info),
         cta=cta_block(info, repo),
-        hero_shot=hero_shot_block(),
+        hero_shot=hero_shot_block(url),
         features=features_block(),
         download=download_block(info, repo),
-        video=video_block(url),
         whats_new=whats_new_block(info, notes_html, repo, copies),
         screenshots=screenshots_block(),
         readme=body,

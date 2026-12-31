@@ -83,7 +83,8 @@ class Release(Build):
         self.assertIn('<a class="badge" href="#whats-new"><span>New</span> Version 0.4.0</a>', hero)
         self.assertIn("<h1>RetroRSX</h1>", hero)
         self.assertIn(f'href="{GITHUB}/releases/download/v0.4.0/retrorsx-0.4.0-full.pkg">Download 0.4.0</a>', hero)
-        self.assertIn('src="img/menu-xmb.png"', hero)
+        self.assertIn('<div class="hero-shot" id="video">', hero)
+        self.assertNotIn('src="img/menu-xmb.png"', hero)
         self.assertIn('width="1280" height="720"', hero)
         self.assertNotIn('loading="lazy"', hero)
 
@@ -135,7 +136,8 @@ class Release(Build):
             self.assertRegex(tag, r'\balt="[^"]{12,}"', tag)
             self.assertRegex(tag, r'\bwidth="\d+" height="\d+"', tag)
         linked = re.findall(r'<a href="img/([^"]*)"><img\b[^>]*\bsrc="img/([^"]*)"', self.page)
-        self.assertEqual(len(linked), 1 + len(site.HIGHLIGHTS) + len(site.SCREENSHOTS))
+        # The video stands where the hero's screenshot would be
+        self.assertEqual(len(linked), len(site.HIGHLIGHTS) + len(site.SCREENSHOTS))
         for href, src in linked:
             self.assertEqual(href, src)
 
@@ -162,10 +164,11 @@ class Release(Build):
             page = self.build(self.release, data("notes.html"))
         self.assertNotIn('id="video"', page)
         self.assertNotIn("youtube", page.lower())
+        self.assertIn('<div class="hero-shot"><a href="img/menu-xmb.png"', page.replace("\n", ""))
         self.assertIn('<a class="button ghost" href="#features">See what it does</a>', page)
 
     def test_the_video_of_the_page(self):
-        video = self.page[self.page.index('id="video"'):self.page.index('id="download"')]
+        video = self.page[self.page.index('id="video"'):self.page.index('id="features"')]
         self.assertEqual(video.count(f'href="https://youtu.be/{site.VIDEO_ID}"'), 2)
         self.assertIn('src="img/video-poster.jpg"', video)
         self.assertIn(f'data-embed="https://www.youtube-nocookie.com/embed/{site.VIDEO_ID}"', video)
@@ -181,7 +184,7 @@ class Release(Build):
                                  VIDEO_UPLOADED="2026-12-31T10:00:00-08:00", VIDEO_DURATION="PT2M4S",
                                  VIDEO_POSTER=os.path.relpath(poster, site.ROOT)):
             page = self.build(self.release, data("notes.html"))
-        video = page[page.index('id="video"'):page.index('id="download"')]
+        video = page[page.index('id="video"'):page.index('id="features"')]
         self.assertIn('href="https://youtu.be/abc123XYZ_-"', video)
         self.assertIn('data-embed="https://www.youtube-nocookie.com/embed/abc123XYZ_-"', video)
         self.assertIn('data-title="RetroRSX &lt;trailer&gt;"', video)
