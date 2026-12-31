@@ -1,0 +1,136 @@
+Subject: A save of the flash leaves the running console's values in place
+
+Upstream: not sent. In NotDC's own application the fault does not show: there
+the processor's Run returns only when the player leaves, so the save after it
+is the last thing that happens.
+Source: RetroRSX.
+
+NotDC changes three things in the loaded flash for the running console and
+keeps them out of dc_flash_wb.bin: the region (when the disc does not list the
+flash's own), the language (the BIOS Language row) and the TV system (the
+Broadcast row; at DISC, NTSC for a disc that lists Japan or USA, PAL for one
+that lists Europe alone). For that, dc_flash_restore_region() writes the
+file's own bytes back into the flash before each save. It never put the
+console's values back afterwards.
+
+As a libretro core, Run returns after every field, so the save that follows
+Run in EMU_CPU_START comes after the first field, before the BIOS has read the
+flash. From then on the BIOS and the game read the flash file's own values. On
+a PS3, on 30 December 2026, with a flash file whose TV system is PAL: the log
+said broadcast=0 for a disc that lists the USA, then the flash was saved, and
+the BIOS set up PAL at 50 fields a second. Games that do not set the TV system
+themselves stayed there, 17% slow.
+
+dc_flash_reapply_region(), called after the file is written, puts the values
+back. The file still gets the flash's own bytes. Log line, after each save
+that took something out:
+  [flash] save done with the flash file's own values; the console keeps region=1 language=1 broadcast=0
+---
+diff --git a/dc/flash_fix.cpp b/dc/flash_fix.cpp
+--- a/dc/flash_fix.cpp
++++ b/dc/flash_fix.cpp
+@@ -187,6 +187,10 @@
+ static u32 s_fact_patched;   // bit n: factory byte n is not the flash's own
+ static bool s_lang_forced;   // the syscfg language is the BIOS Language row's
+ static u8 s_lang_orig, s_lang_set;
++// What dc_flash_restore_region took out for a save, for dc_flash_reapply_region to put back.
++static u8 s_fact_set[FACT_COUNT];
++static u32 s_fact_out;
++static bool s_lang_out;
+ 
+ static void set_factory(u32 at, u32 digit)
+ {
+@@ -196,10 +200,12 @@
+ 		s_fact_orig[1][at] = flash_b[FLASH_FACTORY_B + at];
+ 		s_fact_patched |= 1u << at;
+ 	}
++	s_fact_set[at] = (u8)('0' + digit);
+ 	flash_b[FLASH_FACTORY_A + at] = (u8)('0' + digit);
+ 	flash_b[FLASH_FACTORY_B + at] = (u8)('0' + digit);
+ }
+ 
++static char digit(u8 b) { return (b >= '0' && b <= '9') ? (char)b : '?'; }
+ static bool lang_row_set() { return g_bios_lang_preset >= 1 && g_bios_lang_preset <= 6; }
+ 
+ // P85: with no flash file, Flycast's Validate() on an empty chip, then its region, language and broadcast options.
+@@ -226,6 +232,8 @@
+ {
+ 	s_fact_patched = 0;
+ 	s_lang_forced = false;
++	s_fact_out = 0;
++	s_lang_out = false;
+ 	if (flash_b.data == 0)
+ 		return;
+ 
+@@ -473,6 +481,8 @@
+ 		flash_b[FLASH_FACTORY_A + at] = s_fact_orig[0][at];
+ 		flash_b[FLASH_FACTORY_B + at] = s_fact_orig[1][at];
+ 	}
++	s_fact_out = s_fact_patched;
++	s_lang_out = false;
+ 	s_fact_patched = 0;
+ 	if (!s_lang_forced)
+ 		return;
+@@ -483,10 +493,42 @@
+ 	{
+ 		phys(id)[SYSCFG_LANG] = s_lang_orig;
+ 		wr16(phys(id) + 62, crc_block(phys(id)));
++		s_lang_out = true;
+ 	}
+ }
+ 
+-static char digit(u8 b) { return (b >= '0' && b <= '9') ? (char)b : '?'; }
++// After each save: the running console gets back the values dc_flash_restore_region took out for the file. A save
++// can come while a game runs or before the BIOS has read the flash (a libretro core's Run returns after each field,
++// so EMU_CPU_START saves after the first one): without this the BIOS and the game read the flash file's own region,
++// language and TV system from then on, and Broadcast DISC, the rows and the per-disc region did nothing.
++void dc_flash_reapply_region()
++{
++	if (flash_b.data == 0 || (!s_fact_out && !s_lang_out))
++		return;
++	for (u32 at = FACT_REGION; at <= FACT_BROADCAST; at++)
++	{
++		if (!(s_fact_out & (1u << at)))
++			continue;
++		flash_b[FLASH_FACTORY_A + at] = s_fact_set[at];
++		flash_b[FLASH_FACTORY_B + at] = s_fact_set[at];
++	}
++	s_fact_patched |= s_fact_out;
++	s_fact_out = 0;
++	if (s_lang_out)
++	{
++		s_lang_out = false;
++		int id = header_valid() ? lookup_block(FLASH_USER_SYSCFG) : 0;
++		if (id && phys(id)[SYSCFG_LANG] == s_lang_orig)
++		{
++			phys(id)[SYSCFG_LANG] = s_lang_set;
++			wr16(phys(id) + 62, crc_block(phys(id)));
++			s_lang_forced = true;
++		}
++	}
++	printf("[flash] save done with the flash file's own values; the console keeps region=%c language=%c broadcast=%c\n",
++	       digit(flash_b[FLASH_FACTORY_A + FACT_REGION]), digit(flash_b[FLASH_FACTORY_A + FACT_LANG]),
++	       digit(flash_b[FLASH_FACTORY_A + FACT_BROADCAST]));
++}
+ 
+ // After every fix-up: the bytes the BIOS and the game read, and the flash file's own in brackets.
+ void dc_flash_report()
+diff --git a/dc/flash_fix.h b/dc/flash_fix.h
+--- a/dc/flash_fix.h
++++ b/dc/flash_fix.h
+@@ -8,3 +8,4 @@
+ void dc_flash_disc_broadcast(const char* product);   // the disc's product ID: Flycast's PAL list, Broadcast DISC
+ void dc_flash_report();                       // the [flash] line
+ void dc_flash_restore_region();               // before each save: the flash's own bytes
++void dc_flash_reapply_region();               // after each save: the running console's values again
+diff --git a/dc/mem/sh4_mem.cpp b/dc/mem/sh4_mem.cpp
+--- a/dc/mem/sh4_mem.cpp
++++ b/dc/mem/sh4_mem.cpp
+@@ -178,6 +178,7 @@
+ 	strcat(temp_path, "dc_flash_wb.bin");
+ 	bool ok = SaveSh4FlashromToFile(temp_path);
+ 	free(temp_path);
++	dc_flash_reapply_region();
+ 	if (!forced)
+ 		__sync_lock_release(&s_flash_saving);
+ 	return ok;

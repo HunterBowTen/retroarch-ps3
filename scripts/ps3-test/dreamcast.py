@@ -2,12 +2,12 @@
 """dreamcast.py: tests the Dreamcast core on a PS3 (docs/internal/dreamcast-core-next.md).
 
   install                takes the console's lock, backs up retroarch.cfg, copies the core, its settings
-                         (src/dreamcast-core/core.cfg) and our test program, turns the log and the network commands on.
+                         (defaults/config/NotDC) and our test program, turns the log and the network commands on.
                          RetroRSX must be closed
   core                   only copies the core and the test program again
   opt KEY=VALUE...       the core's options for the next start of a game: cpu=Interpreter|Recompiler spu=On|Off
-                         render_thread=On|Off resolution=640x480|960x720. What is not named is as at first:
-                         Recompiler, On, Off, 640x480
+                         render_thread=On|Off resolution=640x480|960x720 page_fault=On|Off. What is not named is as
+                         at first: Recompiler, On, Off, 640x480, On
   run NAME|PS3PATH [SECS]      starts the test program (pvrtest) or a game, waits (default 15 s), then prints what the
                          core logged and takes a screenshot
   report [NAME] [LINES]  the same without starting anything
@@ -35,7 +35,7 @@ ROOT = n64.ROOT
 SELF = "notdc_libretro_psl1ght.SELF"
 CORE = f"{ROOT}/build/out/{SELF}"
 PROGRAM = f"{ROOT}/build/out/pvrtest.elf"
-CONFIG = f"{ROOT}/src/dreamcast-core/core.cfg"
+CONFIG = f"{ROOT}/defaults/config/NotDC/NotDC.cfg"
 INFO = "info/notdc_libretro.info"
 NAME = "NotDC"
 GAMES = f"{ps3.USER}/dctest"
@@ -43,7 +43,7 @@ OPTIONS = f"{ps3.USER}/config/{NAME}"
 BACKUP = os.path.expanduser("~/.config/ps3-run/dreamcast-test-retroarch.cfg")
 MAKE_PROGRAM = f"{ROOT}/scripts/dreamcast-core-testrom.py"
 TAG, ENGINE_TAG, PREFIX, EXT = "[Dreamcast] ", "[NotDC] ", "notdc", "elf"
-AT_FIRST = {"cpu": "Recompiler", "spu": "On", "render_thread": "Off", "resolution": "640x480"}
+AT_FIRST = {"cpu": "Recompiler", "spu": "On", "render_thread": "Off", "resolution": "640x480", "page_fault": "On"}
 
 
 def put(f, local, there):
@@ -122,7 +122,7 @@ def run(what, secs):
 def update():
     n64.closed()
     if not os.path.exists(f"{n64.STAGE}/{INFO}"):
-        sys.exit("no core in build/stage: put Dreamcast back first (docs/internal/dreamcast-core-next.md), then scripts/build.sh --all")
+        sys.exit("no core in build/stage: run scripts/build.sh --all first")
     files = [f"cores/{SELF}", INFO, "defaults/playlists/Sega - Dreamcast.lpl", f"defaults/config/{NAME}/{NAME}.cfg",
              "assets/ozone/regular.ttf", "assets/ozone/bold.ttf", "assets/xmb/monochrome/font.ttf",
              "assets/pkg/chinese-fallback-font.ttf", "assets/pkg/korean-fallback-font.ttf"]

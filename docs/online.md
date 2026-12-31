@@ -98,7 +98,7 @@ DOS and the other game engines have no list: start them with **Load Content**.
 
 ### Order of the systems
 
-The menu lists systems by popularity, not by name: Nintendo 64, PlayStation 1, DOS, SNES, Game Boy Advance,
+The menu lists systems by popularity, not by name: Nintendo 64, PlayStation 1, Dreamcast, DOS, SNES, Game Boy Advance,
 Mega Drive, NES, Game Boy Color, Game Boy, arcade, Neo Geo and CPS come first, then the less common consoles,
 handhelds and computers. Playlists you make yourself follow in alphabetical order.
 

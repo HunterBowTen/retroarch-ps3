@@ -84,19 +84,45 @@ index c0703f8..2e809c2 100644
  		if (!file)
  			file=fopen(path,"wb+");
 diff --git a/dc/mem/_vmem.cpp b/dc/mem/_vmem.cpp
-index 9d39982..8ea42ea 100644
+index fa67f11..d594819 100644
 --- a/dc/mem/_vmem.cpp
 +++ b/dc/mem/_vmem.cpp
-@@ -390,7 +390,8 @@ bool _vmem_reserve()
+@@ -390,21 +390,32 @@ extern "C" int get_jit_fastmem_preset();
+ bool _vmem_reserve()
+ {
+     // Row JIT Fastmem PAGE FAULT: RAM goes into its own window, where the mirrors take the pad's place.
+-    u8* window_ram = 0;
+-    const bool window = get_jit_fastmem_preset() == 2 && ps3_pfmem_reserve(RAM_SIZE, &window_ram);
++    // RetroRSX: a second game in the same run keeps the memory and the window of the first, unless the row changed.
++    static u8* window_ram;
++    static int asked = -1;
++    const int ask = get_jit_fastmem_preset() == 2;
++    if (ps3_dc_mem && ask != asked)
++        _vmem_release();
++    asked = ask;
++    if (!ps3_dc_mem && !(ask && ps3_pfmem_reserve(RAM_SIZE, &window_ram)))
++        window_ram = 0;
++    const bool window = window_ram != 0;
+     if (!window && ps3_pfmem_window())
+         ps3_pfmem_release();   // opened at the start, then the row changed
+ 
      // 64 KB alignment is required by _vmem_map_block. RAM is last; the 4 KB pad after it takes a JIT SHORT FORMS
      // access whose folded displacement runs past the 16 MB mirror's end.
-     const u32 total = ARAM_SIZE + VRAM_SIZE + RAM_SIZE;
+     const u32 total = ARAM_SIZE + VRAM_SIZE + (window ? 0 : RAM_SIZE);
 -    ps3_dc_mem = (u8*)memalign(65536, total + 4096);
 +    if (!ps3_dc_mem)
 +        ps3_dc_mem = (u8*)memalign(65536, total + 4096);
      if (!ps3_dc_mem)
      {
          printf("[vmem] memalign(%u KB) FAILED\n", total / 1024u);
+         return false;
+     }
+     memset(ps3_dc_mem, 0, total + 4096);
++    if (window)
++        memset(window_ram, 0, RAM_SIZE);
+ 
+     u8* ram_alloc = ps3_dc_mem;
+     aica_ram.size = ARAM_SIZE;
 diff --git a/dc/mem/sh4_mem.cpp b/dc/mem/sh4_mem.cpp
 index 86ce272..bf83a8a 100644
 --- a/dc/mem/sh4_mem.cpp
@@ -173,10 +199,10 @@ index e743e71..baab740 100644
  }
  /* n LFSR steps, 12 at a time: each new bit is b[i] ^ b[i+5] of the old state while i + 5 <= 16 */
 diff --git a/ps3/ps3_rend.cpp b/ps3/ps3_rend.cpp
-index 129e3ba..2164830 100644
+index 3cb7b70..92cbafd 100644
 --- a/ps3/ps3_rend.cpp
 +++ b/ps3/ps3_rend.cpp
-@@ -5322,6 +5322,7 @@ void VBlank()
+@@ -5468,6 +5468,7 @@ void VBlank()
  	SH4_PHASE(PH_GUEST);
  }
  

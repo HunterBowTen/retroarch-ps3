@@ -56,10 +56,12 @@ divided by how much faster RPCS3 ran two cores already measured on the console:
 
 Its row in `cores.txt` is commented out since 22 December 2026 (below).
 
-## Left for later: Dreamcast (25 December 2026)
+## Left for later, then put back: Dreamcast (25 to 28 December 2026)
 
-NotDC (`notdc`), marked `#later` in `cores.txt`. Sonic Adventure measured 49.9 of 50 FPS, but when the owner played on the PS3
-there were sound problems, frame drops and texture errors. Not ruled out: see [its next steps](dreamcast-core-next.md).
+NotDC (`notdc`) was marked `#later` in `cores.txt` on 25 December. Sonic Adventure measured 49.9 of 50 FPS, but when the owner played
+on the PS3 there were sound problems, frame drops and texture errors. On 28 December it went back into the build on a newer commit of
+its engine, for the owner's play test on the PS3: see [its next steps](dreamcast-core-next.md). If that test fails, take it out again
+the same way ([To take it out again](dreamcast-core-next.md#to-take-it-out-again)).
 
 ## Never compiled: marked `#nobuild` (22 December 2026)
 

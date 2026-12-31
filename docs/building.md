@@ -134,8 +134,8 @@ The build script tries them in that order:
 3. Remaining candidates are skipped. A system with no successful core is omitted.
 
 A core can serve more than one system. For 0.3.0, the full build
-selects 41 defaults and 7 alternates. Genesis Plus GX and PicoDrive each
-appear twice, leaving 46 distinct executables. To check a new full build,
+selects 42 defaults and 7 alternates. Genesis Plus GX and PicoDrive each
+appear twice, leaving 47 distinct executables. To check a new full build,
 run these commands before building a smaller selection:
 
 ```sh
@@ -160,7 +160,8 @@ Run `python3 scripts/check-docs.py` from a checkout with Python 3.9 or later.
 
 After a change to the NTFS and exFAT code in `src/usb-drives/`, run `scripts/usb-drives-test.sh`. It runs
 that code on disk images instead of USB drives, in about 20 seconds: on Linux directly, on a Mac in Docker.
-It fetches libntfs_ext and FatFs itself the first time (`scripts/fetch-usb-drives.sh`). See
+It fetches libntfs_ext and FatFs itself the first time (`scripts/fetch-usb-drives.sh`), and applies the
+patches in `patches/libntfs_ext/` to libntfs_ext; a changed patch fetches and builds it again. See
 [the drive tests](internal/usb-drives.md#synthetic-drive-tests).
 After a change to the PS3 Net Server code in `src/net-share/`, run `scripts/net-share-test.sh`: it runs that
 code in Docker against a fake server and the real ps3netsrv. See [its tests](internal/net-share.md#tests-on-a-computer).
@@ -217,6 +218,7 @@ fetched at pinned commits during the build.
 | [src/n64-core/](../src/n64-core/) | The libretro side of the Nintendo 64 core; the engine is Salsa64's, fetched at the commit in cores.txt. Its compiled shaders are in [third_party/rsxkit-shaders](../third_party/rsxkit-shaders/) |
 | [src/net-share/](../src/net-share/) | RetroRSX's own code for a PS3 Net Server share ([status](internal/net-share.md)), linked into every core |
 | [src/usb-drives/](../src/usb-drives/) | RetroRSX's own code for NTFS and exFAT USB drives, built with libntfs_ext and FatFs (pinned in versions.env) |
+| [patches/libntfs_ext/](../patches/libntfs_ext/) | Our fixes to libntfs_ext, applied when it is fetched |
 
 On the PS3, each core is a separate executable linked with RetroArch. The launcher
 (`EBOOT.BIN`) starts the last core used, falling back to the first executable in

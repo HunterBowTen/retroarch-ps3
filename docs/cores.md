@@ -9,7 +9,7 @@ shows which game file to open and where to put firmware.
 
 ## PS3 test results
 
-We ran 38 of the 48 system and core combinations on a PS3 with firmware 4.93 and Cobra 8.5.
+We ran 38 of the 49 system and core combinations on a PS3 with firmware 4.93 and Cobra 8.5.
 
 | Result | What the test showed |
 | --- | --- |
@@ -17,7 +17,7 @@ We ran 38 of the 48 system and core combinations on a PS3 with firmware 4.93 and
 | 1 slower game | Quake II ran at 53–60 FPS, depending on the scene. |
 | 6 startup screens | The computers' own start screens ran near full speed; no game was tried. |
 | 1 stopped for missing files | Cannonball asked for OutRun ROMs. |
-| 9 untested | Waiting for a suitable test game or firmware. |
+| 10 untested | Waiting for a suitable test game or firmware. |
 
 ## How to read the results
 
@@ -28,7 +28,7 @@ only the computer’s own screen was tested. Neither establishes sustained gamep
 Systems are listed by popularity, in [the menu's order](online.md#order-of-the-systems) where
 they have a list there.
 
-The tables count **48 combinations** across 46 cores. Count each core in a
+The tables count **49 combinations** across 47 cores. Count each core in a
 shared row separately. Genesis Plus GX appears for Mega Drive and for Master System / Game Gear.
 PicoDrive appears for Mega Drive and for 32X. The [build list](../cores.txt)
 lists Genesis Plus GX under Mega Drive and Master System, which covers Game Gear.
@@ -56,6 +56,7 @@ ColecoVision and the Sega CD BIOS's CD player screen ran at about 60 FPS on the 
 | Game Boy Advance | gpSP | Homebrew game | 60.0 / 59.7 | 240×160 | — | Content | Near target |
 | Game Boy / Color | Gearboy | Homebrew game | 59.8 / 59.7 | 160×144 | — | Content | Near target |
 | Game Boy / Color | Gambatte | Homebrew game | 59.9 / 59.7 | 160×144 | — | Content | Near target |
+| Dreamcast | NotDC | — | — | — | Experimental, [set-up](playing-games.md#dreamcast). Needs `dc_boot.bin`. An earlier version of the engine ran a game at full speed with sound and picture errors; this version: RPCS3 only, a test program | Untested | Unknown |
 | Master System / Game Gear | Genesis Plus GX | Button test (Game Gear) | 58.7 / 59.9 | 160×144 | — | Content | Near target |
 | PC Engine / TurboGrafx-16 | Beetle PCE Fast | Pad test | 59.9 / 59.8 | 256×243 | — | Content | Near target |
 | Atari 2600 | Stella 2014 | Homebrew game | 60.0 / 59.9 | 320×210 | — | Content | Near target |
@@ -146,7 +147,7 @@ file for the core. It never changes or replaces that file later, also not when y
   14–27 FPS of 60 on a PS3 under load, with picture errors. It has no fast mode (recompiler)
   for the PS3’s processor. Not measured on a PS3.
 - **PSP, PS2 and later systems:** too heavy for RetroArch on the PS3.
-- **Dreamcast and GameCube:** see [Planned for later releases](#planned-for-later-releases).
+- **GameCube:** see [Planned for later releases](#planned-for-later-releases).
 
 ## Planned for later releases
 
@@ -155,7 +156,7 @@ Plans, not promises: nothing here has a date.
 - **Nintendo 64, much faster:** a second core, Cell64, with a goal of up to four times the speed of today's core.
 - **PlayStation, sharper and steadier:** the picture drawn by the PS3's graphics chip at higher resolution, and fixes
   for games that hang, from [PSXonPS3](https://github.com/Calyps0man/pcsx_rearmed_for_ps3) by Calyps0man.
-- **Dreamcast and GameCube cores:** not easy, but doable. The table below shows where they stand.
+- **A GameCube core:** not easy, but doable. The table below shows where it stands.
 - **Better cores for the systems RetroRSX already has:** more speed, fewer picture and sound errors, and tests of the
   [combinations that are still untested](#ps3-test-results).
 
@@ -166,8 +167,7 @@ None of them is in the packages or in the menu.
 
 | System | What exists | Why it waits |
 | --- | --- | --- |
-| Dreamcast | A core built from the engine of [NotDC](https://github.com/Mayo1970/NotDC-PS3). A game reached about 50 of 50 FPS on a PS3 | Sound problems, frame drops and picture errors in play |
-| GameCube | A list that starts the separate PlayCube application, and an experimental core for private use | The same problems in play; the core is far too slow, and its engine's licence doesn't allow releasing it |
+| GameCube | A list that starts the separate PlayCube application, and an experimental core for private use | Sound problems, frame drops and picture errors in play; the core is far too slow, and its engine's licence doesn't allow releasing it |
 | Sega System 32 (arcade) | A FinalBurn Neo core with only these games | No game has run on a PS3 yet, so its speed isn't known |
 
 ## Measurement details

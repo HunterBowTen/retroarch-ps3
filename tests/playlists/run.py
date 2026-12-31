@@ -154,8 +154,9 @@ subprocess.run(generate, check=True)
 check("portable: the N64 list asks for a core, and is no external emulator's",
       json.loads((templates / n64).read_text())["default_core_path"] == "DETECT"
       and "internal_content_dir" not in (templates / n64).read_text())
-check("no lists for Dreamcast and GameCube, left for later",
-      not [n for n in ("Sega - Dreamcast", "Nintendo - GameCube") if (templates / f"{n}.lpl").exists()])
+check("no list for GameCube, left for later", not (templates / "Nintendo - GameCube.lpl").exists())
+check("portable: the Dreamcast list asks for a core",
+      json.loads((templates / "Sega - Dreamcast.lpl").read_text())["default_core_path"] == "DETECT")
 subprocess.run(generate + ["salsa64"], check=True)
 games("/ntfs1a:", "n64", ["Example.z64"])
 follow("/ntfs1a:/")
@@ -186,6 +187,41 @@ for name, folder, game, core in (
           d.get("scan_content_dir") == f"/dev_usb000/ROMS/{folder}"
           and d["default_core_path"].endswith(f"/{core}_libretro_psl1ght.SELF")
           and game.split(".")[1] in d["scan_file_exts"].split("|"))
+
+# One entry for a disc: a .cue beside a .gdi of the same name is left out of a list that takes both, by the scan
+# (new files) and by its clean-up of the list (entries of an earlier scan). The rule is retrorsx/scan_rules.h.
+RULES = RA + "/retrorsx/scan_rules.h"
+TASK = Path(RA + "/tasks/task_database.c").read_text()
+if not os.path.exists(RULES):
+    check("a .cue beside its .gdi is listed once: no such rule in this RetroArch", False)
+else:
+    subprocess.run(["gcc", "-O1", "-g", "-std=gnu89", "-w", "-fsanitize=address,undefined", "-fno-sanitize-recover=undefined",
+                    f"-I{RA}", f"-I{RA}/retrorsx", f"-I{COMMON}/include", "/src/tests/playlists/scan_rules_test.c",
+                    *sources, "-o", "/tmp/scanrules"], check=True)
+    reset()
+    DC = "gdi|cue|cdi|chd|mds|nrg"
+    disc = "/ntfs1a:/ROMS/dreamcast"
+    found = [f"{disc}/Both (USA)/Both (USA).gdi", f"{disc}/Both (USA)/Both (USA).cue",
+             f"{disc}/Sheet only (Europe).cue", f"{disc}/Other name/Game.cue", f"{disc}/Other name/Game (Disc 1).gdi",
+             f"{disc}/Upper/Upper.cue", f"{disc}/Upper/Upper.GDI", f"{disc}/Image.cdi", f"{disc}/a.b/Dots v1.2.CUE",
+             f"{disc}/a.b/Dots v1.2.gdi", f"{disc}/Elsewhere/Game.cue", f"{disc}/Game.gdi"]
+    for f in found + [f"{disc}/Both (USA)/Both (USA) (Track 1).bin"]:
+        os.makedirs(os.path.dirname(f), exist_ok=True)
+        Path(f).touch()
+
+    def listed(exts, files):
+        env = dict(os.environ, ASAN_OPTIONS="detect_leaks=1")
+        out = subprocess.run(["/tmp/scanrules", exts, *files], check=True, env=env, capture_output=True, text=True).stdout.split()
+        return [f for f, verdict in zip(files, out) if verdict == "list"]
+
+    twins = {f"{disc}/Both (USA)/Both (USA).cue", f"{disc}/Upper/Upper.cue", f"{disc}/a.b/Dots v1.2.CUE"}
+    check("a .cue beside a .gdi of the same name is left out; one alone, or beside another name, is listed",
+          listed(DC, found) == [f for f in found if f not in twins])
+    check("the same in a scan of every file", listed("", found) == [f for f in found if f not in twins])
+    check("a list that takes no .gdi keeps every .cue", listed("cue|chd|pbp|m3u", found) == found)
+    check("a .cue on a drive that is not there stays in its list",
+          listed(DC, ["/dev_usb003/ROMS/dreamcast/Both (USA)/Both (USA).cue"]) == ["/dev_usb003/ROMS/dreamcast/Both (USA)/Both (USA).cue"])
+    check("the scan and its clean-up both ask the rule", TASK.count("retrorsx_scan_cue_has_gdi(") == 2)
 
 # Lists of a PS3 Net Server share (/ps3net:/): the start must not open, list or stat anything on the share,
 # or it waits for a server that is switched off. The share's own code (src/net-share) is linked in and set to

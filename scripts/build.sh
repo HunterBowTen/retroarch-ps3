@@ -155,7 +155,7 @@ build_usb_drives() {
   # every object. The rest with ours.
   local ntfs_cflags="-O2 -mcpu=cell -fno-builtin -fno-exceptions -DBIGENDIAN -DPS3_GEKKO -DHAVE_CONFIG_H -ffreestanding --std=gnu99 -fgnu89-inline -w -I$ntfs/include -I$ntfs/source -I$PS3DEV/ppu/include"
   local own_cflags="-O2 -mcpu=cell -Wall -std=gnu99 -I$obj/fatfs -I$obj/inc -I$ROOT/src/usb-drives -I$PS3DEV/ppu/include"
-  key="$LIBNTFS_COMMIT $FATFS_SHA256 $(cat "$ROOT"/src/usb-drives/* | shasum -a 256 | cut -c1-16) no-ps3_io $ntfs_cflags $own_cflags $TOOLCHAIN_ID"
+  key="$LIBNTFS_COMMIT $(patch_id "$ROOT/patches/libntfs_ext") $FATFS_SHA256 $(cat "$ROOT"/src/usb-drives/* | shasum -a 256 | cut -c1-16) no-ps3_io $ntfs_cflags $own_cflags $TOOLCHAIN_ID"
   if [ -f "$USB_DRIVES/libps3usbdrives.a" ] && [ "$(cat "$USB_DRIVES/key" 2>/dev/null)" = "$key" ]; then
     return 0
   fi
@@ -221,6 +221,11 @@ build_core() {
   # So is Salsa64's (Nintendo 64), with the compiled shaders of its graphics library.
   if [ "$core" = salsa64 ]; then
     key="$key $(cat "$ROOT"/src/n64-core/* "$ROOT"/third_party/rsxkit-shaders/* "$RA/libretro-common/include/libretro_rsx.h" | shasum -a 256 | cut -c1-16)"
+  fi
+  # The PlayStation core's RSX renderer (a core option) links compiled shaders and draws through
+  # RetroArch's RSX interface.
+  if [ "$core" = pcsx_rearmed ]; then
+    key="$key $(cat "$ROOT"/third_party/psxonps3-shaders/*.[vf]po "$RA/libretro-common/include/libretro_rsx.h" | shasum -a 256 | cut -c1-16)"
   fi
   if [ -f "$OUT/$core.a" ] && [ "$(cat "$OUT/$core.a.key" 2>/dev/null)" = "$key" ] &&
      { [ "$core" != salsa64 ] || [ -f "$OUT/$core.ld" ]; }; then

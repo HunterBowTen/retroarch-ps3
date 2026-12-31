@@ -40,8 +40,7 @@ PLAYLISTS = [
     ("Sega - Mega-CD - Sega CD", "segacd", "megadrive", "cue|chd|m3u", True, False),
     ("Sega - SG-1000", "sg1000", "mastersystem", "sg", True, True),
     ("Sega - 32X", "sega32x", "32x", "32x", True, True),
-    # Left for a later release, with its row in cores.txt:
-    # ("Sega - Dreamcast", "dreamcast", "dreamcast", "gdi|cue|cdi|chd|mds|nrg", True, False),
+    ("Sega - Dreamcast", "dreamcast", "dreamcast", "gdi|cue|cdi|chd|mds|nrg", True, False),
     ("Nintendo - Nintendo 64", "n64", "n64", "z64|n64|v64", True, False),
     ("Sony - PlayStation", "psx", "psx", "cue|chd|pbp|m3u", True, False),
     ("NEC - PC Engine - TurboGrafx 16", "pcengine", "pce", "pce", True, True),
