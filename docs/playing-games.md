@@ -61,6 +61,45 @@ skip frames to keep full speed. Pick by what you want:
 - **The PS3's own emulator** to play a demanding 3D game at the best speed and
   sound, or when a game misbehaves in PCSX-ReARMed.
 
+### GameCube
+
+The full package includes the HarissaCube player. Put unpacked ISO, GCM or CISO discs
+in `ROMS/gamecube` on a FAT32, NTFS or exFAT USB drive, or in `/dev_hdd0/ROMS/gamecube`. Restart RetroRSX, refresh the
+**Nintendo - GameCube** playlist and select a game. No separate installation or BIOS is needed.
+The playlist is first in the menu and stays there when no drive has GameCube games.
+Network shares, RVZ and GCZ are unsupported.
+
+The player uses controller 1. Cross, Square, Circle and Triangle map to A, B, X and Y.
+R1 is Z, L2 and R2 are the triggers, and the right stick is the C stick.
+Save in the game, then press **L3 + R3** to flush the card and return to RetroRSX.
+The Quick Menu, save states and RetroArch filters are unavailable.
+
+**Back up the shared memory card before uninstalling RetroRSX.** All users of this installation share
+`/dev_hdd0/game/RRSX00001/USRDIR/gamecube/saves/MemoryCardA.raw`. Older test builds used a different card.
+If a previous GameCube playlist opens PlayCube, back up and remove that list, then restart RetroRSX.
+
+Expect slowdowns, audio gaps and graphics errors. The PS3 uses the recompiler by default.
+For RPCS3, create an empty file named `interpreter` in `USRDIR/gamecube` to use the slower interpreter
+and enable `player.log` for diagnostics.
+
+### Dreamcast
+
+Dreamcast games run in the NotDC core. **This is experimental:** this version of its engine has not been played on a PS3 yet.
+Games may be slow, have sound or picture errors, or not start.
+
+1. Copy your own BIOS, `dc_boot.bin` (exactly 2 MB), to `/dev_hdd0/game/RRSX00001/USRDIR/system/dc/`. Create `dc` if it's missing.
+   Your `dc_flash.bin` (128 KB) can go there too; it is optional.
+2. Copy your games to `ROMS/dreamcast` on a FAT32, NTFS or exFAT drive, or on the internal drive: `.gdi`, `.cdi`, `.chd`, or a `.cue`
+   with its `.bin` files. FAT32 can't hold files of 4 GB or more; Dreamcast discs are smaller.
+3. Restart RetroRSX and open the Dreamcast list. Fill it with **Settings → Playlists → Manage Playlists → Refresh All Playlists**.
+
+- **Buttons:** Cross is A, Circle B, Square X, Triangle Y. L2 and R2 are the triggers; L1 and R1 press them all the way.
+- **Saving:** games save to a memory card (VMU) file in RetroRSX's saves folder, the same one for all games. There are no save states.
+- **Speed:** keep **Quick Menu → Core Options → Processor** on Recompiler and **SPUs** on On. The Interpreter runs at about half speed even in a
+  simple test, so use it only to find out why a game doesn't start.
+- **If a game freezes or shows a black screen:** set **Quick Menu → Core Options → Memory access by page fault** to Off and start the game again.
+- Not tested: HEN, rumble.
+
 ## Save and resume
 
 **In-game saves** use the game's own save feature. Save normally, close content

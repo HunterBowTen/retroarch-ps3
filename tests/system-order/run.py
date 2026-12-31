@@ -57,6 +57,14 @@ mine = [NES, MD, GBA, SNES, DOS, PSX, N64, "My hacks", "Arcade favourites"]
 start = [N64, PSX, DOS, SNES, GBA, MD, NES, "Arcade favourites", "My hacks"]
 check("no saved order: popular systems first, the user's own lists by name after them", menu(mine) == start)
 check("no saved order: no file is written", not ORDER.exists())
+GC = "Nintendo - GameCube"
+if f'{{\n   "{GC}",' in Path(RA + "/retrorsx/system_order.c").read_text():
+    check("no saved order: GameCube is first", menu(mine + [GC]) == [GC] + start)
+    ORDER.write_text("\n".join([PSX, N64]) + "\n")
+    check("an older saved order: GameCube still goes first", menu([N64, PSX, GC]) == [GC, PSX, N64])
+    reset()
+else:
+    print("skip  GameCube first: not in this RetroArch")
 
 saved, now = move(start, GBA, 3)
 check("a system moved up one place", saved and now == [N64, PSX, DOS, GBA, SNES, MD, NES, "Arcade favourites", "My hacks"])

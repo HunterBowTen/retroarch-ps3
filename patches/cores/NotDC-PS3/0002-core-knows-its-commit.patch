@@ -1,0 +1,21 @@
+Subject: The core knows its NotDC commit
+
+NotDC.cfg holds every setting with the value of the day it was written, so the better defaults of a newer NotDC would
+never reach a console that ran an older core. The core sets such a file aside (src/dreamcast-core/libretro.cpp); for
+that, and for its log, Makefile.libretro hands it the commit it is built from.
+
+Upstream: not sent (RetroRSX only)
+---
+diff --git a/Makefile.libretro b/Makefile.libretro
+index 90fd443..d40f303 100644
+--- a/Makefile.libretro
++++ b/Makefile.libretro
+@@ -8,6 +8,8 @@ LEFT_OUT := ps3/ps3_main ps3/ps3_menu ps3/ps3_ui ps3/ps3_ui_assets ps3/ps3_shot
+ CORE_OBJS := $(filter-out $(patsubst %,$(BUILD)/%.o,$(LEFT_OUT)),$(OBJS)) \
+              $(patsubst %,$(BUILD)/core/%.o,libretro video_core audio_core input_core inflate)
+ CORE_INC := -I$(CORE) -Idc -I$(RETROARCH)/libretro-common/include
++# The NotDC commit this core is built from: for its log, and for NotDC.cfg (src/dreamcast-core/libretro.cpp)
++CORE_INC += -DNOTDC_COMMIT=\"$(or $(shell git rev-parse --short=7 HEAD 2>/dev/null),unknown)\"
+ # deps/chdr finds the core's zlib.h
+ CFLAGS += -I$(CORE)
+ # Data in few sections, so the core's TOC stays small (RetroRSX's docs/internal/toc-limit.md)

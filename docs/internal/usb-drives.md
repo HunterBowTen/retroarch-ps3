@@ -42,6 +42,8 @@ drive, so only a PS3 can test it.
   library; everything else goes to the saved entry, unchanged. Writes, `O_CREAT`/`O_TRUNC`/`O_APPEND`,
   `unlink`, `rename`, `mkdir` and the other changing calls fail with `EROFS`. One recursive lwmutex guards
   the library. Limits: 64 open files and 16 open directories on the drives, 16 volumes.
+- **The GameCube player** (`src/gamecube-player`) links the same library and scans by itself: it is no core, so RetroArch's
+  scan is not in its process.
 - **VFS:** RetroArch's `vfs_implementation.c` calls `sysFsStat`, `sysFsOpendir`, `sysFsReaddir` and
   `sysFsClosedir` directly, which skips newlib. Patch 0030 `#define`s those four to the library's
   `ps3_usb_fs_*`, which pass every other path to the real call. File opens in the VFS already go through
@@ -104,8 +106,8 @@ seconds. It runs on Linux directly, and on a Mac in Docker (`tests/usb-drives/Do
 ntfs-3g, exfatprogs, dosfstools, fdisk and gdisk). The approach is PKG Manager's, from its "Synthetic drive tests
 for PS3 homebrew" write-up, and its stand-ins for the PS3's storage calls are reused.
 
-- **What runs:** `src/usb-drives` and libntfs_ext's and FatFs's sources from `build/src`, unchanged. Only the
-  PS3 is replaced:
+- **What runs:** `src/usb-drives` and libntfs_ext's and FatFs's sources from `build/src`, as the PS3 build
+  compiles them (libntfs_ext with [our patches](../../patches/libntfs_ext/)). Only the PS3 is replaced:
   - [`tests/usb-drives/shim/`](../../tests/usb-drives/shim/) holds stand-ins for PSL1GHT's headers;
   - `lv2_host.c` serves the USB storage system calls from image files;
   - `host_syscalls.c` gives newlib's `__syscalls` table and the sysFs calls to the host, as PSL1GHT gives them
@@ -116,7 +118,10 @@ for PS3 homebrew" write-up, and its stand-ins for the PS3's storage calls are re
 - **Images** ([`make-images.sh`](../../tests/usb-drives/make-images.sh)), made fresh each run without mounting:
   - NTFS on MBR, GPT (one and two partitions), 4096-byte sectors, hibernated, and one claiming 2³² sectors;
   - exFAT on MBR and with no partition table;
-  - FAT32, and a drive with FAT32, NTFS and exFAT side by side.
+  - FAT32, and a drive with FAT32, NTFS and exFAT side by side;
+  - NTFS with entries a listing cannot read: names no path can spell (a slash or a NUL in them, half of a
+    surrogate pair) and an entry whose file record is not in use; a name with a colon; unusual names that
+    must list. `ntfs-put --raw` makes a name from UTF-16 code units.
   
   The files on them: a name in three scripts, a folder eight levels deep, a folder of 150 files, and a 5 GiB
   sparse NTFS file with data past 4 GiB. Two helpers put the files there:
@@ -140,10 +145,14 @@ for PS3 homebrew" write-up, and its stand-ins for the PS3's storage calls are re
   - a drive pulled out and plugged back in with no scan in between, then opened, listed and scanned;
   - a drive failing mid-read;
   - the 64-file limit;
+  - a folder with an entry that cannot be read: the rest is listed, and the log names the entry once;
+  - a name with a colon lists and opens;
   - unmounting and scanning again.
 - **Shown to catch faults:** each of these was broken on purpose once, and its test failed:
   - the write refusal (with it off, the read-only mount still wrote nothing);
   - the GPT parser;
+  - the two libntfs_ext patches: without them the folders with an unreadable entry did not open, and the
+    one with a colon in a name read as empty;
   - the 2 TiB guard. Without it, libntfs_ext **loops forever** mounting the volume that claims 2³² sectors.
     On a PS3 that would freeze RetroRSX at startup, so the guard is needed for more than wrong data. The
     runner gives the tests 5 minutes so that a hang fails the run.

@@ -7,6 +7,7 @@
 #   ntfs-4k.img     MBR in 4096-byte sectors, NTFS with 4096-byte sectors
 #   ntfs-hiber.img  MBR, NTFS left hibernated by Windows (hiberfil.sys starting "hibr")
 #   ntfs-2tb.img    MBR, NTFS whose boot sector claims 2^32 sectors: past 2 TiB, must stay hidden
+#   ntfs-odd.img    MBR, NTFS "RRSX ODD": folders with entries a listing cannot read, or once could not (below)
 #   exfat-mbr.img   MBR, exFAT "RRSX EXFAT": the full set of files
 #   exfat-sfd.img   exFAT "RRSX SFD" on the whole drive, no partition table: the full set of files
 #   fat32.img       MBR, FAT32: the PS3 mounts it itself
@@ -129,6 +130,45 @@ with open("ntfs-2tb.img", "r+b") as f:
     f.seek(2048 * 512 + 0x28)
     f.write(struct.pack("<Q", 1 << 32))
 EOF
+
+# NTFS with odd entries, each folder with ordinary files (ok1.txt, ok2.txt) beside them:
+#   odd/names   five names no path can spell: a slash in it, a NUL in it, halves of a surrogate pair
+#   odd/record  "gone", an entry whose file record is not in use (as a copy that was cut short can leave)
+#   odd/colon   "a:b", a colon in the name (what a Mac stores for a slash typed in the Finder)
+#   odd/fine    names that are unusual but must list: two that differ in case only, a dot and a space at the
+#               end, a Mac's service files, an emoji, 255 characters of three bytes each in UTF-8
+ntfs p1 62 2048 "RRSX ODD"
+for d in names record colon fine; do
+    "$tools/ntfs-put" p1 ref/a.txt "/odd/$d/ok1.txt"
+    "$tools/ntfs-put" p1 ref/b.txt "/odd/$d/ok2.txt"
+done
+"$tools/ntfs-put" p1 --raw /odd/names 0061 002f 0062 >/dev/null
+"$tools/ntfs-put" p1 --raw /odd/names 0061 0000 0062 >/dev/null
+"$tools/ntfs-put" p1 --raw /odd/names d800 0078 >/dev/null
+"$tools/ntfs-put" p1 --raw /odd/names dc00 >/dev/null
+"$tools/ntfs-put" p1 --raw /odd/names 007a 002f >/dev/null
+gone="$("$tools/ntfs-put" p1 --raw /odd/record 0067 006f 006e 0065)"
+"$tools/ntfs-put" p1 ref/test.nes "/odd/colon/a:b"
+for n in Read READ "dot." "s " .DS_Store ._ok1.txt "😀" "$(python3 -c 'print("日" * 255)')"; do
+    "$tools/ntfs-put" p1 ref/a.txt "/odd/fine/$n"
+done
+# The file record of "gone" marked not in use; its entry stays in the folder's index.
+python3 - "$gone" <<'EOF'
+import struct, sys
+n = int(sys.argv[1])
+with open("p1", "r+b") as f:
+    boot = f.read(512)
+    sector, per_cluster = struct.unpack_from("<HB", boot, 0x0B)
+    at = struct.unpack_from("<Q", boot, 0x30)[0] * per_cluster * sector + n * 1024
+    f.seek(at)
+    record = f.read(1024)
+    # the MFT of a new, small volume is in one piece, so record n is n records in
+    assert record[:4] == b"FILE" and struct.unpack_from("<I", record, 0x2C)[0] == n
+    f.seek(at + 0x16)
+    f.write(struct.pack("<H", struct.unpack_from("<H", record, 0x16)[0] & ~1))
+EOF
+part dos ntfs-odd.img 64 "2048:126976:7"
+put ntfs-odd.img 2048 p1 512
 
 # exFAT on MBR, and on the whole drive, with the full set.
 truncate -s $((62 * MB)) p1

@@ -37,6 +37,9 @@ a drive you also use with a computer, and files can be larger than 4 GiB.
   NTFS partition larger than that is not shown at all. On a larger exFAT drive, a
   game stored past that point fails to load.
 - A Windows drive left hibernated by Fast Startup can still be read.
+- A damaged entry on an NTFS drive (one left by a copy that was cut short, or with a name no path can spell)
+  is left out of its folder's list; the rest of the folder shows. The log has a line starting
+  `NTFS: skipped an entry` for it.
 - You can plug a drive in, or pull it out and put it back, while RetroRSX runs: its games start
   from your lists, *Refresh Playlist* works, and the drive appears the next time you open
   *Load Content*. A new system list for it needs a restart. A game that is running when its
@@ -122,6 +125,8 @@ a particular game has been tested. See the [PS3 results](cores.md) for coverage.
 | --- | --- | --- | --- |
 | `psx/` | PlayStation | PCSX-ReARMed | cue + bin, chd, pbp |
 | `n64/` | Nintendo 64 | Salsa64 ([what works](nintendo-64.md)) | z64, n64, v64 |
+| `gamecube/` | GameCube | [HarissaCube player](playing-games.md#gamecube), full package | iso, gcm, ciso |
+| `dreamcast/` | Dreamcast | NotDC ([set-up](playing-games.md#dreamcast)) | gdi, cue + bin, cdi, chd |
 | `snes/` | SNES / Super Famicom | Snes9x, Snes9x 2010 | sfc, smc |
 | `nes/` | NES / Famicom | Nestopia, FCEUmm | nes, fds |
 | `megadrive/` | Mega Drive / Genesis | Genesis Plus GX, PicoDrive | md, bin, gen, smd |

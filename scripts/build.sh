@@ -155,7 +155,7 @@ build_usb_drives() {
   # every object. The rest with ours.
   local ntfs_cflags="-O2 -mcpu=cell -fno-builtin -fno-exceptions -DBIGENDIAN -DPS3_GEKKO -DHAVE_CONFIG_H -ffreestanding --std=gnu99 -fgnu89-inline -w -I$ntfs/include -I$ntfs/source -I$PS3DEV/ppu/include"
   local own_cflags="-O2 -mcpu=cell -Wall -std=gnu99 -I$obj/fatfs -I$obj/inc -I$ROOT/src/usb-drives -I$PS3DEV/ppu/include"
-  key="$LIBNTFS_COMMIT $FATFS_SHA256 $(cat "$ROOT"/src/usb-drives/* | shasum -a 256 | cut -c1-16) no-ps3_io $ntfs_cflags $own_cflags $TOOLCHAIN_ID"
+  key="$LIBNTFS_COMMIT $(patch_id "$ROOT/patches/libntfs_ext") $FATFS_SHA256 $(cat "$ROOT"/src/usb-drives/* | shasum -a 256 | cut -c1-16) no-ps3_io $ntfs_cflags $own_cflags $TOOLCHAIN_ID"
   if [ -f "$USB_DRIVES/libps3usbdrives.a" ] && [ "$(cat "$USB_DRIVES/key" 2>/dev/null)" = "$key" ]; then
     return 0
   fi
@@ -636,8 +636,7 @@ new_stage() {
 
 pack() {
   local stage="$1" pkg_file="$2"
-  rm -f "$pkg_file"
-  pkg --contentid "$CONTENT_ID" "$stage/" "$pkg_file" > "$LOGS/pkg.log" 2>&1 ||
+  python3 -I "$ROOT/scripts/pack.py" "$stage" "$pkg_file" "$CONTENT_ID" "$PSL1GHT_COMMIT" > "$LOGS/pkg.log" 2>&1 ||
     { show_tail "$LOGS/pkg.log"; die "packing $(basename "$pkg_file") failed"; }
   say "done: $pkg_file ($(du -h "$pkg_file" | cut -f1 | tr -d ' '))"
 }
@@ -696,6 +695,11 @@ if [ -n "$systems" ]; then
     ( cd "$zipdir" && zip -q -r "$DIST/cores/${core}_libretro_psl1ght.zip" . ) ||
       die "zipping $core failed"
   done
+  if [ "$label" = full ]; then
+    say "GameCube: building the standalone HarissaCube player"
+    bash "$ROOT/scripts/gamecube-player.sh" "$stage/USRDIR" > "$LOGS/gamecube.log" 2>&1 ||
+      { show_tail "$LOGS/gamecube.log"; die "could not package the GameCube player"; }
+  fi
   pack "$stage" "$PKG_BASE-$label.pkg"
   # The Core Downloader's files: each core's SELF alone in a zip, and the list of them
   # with each SELF's CRC (what the updater compares with an installed core).

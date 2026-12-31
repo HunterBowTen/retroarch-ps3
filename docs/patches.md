@@ -1,6 +1,6 @@
 # RetroRSX's changes to RetroArch and the cores
 
-RetroRSX 0.3.0 is based on RetroArch commit
+RetroRSX 0.4.0 is based on RetroArch commit
 [`677d663`](https://github.com/libretro/RetroArch/commit/677d663b1c7cf982018f75ad91edba1102614a90)
 from 16 December 2026.
 
@@ -210,9 +210,9 @@ needs testing because of the loop errors below.
 - **neocd_libretro** — [0001-psl1ght-own-stol](../patches/cores/neocd_libretro/0001-psl1ght-own-stol.patch), [0002-psl1ght-unhide-vsnprintf](../patches/cores/neocd_libretro/0002-psl1ght-unhide-vsnprintf.patch)
 - **nestopia** — [0001-ps3-stdint-limits](../patches/cores/nestopia/0001-ps3-stdint-limits.patch)
 - **Salsa64** — [0001-libretro-core](../patches/cores/Salsa64/0001-libretro-core.patch): Salsa64's engine as the Nintendo 64 core; its libretro side is `src/n64-core`, and three GPLv2-only files are left out
-- **NotDC-PS3** — [0001-libretro-core](../patches/cores/NotDC-PS3/0001-libretro-core.patch): NotDC as a core; its libretro side is `src/dreamcast-core`. Not in the packages yet
+- **NotDC-PS3** — [0001-libretro-core](../patches/cores/NotDC-PS3/0001-libretro-core.patch): NotDC as a core; its libretro side is `src/dreamcast-core`. [0002-core-knows-its-commit](../patches/cores/NotDC-PS3/0002-core-knows-its-commit.patch): the core gets the NotDC commit it is built from, to set aside a settings file that an older NotDC wrote. [0003-flash-save-keeps-the-running-values](../patches/cores/NotDC-PS3/0003-flash-save-keeps-the-running-values.patch): the region, language and TV system chosen for a disc stay in the running console after the flash is saved; the core saves it after the first field, and the BIOS then read the flash file's own values, PAL for a disc of the USA with a European flash file. [0004-flash-follows-the-discs-own-area](../patches/cores/NotDC-PS3/0004-flash-follows-the-discs-own-area.patch): that choice reads the area symbols the disc has, not the "JUE" the image reader hands to the BIOS, so a disc of Europe alone gets PAL
 - **pcsx_rearmed** — [0001-dynarec-init-fallback](../patches/cores/pcsx_rearmed/0001-dynarec-init-fallback.patch), [0002-psl1ght-maxpathlen](../patches/cores/pcsx_rearmed/0002-psl1ght-maxpathlen.patch), [0003-lightrec-elfv1-function-descriptors](../patches/cores/pcsx_rearmed/0003-lightrec-elfv1-function-descriptors.patch), [0004-cdrom-retry-io-error](../patches/cores/pcsx_rearmed/0004-cdrom-retry-io-error.patch)
-- **picodrive** — [0001-ps3-optional-ps3mapi](../patches/cores/picodrive/0001-ps3-optional-ps3mapi.patch), [0002-ps3-sh2-recompiler](../patches/cores/picodrive/0002-ps3-sh2-recompiler.patch)
+- **picodrive** — [0001-ps3-optional-ps3mapi](../patches/cores/picodrive/0001-ps3-optional-ps3mapi.patch), [0002-ps3-sh2-recompiler](../patches/cores/picodrive/0002-ps3-sh2-recompiler.patch), [0003-ps3-say-when-32x-is-slow](../patches/cores/picodrive/0003-ps3-say-when-32x-is-slow.patch)
 - **ps3-dosbox** — [0001-psl1ght-right-stick-mouse](../patches/cores/ps3-dosbox/0001-psl1ght-right-stick-mouse.patch)
 - **scummvm** — [0001-ps3-fix-build](../patches/cores/scummvm/0001-ps3-fix-build.patch)
 - **stella** — [0001-psl1ght-set-cc](../patches/cores/stella/0001-psl1ght-set-cc.patch)
@@ -223,3 +223,4 @@ needs testing because of the loop errors below.
 - [Core metadata · 0002-fbneo-segas32](../patches/core-info/0002-fbneo-segas32.patch)
 - [Core metadata · 0003-notdc](../patches/core-info/0003-notdc.patch)
 - [Core metadata · 0004-bluemsx-colecovision-bios](../patches/core-info/0004-bluemsx-colecovision-bios.patch)
+- **libntfs_ext** (NTFS drives; applied by `scripts/fetch-usb-drives.sh`) — [0001-unreadable-entry-does-not-hide-its-folder](../patches/libntfs_ext/0001-unreadable-entry-does-not-hide-its-folder.patch): a folder with one entry that cannot be read (a name no path can spell, a file record that cannot be opened) is listed without that entry, and the log names it; before, the folder did not open. [0002-colon-in-a-file-name](../patches/libntfs_ext/0002-colon-in-a-file-name.patch): a file with a colon in its name opens

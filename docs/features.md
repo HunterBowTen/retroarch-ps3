@@ -10,9 +10,10 @@ To set one up, see [configure the main features](configuring.md).
 
 | Feature | What you get | Checked on | More |
 | --- | --- | --- | --- |
-| 46 cores | Consoles, handhelds, arcade, computers and game engines | PS3: 38 of 48 system and core pairs | [Systems and cores](cores.md) |
+| 47 cores | Consoles, handhelds, arcade, computers and game engines | PS3: 38 of 49 system and core pairs | [Systems and cores](cores.md) |
 | PlayStation at full speed | PCSX-ReARMed with a working recompiler: 60 FPS in a 3D game | PS3 | [Choosing a core](playing-games.md#choosing-a-core) |
-| 32X at full speed | PicoDrive with a working recompiler: 60 FPS, 30 without it. Needs Cobra, or HEN (speed on HEN not measured yet) | PS3 (one game) | [Choosing a core](playing-games.md#choosing-a-core) |
+| 32X at full speed | PicoDrive with a working recompiler: 60 FPS, 30 without it. Needs Cobra: on HEN the recompiler stays off | PS3 (one game) | [Choosing a core](playing-games.md#choosing-a-core) |
+| Dreamcast (experimental) | NotDC's engine as a core, with its recompiler. Needs your own BIOS | Not on a PS3 yet with this version of the engine; RPCS3 (a test program) | [Dreamcast](playing-games.md#dreamcast) |
 | Save states | Save and load anywhere, with a small screenshot | PS3 (loading hung in mGBA and Beetle VB on 19 December; not seen again on the 21st, cause unknown) | [Save and resume](playing-games.md#save-and-resume) |
 | Resume where you left off | 17 cores save on exit and load on start | PS3 for 15 cores; ProSystem and Handy in RPCS3 only | [Resume](online.md#resume-where-you-left-off) |
 | Rewind | Hold a button to play backwards | PS3: full speed on NES, SNES, Mega Drive and Game Boy | [Rewind](online.md#rewind) |

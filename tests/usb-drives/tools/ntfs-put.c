@@ -3,6 +3,9 @@
 // folders first; ntfscp can't make folders. With OFFSET the data is written at that byte offset, leaving a hole
 // before it: NTFS stores the hole sparse, so a file of several GiB fits in a small image.
 // ntfs-put VOLUME --mkdir /PATH makes just the folders.
+// ntfs-put VOLUME --raw /FOLDER HEX... makes an empty file in the folder whose name is those UTF-16 code units
+// (hexadecimal), whatever they are: a name no path could spell, such as half of a surrogate pair. Prints the
+// number of the file's MFT record.
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -54,12 +57,21 @@ static ntfs_inode* folder(const char* path) {
 
 int main(int argc, char** argv) {
     if (argc < 4) {
-        fprintf(stderr, "usage: ntfs-put VOLUME LOCAL /PATH [OFFSET] | VOLUME --mkdir /PATH\n");
+        fprintf(stderr, "usage: ntfs-put VOLUME LOCAL /PATH [OFFSET] | VOLUME --mkdir /PATH | VOLUME --raw /FOLDER HEX...\n");
         return 2;
     }
     if (!(vol = ntfs_mount(argv[1], 0))) die(argv[1]);
     if (!strcmp(argv[2], "--mkdir")) {
         ntfs_inode_close(folder(argv[3]));
+    } else if (!strcmp(argv[2], "--raw")) {
+        ntfschar uname[255];
+        int ulen = 0;
+        ntfs_inode *dir = folder(argv[3]), *file;
+        for (int i = 4; i < argc && ulen < 255; i++) uname[ulen++] = cpu_to_le16((u16)strtoul(argv[i], NULL, 16));
+        if (!ulen || !(file = ntfs_create(dir, const_cpu_to_le32(0), uname, (u8)ulen, S_IFREG))) die("raw name");
+        printf("%llu\n", (unsigned long long)file->mft_no);
+        ntfs_inode_close(file);
+        ntfs_inode_close(dir);
     } else {
         char parent[4096];
         const char* slash = strrchr(argv[3], '/');

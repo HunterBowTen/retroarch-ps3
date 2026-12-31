@@ -1,12 +1,12 @@
 # RetroRSX
 
-[![Downloads][img_downloads]][app_downloads] [![Release][img_latest]][app_latest] [![License][img_license]][app_license]
+[![Downloads][img_downloads]][app_downloads] [![Release][img_latest]][app_latest] [![License][img_license]][app_license] [![PSX-Place][img_psxplace]][app_psxplace]
 
 RetroRSX is a fork of [RetroArch](https://github.com/libretro/RetroArch) for the PlayStation 3.
 Browse games by system in Ozone, download box art as you scroll, or switch to the PS3-style XMB menu.
 RetroRSX installs alongside the official version and keeps its cores, settings and saves separate.
 
-**[Download 0.3.0 (full)][pkg]** · [Release notes][app_latest] · [Supported systems](docs/cores.md) · [Features](docs/features.md) · [Screenshots](docs/features.md#screenshots)
+**[Download 0.4.0 (full)][pkg]** · [Release notes][app_latest] · [Supported systems](docs/cores.md) · [Features](docs/features.md) · [Screenshots](docs/features.md#screenshots)
 
 ![RetroRSX in the Ozone menu](docs/screenshots/menu-ozone.png)
 
@@ -14,7 +14,7 @@ RetroRSX installs alongside the official version and keeps its cores, settings a
 
 You need a PS3 that can install homebrew packages. Custom firmware (CFW) and HEN are both supported.
 
-- **Full package** (~250 MB) includes all 46 cores and Mr.Boom.
+- **Full package** (~250 MB) includes all 47 cores and Mr.Boom.
 - **[Portable package][pkg_portable]** (~10 MB) includes just the menu. [Download cores](docs/online.md#core-downloader) as you need them.
 
 [Back up your saves](docs/updating.md#back-up-first) before updating.
@@ -32,6 +32,11 @@ Some systems also need [BIOS files](docs/bios.md).
 
 ### Notes
 
+- **Nintendo GameCube games now play on the PS3.** The full package includes a player built on the engine of [HarissaCube](https://github.com/kernel64/HarissaCube) by Mohamed Aymen.
+  Put your discs in `ROMS/gamecube` on a FAT32, NTFS or exFAT drive: **Nintendo - GameCube** is the first system in the menu. A game runs outside the menu, and **L3 + R3** brings you back.
+  Lighter games reach full speed; demanding ones run below it. [How to play](docs/playing-games.md#gamecube)
+- **Sega Dreamcast joins as an experimental core,** built on the engine of [NotDC](https://github.com/Mayo1970/NotDC-PS3) by Mayo1970. It needs your own BIOS,
+  and this version has not been played on a PS3 yet: games may be slow or not start. [Set-up](docs/playing-games.md#dreamcast)
 - **Play games from a computer on your home network.** RetroRSX reads a [ps3netsrv](docs/ps3netsrv.md) share, the server webMAN MOD uses:
   set it up in **PS3 Net Server** in the main menu; the games stay on the computer, show up in **Load Content** as `/ps3net:/` and can be added to your systems' lists, marked **[ps3net]**. Read-only, no password: home network only.
   Tested over Wi-Fi with cartridge games and PlayStation disc games. [Set it up](docs/ps3netsrv.md#set-it-up)
@@ -41,7 +46,7 @@ Some systems also need [BIOS files](docs/bios.md).
 - **DOS games are played with the PS3 controller. A keyboard is no longer required.** The buttons are the keys DOS games expect
   (arrows, Enter, Esc, Ctrl, Alt, Space), the right stick is the mouse, and **Select** opens a keyboard on the screen for every other key.
   [The buttons](docs/cores.md#dos-with-a-gamepad)
-- Sega 32X games now run up to three times faster, at 60 FPS. Needs custom firmware with Cobra, or HEN (speed on HEN not measured yet).
+- Sega 32X games now run up to three times faster, at 60 FPS. Needs custom firmware with Cobra. On HEN they run at about half that speed, and RetroRSX says so on the screen.
   [Test results](docs/cores.md#consoles-and-handhelds)
 - **CRT TV Picture (480i, Steadier)** makes games flicker less on a real tube TV, handheld games most of all. It draws every line of the
   game twice, so both halves of the TV's interlaced picture match. Connect the PS3 with an AV cable at 480i or 576i, then turn it on in the
@@ -69,11 +74,13 @@ Interactive Entertainment. RetroArch is a trademark of libretro. [Credits](docs/
 
 Brewology forum: [HunterBowTen](https://www.brewology.com/forum/memberlist.php?mode=viewprofile&u=405726)
 
-[pkg]: https://github.com/HunterBowTen/retroarch-ps3/releases/latest/download/retrorsx-0.3.0-full.pkg
-[pkg_portable]: https://github.com/HunterBowTen/retroarch-ps3/releases/latest/download/retrorsx-0.3.0-portable.pkg
+[pkg]: https://github.com/HunterBowTen/retroarch-ps3/releases/latest/download/retrorsx-0.4.0-full.pkg
+[pkg_portable]: https://github.com/HunterBowTen/retroarch-ps3/releases/latest/download/retrorsx-0.4.0-portable.pkg
 [app_downloads]: https://github.com/HunterBowTen/retroarch-ps3/releases
 [app_latest]: https://github.com/HunterBowTen/retroarch-ps3/releases/latest
 [app_license]: LICENSE
+[app_psxplace]: https://www.psx-place.com/resources/retrorsx.1961/
 [img_downloads]: https://img.shields.io/github/downloads/HunterBowTen/retroarch-ps3/total.svg?maxAge=3600
 [img_latest]: https://img.shields.io/github/release/HunterBowTen/retroarch-ps3.svg?maxAge=3600
 [img_license]: https://img.shields.io/github/license/HunterBowTen/retroarch-ps3.svg?maxAge=2592000
+[img_psxplace]: https://img.shields.io/badge/PSX--Place-RetroRSX-blue.svg

@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-only
  *
- * EXPERIMENT for private use: HarissaCube's GameCube engine as a libretro core. HarissaCube is GPLv2 only and
+ * HarissaCube for the standalone PS3 player. The optional private link uses GPLv2-only HarissaCube and
  * RetroArch GPLv3, so a build of both must not be passed on. See docs/internal/gamecube-core-next.md.
  *
  * The picture is drawn on the RSX (rsx_gx.cpp) or by the engine itself, in software, which is very slow.
@@ -12,7 +12,9 @@
 #include "gx/cx_gx.h"
 #include "hw/cx_hw.h"
 #include "jit/cx_jit.h"
+#include "system/cx_profile.h"
 #include "draw_thread.h"
+#include "ps3_window.h"
 #include "rsx_gx.h"
 
 #include <stdarg.h>
@@ -43,8 +45,8 @@ static uint64_t due;
 static uint64_t t_emulate, t_picture, t_line;
 static int16_t sound[2 * RATE / 10];
 static unsigned sound_frames, phase;
-static u64 zelda_ticks, was[7];
-static unsigned zelda_mails;
+static u64 zelda_ticks, ax_ticks, was[7];
+static unsigned zelda_mails, ax_lists;
 static bool boot_failed;
 
 static void say(enum retro_log_level level, const char *fmt, ...)
@@ -91,6 +93,15 @@ void cx_zelda_mail(CxSystem *s, u32 mail)
 	zelda_mails++;
 }
 
+void engine_ax_command_list(CxSystem *, u32, u32);
+void cx_ax_command_list(CxSystem *s, u32 addr, u32 size)
+{
+	const u64 start = ticks();
+	engine_ax_command_list(s, addr, size);
+	ax_ticks += ticks() - start;
+	ax_lists++;
+}
+
 /* Since the last call, in ms per field. "commands" holds all work of the graphics chip, drawing too; it happens while the
  * processor's code runs, so it is part of "code". */
 static void profile(uint32_t n)
@@ -98,7 +109,10 @@ static void profile(uint32_t n)
 	if (zelda_mails)
 		say(RETRO_LOG_INFO, "Zelda DSP: %.3f ms per field (%u messages in %u fields)",
 		    (double)zelda_ticks * 1000 / sysGetTimebaseFrequency() / n, zelda_mails, n);
-	zelda_ticks = zelda_mails = 0;
+	if (ax_lists)
+		say(RETRO_LOG_INFO, "AX DSP: %.3f ms per field (%u command lists in %u fields)",
+		    (double)ax_ticks * 1000 / sysGetTimebaseFrequency() / n, ax_lists, n);
+	zelda_ticks = zelda_mails = ax_ticks = ax_lists = 0;
 	const CxJitStats *t = sys->jit ? &sys->jit->stats : NULL;
 	const u64 now[7] = { t ? t->ticksRun : 0, t ? t->ticksCompile : 0, t ? t->ticksHelper : 0, t ? t->ticksInterp : 0,
 	                     t ? t->ticksEvents : 0, sys->gpu.ticksParse, t ? t->blocksCompiled : 0 };
@@ -110,6 +124,9 @@ static void profile(uint32_t n)
 	}
 	say(RETRO_LOG_INFO, "ms per field: code %.1f, compile %.1f, helpers %.1f, interpreter %.1f, events %.1f, commands %.1f; blocks %llu",
 	    ms[0], ms[1], ms[2], ms[3], ms[4], ms[5], (unsigned long long)now[6]);
+	if (t && sys->jit->fastMem)
+		say(RETRO_LOG_INFO, "fastmem: %llu accesses sent to the slow way so far (%u faults), %u sites known",
+		    (unsigned long long)t->fmFaults, (unsigned)ps3_window_stats.faults, (unsigned)sys->jit->fmLearnCount);
 	if (draw_thread_on())
 	{
 		u64 work, waited, full;
@@ -157,6 +174,12 @@ static void flush(void *at, u32 bytes)
 
 /* "Memory test" allocates the tables the recompiler needs and then runs the interpreter. */
 static CxJit *idle_jit;
+static bool option_is(const char *key, const char *value, bool otherwise)
+{
+	struct retro_variable v = { key, NULL };
+	return environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &v) && v.value ? !strcmp(v.value, value) : otherwise;
+}
+
 static bool recompiler_open(void)
 {
 	struct retro_variable v = { "harissacube_cpu", NULL };
@@ -178,14 +201,61 @@ static bool recompiler_open(void)
 	return true;
 }
 
+/* ---- fastmem: the game's memory in a window of addresses (ps3_window.cpp) ----
+ * The recompiler's code then reads and writes with no test of the address, and learns from the page faults which of
+ * its accesses go to the hardware. Those sites are kept in a file for each game, as HarissaCube's own program does:
+ * the next start compiles them the slow way at once. A game whose profile says "no fastmem" runs without it until it
+ * has such a file, with the sites it found the slow way. */
+static char sites_path[600];
+static u32 sites[16384];
+
+static u32 sites_load(CxJit *j)
+{
+	FILE *f = sites_path[0] ? fopen(sites_path, "rb") : NULL;
+	if (!f)
+		return 0;
+	const u32 n = (u32)fread(sites, 4, sizeof sites / 4, f);
+	fclose(f);
+	if (j)
+		cx_jit_fm_import(j, sites, n);
+	return n;
+}
+
+static void sites_save(void)
+{
+	CxJit *j = sys ? sys->jit : NULL;
+	if (!j || !j->fmLearnNew || !sites_path[0])
+		return;
+	const u32 n = cx_jit_fm_export(j, sites, sizeof sites / 4);
+	FILE *f = fopen(sites_path, "wb");
+	if (!f)
+		return;
+	fwrite(sites, 4, n, f);
+	fclose(f);
+	say(RETRO_LOG_INFO, "fastmem: %u hardware sites written to %s", (unsigned)n, sites_path);
+}
+
 /* What HarissaCube's own program for the Xbox 360 sets (platform/xbox360/main.cpp, StartGame) and cx_jit_init() leaves
  * off. The order counts: cx_jit_reset() makes the entry code again, which depends on some of these. */
-static void recompiler_setup(void)
+static void recompiler_setup(const CxGameProfile *profile)
 {
 	CxJit *j = sys->jit;
 	if (!j)
 		return;
-	j->checkStores = 0;
+	j->polyIC = profile->polyIC;
+	if (g_cxWindow && sys->bus.ram == g_cxWindow)
+	{
+		const u32 known = sites_load(j);
+		j->fastMem = !profile->noFastmem || known;
+		say(RETRO_LOG_INFO, "fastmem: %s, %u hardware sites known", j->fastMem ? "on" : "off for this game until its sites are known (the next start)", (unsigned)known);
+	}
+	j->checkStores = profile->codeCheck;
+	if (j->checkStores == 2)
+	{
+		cx_jit_ck_sites(j, profile->codeSites);
+		if (!j->ckSiteN)
+			j->checkStores = 1;
+	}
 	j->downCount = 1;
 	j->niFlush = 0;
 	j->noHpStores = 1;
@@ -404,6 +474,7 @@ void retro_set_environment(retro_environment_t cb)
 		{ "harissacube_drawing", "Drawing (restart the game); RSX|Software|Off" },
 		{ "harissacube_thread", "A second thread for drawing on the RSX (restart the game); On|Off" },
 		{ "harissacube_lists", "Display lists for the second thread (restart the game); In place|Copied" },
+		{ "harissacube_fastmem", "Memory without address tests, for the recompiler (restart the game); On|Off" },
 		{ NULL, NULL },
 	};
 	environ_cb = cb;
@@ -455,7 +526,7 @@ static void after_boot(void)
 	sys->audioSink = on_sound;
 	sys->audioStageLen = phase = sound_frames = 0;
 	fields = line_fields = field_done = shown = 0;
-	zelda_ticks = zelda_mails = 0;
+	zelda_ticks = zelda_mails = ax_ticks = ax_lists = 0;
 	memset(was, 0, sizeof was);
 	t_emulate = t_picture = 0;
 	due = t_line = sysGetSystemTime();
@@ -471,6 +542,8 @@ bool retro_load_game(const struct retro_game_info *game)
 	if (!game || !game->path || !environ_cb(RETRO_ENVIRONMENT_SET_PIXEL_FORMAT, &format))
 		return false;
 	say(RETRO_LOG_INFO, "memory left before the engine: %u KB", free_kb());
+	const bool window = option_is("harissacube_cpu", "Recompiler", false) && option_is("harissacube_fastmem", "On", true);
+	cx_bus_use_window(window);
 	if (!(sys = (CxSystem *)calloc(1, sizeof *sys)) || cx_system_init(sys))
 	{
 		say(RETRO_LOG_ERROR, "not enough memory: %u KB left", free_kb());
@@ -479,6 +552,10 @@ bool retro_load_game(const struct retro_game_info *game)
 		return false;
 	}
 	say(RETRO_LOG_INFO, "memory left with the engine: %u KB (its state: %u KB)", free_kb(), (unsigned)(sizeof *sys >> 10));
+	if (g_cxWindow && sys->bus.ram == g_cxWindow)
+		say(RETRO_LOG_INFO, "fastmem: the game's memory in a window at %08x, %u MB of addresses", (unsigned)(uintptr_t)g_cxWindow, (unsigned)(g_cxWindowSize >> 20));
+	else if (window)
+		say(RETRO_LOG_WARN, "fastmem: no window of addresses, the recompiler tests every access");
 	if (!recompiler_open())
 	{
 		say(RETRO_LOG_ERROR, "no memory for the recompiler: %u KB left", free_kb());
@@ -492,7 +569,7 @@ bool retro_load_game(const struct retro_game_info *game)
 		snprintf(path, sizeof path, "%s/gc", dir);
 		cx_system_load_fonts(sys, path);
 	}
-	recompiler_setup();
+
 	{
 		struct retro_variable v = { "harissacube_drawing", NULL };
 		const char *how = environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &v) && v.value ? v.value : "RSX";
@@ -518,8 +595,24 @@ bool retro_load_game(const struct retro_game_info *game)
 		say(RETRO_LOG_ERROR, "a Wii disc: needs 64 MB more than a PS3 has");
 		cx_disc_close(disc);
 	}
-	else if (!cx_system_boot_disc(sys, disc))
+	else
 	{
+		/* Apply code-write checks before compiling even the disc loader. */
+		char id[7] = {};
+		if (cx_disc_read(disc, 0, (u8 *)id, 6))
+			id[0] = 0;
+		const CxGameProfile *profile = cx_game_profile(id);
+		extern int g_cxDlCheck;
+		g_cxDlCheck = profile->dlCheck ? profile->dlCheck : 8;
+		sites_path[0] = 0;
+		if (id[0] && environ_cb(RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY, &dir) && dir)
+			snprintf(sites_path, sizeof sites_path, "%s/fastmem_%.6s.bin", dir, id);
+		recompiler_setup(profile);
+		if (cx_system_boot_disc(sys, disc))
+		{
+			say(RETRO_LOG_ERROR, "disc boot failed");
+			goto fail;
+		}
 		after_boot();
 		if (environ_cb(RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY, &dir) && dir)
 		{
@@ -529,6 +622,7 @@ bool retro_load_game(const struct retro_game_info *game)
 		say(RETRO_LOG_INFO, "running; memory left: %u KB", free_kb());
 		return true;
 	}
+fail:
 	recompiler_close();
 	cx_system_free(sys);
 	free(sys);
@@ -541,6 +635,7 @@ void retro_unload_game(void)
 	if (!sys)
 		return;
 	cx_memcard_flush(sys, 0);
+	sites_save();
 	context_destroy();
 	recompiler_close();
 	cx_system_free(sys);
@@ -597,6 +692,7 @@ void retro_run(void)
 	    (unsigned)fields, line_fields * 1e6 / (double)(t1 - t_line), t_emulate / (line_fields * 1e3), t_picture / (line_fields * 1e3), (unsigned)sys->cpu.pc,
 	    (unsigned long long)sys->gx->triangles, free_kb());
 	profile(line_fields);
+	sites_save();
 	t_line = t1;
 	t_emulate = t_picture = line_fields = 0;
 }

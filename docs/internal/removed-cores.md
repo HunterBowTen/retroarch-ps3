@@ -56,10 +56,12 @@ divided by how much faster RPCS3 ran two cores already measured on the console:
 
 Its row in `cores.txt` is commented out since 22 December 2026 (below).
 
-## Left for later: Dreamcast (25 December 2026)
+## Left for later, then put back: Dreamcast (25 to 28 December 2026)
 
-NotDC (`notdc`), marked `#later` in `cores.txt`. Sonic Adventure measured 49.9 of 50 FPS, but when the owner played on the PS3
-there were sound problems, frame drops and texture errors. Not ruled out: see [its next steps](dreamcast-core-next.md).
+NotDC (`notdc`) was marked `#later` in `cores.txt` on 25 December. Sonic Adventure measured 49.9 of 50 FPS, but when the owner played
+on the PS3 there were sound problems, frame drops and texture errors. On 28 December it went back into the build on a newer commit of
+its engine, for the owner's play test on the PS3: see [its next steps](dreamcast-core-next.md). If that test fails, take it out again
+the same way ([To take it out again](dreamcast-core-next.md#to-take-it-out-again)).
 
 ## Never compiled: marked `#nobuild` (22 December 2026)
 
@@ -144,3 +146,20 @@ With them out: 43 cores, 224 MB. The 7 alternates kept are FCEUmm, Snes9x 2010,
 Gambatte, gpSP, PicoDrive (Mega Drive; it is also the 32X core), FB Alpha 2012 Neo Geo
 and FB Alpha 2012 CPS-2: faster fallbacks and older arcade romsets.
 
+
+## PUAE 2021 as a second Amiga core: compiled, not measured (30 December 2026)
+
+A player reported on 28 December 2026 that PUAE runs A500 demos well below full speed in 0.3.0, and asked
+for PUAE 2021 (branch `2.6.1` of libretro-uae, `7a985e9`). The 50 FPS in `docs/cores.md` is the AROS start
+screen only.
+
+- The five patches in `patches/cores/libretro-uae` apply to the branch as they are.
+- It then needs two more fixes to compile for PSL1GHT: [puae2021-psl1ght.patch](puae2021-psl1ght.patch).
+  With them `make platform=psl1ght` gives `puae2021_libretro_psl1ght.a` (GCC 13.2).
+- Not done: linking it with RetroArch, any run in RPCS3 or on a PS3, and so any speed. Whether it is faster
+  than PUAE is unknown.
+- To build it: `scripts/build.sh` takes patches by repository, so it needs a way to give one core of a
+  repository extra patches, and a line in `cores.txt`:
+  `amiga 2 puae2021 https://github.com/libretro/libretro-uae.git 2.6.1 7a985e9314a97a27b300c87f5b609ccca14a8785 Makefile . -`.
+  A new core also changes the core totals that `scripts/check-docs.py` checks.
+- To judge it: Kickstart 1.3 (`kick34005.A500`) and A500 demo disks, the same ones in both cores.

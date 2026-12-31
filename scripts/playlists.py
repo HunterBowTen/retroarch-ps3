@@ -40,8 +40,7 @@ PLAYLISTS = [
     ("Sega - Mega-CD - Sega CD", "segacd", "megadrive", "cue|chd|m3u", True, False),
     ("Sega - SG-1000", "sg1000", "mastersystem", "sg", True, True),
     ("Sega - 32X", "sega32x", "32x", "32x", True, True),
-    # Left for a later release, with its row in cores.txt:
-    # ("Sega - Dreamcast", "dreamcast", "dreamcast", "gdi|cue|cdi|chd|mds|nrg", True, False),
+    ("Sega - Dreamcast", "dreamcast", "dreamcast", "gdi|cue|cdi|chd|mds|nrg", True, False),
     ("Nintendo - Nintendo 64", "n64", "n64", "z64|n64|v64", True, False),
     ("Sony - PlayStation", "psx", "psx", "cue|chd|pbp|m3u", True, False),
     ("NEC - PC Engine - TurboGrafx 16", "pcengine", "pce", "pce", True, True),
@@ -137,6 +136,19 @@ def builtin_playlist(emulator, title_id):
     # Only external launchers have internal_content_dir. It excludes NTFS and exFAT.
     return name, playlist_of(folder, path, info_field(info, "display_name"),
                              info_field(info, "supported_extensions"), True, False)
+
+
+def gamecube_player(title_id):
+    """Only full packages include the separate PS3 player, staged by gamecube-player.sh."""
+    core = "external_harissacube_libretro"
+    info = SOURCES / "gamecube-player" / (core + ".info")
+    path = f"/dev_hdd0/game/{title_id}/USRDIR/cores/{core}_psl1ght.SELF"
+    playlist = playlist_of("gamecube", path, info_field(info, "display_name"),
+                           info_field(info, "supported_extensions"), True, False)
+    # The player reads every drive RetroRSX does (it links src/usb-drives), so this is a list like a core's,
+    # with no internal_content_dir. RetroRSX keeps it in the menu when no drive has GameCube games.
+    playlist["keep_when_empty"] = True
+    return "Nintendo - GameCube", playlist
 
 
 def main():

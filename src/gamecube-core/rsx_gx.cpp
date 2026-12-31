@@ -667,13 +667,13 @@ static Texture *find_texture(const CxGxTex *t)
 		e->hash = cx_gx_tex_hash(t);
 		e->quick = cx_gx_tex_hash_quick(t, 64);
 	}
-	else if (e->checked != G.frame || e->inval != t->inval)
+	else if (e->checked != G.frame || e->inval != t->inval || e->gen != g_cxTexWriteGen)
 	{
 		/* Did the game change it? A look at a part of it, and now and then at more. */
 		const u64 quick = cx_gx_tex_hash_quick(t, 64);
 		bool changed = quick != e->quick;
 		e->used = G.frame;
-		if (!changed && (!((G.frame + (t->addr >> 5)) & 15) || e->gen != g_cxTexWriteGen))
+		if (!changed && (e->inval != t->inval || !((G.frame + (t->addr >> 5)) & 15) || e->gen != g_cxTexWriteGen))
 			changed = cx_gx_tex_hash(t) != e->hash;
 		if (changed && upload(e, t))
 		{

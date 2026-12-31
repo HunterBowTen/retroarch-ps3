@@ -95,6 +95,7 @@ Run what applies before you open the pull request. CI runs the first three by it
 | The start-up of the game lists | `scripts/playlists-test.sh` |
 | The import of old saves | `scripts/import-saves-test.sh` |
 | `src/external-emulators/` | `scripts/external-emulators-test.sh` |
+| The Dreamcast core's flash patches (0003, 0004) | `scripts/build.sh dreamcast`, then `scripts/dreamcast-flash-test.sh` |
 | A core, or anything that can cost speed | The game on a PS3: FPS over at least 10 seconds, and a few minutes of play with sound |
 
 The [PS3 test checklist](docs/ps3-test-checklist.md) lists what a release goes through.

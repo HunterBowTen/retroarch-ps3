@@ -42,6 +42,9 @@
 
 #define RATE 48000
 #define PORTS 4
+#ifndef NOTDC_COMMIT
+#define NOTDC_COMMIT "unknown"   /* set by Makefile.libretro (patches/cores/NotDC-PS3) */
+#endif
 
 static retro_environment_t environ_cb;
 static retro_video_refresh_t video_cb;
@@ -215,11 +218,40 @@ static bool option(const char *key, const char *value)
 	return environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value && !strcmp(var.value, value);
 }
 
+/* NotDC.cfg holds every setting with the value of the day it was written: a file from an older core would keep the better
+ * defaults of a newer NotDC away for good (how the sound processor's writes are ordered, for one). So a file that another
+ * NotDC commit wrote is set aside, as NotDC.cfg.old, and this core starts from NotDC's defaults. Before cfgOpen(). */
+static void settings_renew(void)
+{
+	static char text[128 * 1024];
+	char *path = GetEmuPath("NotDC.cfg"), old[1100];
+	FILE *f = fopen(path, "rb");
+	if (f)
+	{
+		const size_t n = fread(text, 1, sizeof text - 1, f);
+		fclose(f);
+		text[n] = 0;
+		if (!strstr(text, "\nNotDC.Commit=" NOTDC_COMMIT "\n"))
+		{
+			snprintf(old, sizeof old, "%s.old", path);
+			remove(old);
+			if (rename(path, old))
+				remove(path);
+			say(RETRO_LOG_INFO, "NotDC.cfg was written by another NotDC: set aside, this one's defaults apply");
+		}
+	}
+	free(path);
+}
+
 /* NotDC keeps its own settings in NotDC.cfg beside the BIOS. What the frontend does now is off here. */
 static void settings_apply(void)
 {
 	const bool rec = !option("notdc_cpu", "Interpreter"), spu = !option("notdc_spu", "Off");
+	char commit[32];
 	ps3_presets_load();
+	cfgLoadStr("retrorsx", "NotDC.Commit", commit, "");
+	if (strcmp(commit, NOTDC_COMMIT))
+		cfgSaveStr("retrorsx", "NotDC.Commit", NOTDC_COMMIT);  /* writes the file, for settings_renew() at the next start */
 	g_speed_limiter_preset = 0;
 	g_audio_buffers_preset = 0;
 	g_frame_hold_preset = 0;
@@ -233,11 +265,16 @@ static void settings_apply(void)
 	g_dynarec_preset = rec;
 	g_arm7_jit_preset = rec ? g_arm7_jit_preset : 0;
 	g_render_thread_preset = option("notdc_render_thread", "On");
+	/* NotDC's default since December 2026: the recompiler reads and writes main memory without a check, in a window of
+	 * addresses where anything else faults once. Off: with the check, as before. */
+	if (option("notdc_page_fault", "Off") && g_jit_fastmem_preset == 2)
+		g_jit_fastmem_preset = 1;
 	if (!spu)
 		g_spe_bell_preset = g_spe_draw_preset = g_spe_build_preset = g_spe_tex_preset = g_spe_texdec_preset =
 		    g_spe_fbconv_preset = g_spe_aica_preset = g_spe_aica_snd_preset = g_spe_aica_dsp_preset = g_spe_arm7_preset = 0;
-	say(RETRO_LOG_INFO, "processor: %s; SPUs: %s; drawing thread: %s", rec ? "recompiler" : "interpreter", spu ? "on" : "off",
-	    g_render_thread_preset ? "on" : "off");
+	say(RETRO_LOG_INFO, "NotDC %s; processor: %s; SPUs: %s; drawing thread: %s; memory by page fault: %s", NOTDC_COMMIT,
+	    rec ? "recompiler" : "interpreter", spu ? "on" : "off", g_render_thread_preset ? "on" : "off",
+	    g_jit_fastmem_preset == 2 ? "on" : "off");
 }
 
 /* ---- picture ---- */
@@ -345,6 +382,7 @@ void retro_set_environment(retro_environment_t cb)
 		{ "notdc_spu", "SPUs (applies when a game starts); On|Off" },
 		{ "notdc_render_thread", "Drawing thread (applies when a game starts); Off|On" },
 		{ "notdc_resolution", "Picture (applies when a game starts); 640x480|960x720" },
+		{ "notdc_page_fault", "Memory access by page fault (applies when a game starts); On|Off" },
 		{ NULL, NULL },
 	};
 	struct retro_log_callback log;
@@ -488,6 +526,7 @@ static bool start(void)
 		return false;
 	ps3_input_init();
 	ps3_audio_init();
+	settings_renew();
 	if (!cfgOpen())
 		say(RETRO_LOG_WARN, "no settings file, NotDC's defaults");
 	settings_apply();
