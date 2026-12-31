@@ -44,7 +44,7 @@ grep -q "0.0.2 0.0.1" "$tmp/mirror.log" || fail "--mirror did not report its ver
 python3 -I scripts/site.py --out "$tmp/mirror" > /dev/null
 [ -s "$tmp/mirror/index.html" ] && [ -s "$tmp/mirror/img/ICON0.PNG" ] || fail "no landing page in the site"
 rm -r "$tmp/mirror/index.html" "$tmp/mirror/img" "$tmp/mirror/style.css" "$tmp/mirror/lightbox.js" \
-  "$tmp/mirror/video.js" "$tmp/mirror/sitemap.xml"
+  "$tmp/mirror/video.js" "$tmp/mirror/sitemap.xml" "$tmp"/mirror/google*.html
 diff -r "$live" "$tmp/mirror" || fail "the landing page changed the downloads"
 
 # A release: its own files, and the newest KEEP of the live site's.

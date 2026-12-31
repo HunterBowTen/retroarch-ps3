@@ -87,7 +87,8 @@ VIDEO_PLAY_LABEL = "Play the RetroRSX video"
 VIDEO_LINK_LABEL = "Watch the RetroRSX video on YouTube"
 VIDEO_POSTER = "site/video-poster.jpg"
 ICON = "assets/ICON0.PNG"
-STATIC = ("style.css", "lightbox.js", "video.js")
+# The last one proves to Google Search Console that the site is ours: it must stay on the site.
+STATIC = ("style.css", "lightbox.js", "video.js", "google13741abffe978e4e.html")
 
 
 class Error(Exception):

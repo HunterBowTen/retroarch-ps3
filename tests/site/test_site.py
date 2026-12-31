@@ -56,7 +56,8 @@ class Release(Build):
         self.page = self.build(self.release, data("notes.html"))
 
     def test_files(self):
-        for name in ("index.html", "sitemap.xml", "style.css", "video.js", "lightbox.js", "img/ICON0.PNG",
+        for name in ("index.html", "sitemap.xml", "style.css", "video.js", "lightbox.js",
+                     "google13741abffe978e4e.html", "img/ICON0.PNG",
                      "img/menu-xmb.png", "img/menu-ozone.png", "img/library-box-art.png", "img/bezel-nes-crt.png",
                      "img/bezel-snes.png", "img/crt-filter.png", "img/mrboom.png"):
             self.assertTrue(os.path.isfile(os.path.join(self.out, name)), name)
