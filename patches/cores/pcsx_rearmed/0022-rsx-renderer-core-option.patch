@@ -1,0 +1,285 @@
+Subject: PS3: a core option for the RSX renderer at 2x, off by default
+
+Upstream: not for upstream (a PS3 renderer)
+Source: RetroRSX. The way a core draws in the frontend's RSX context is that
+of RetroArch for the PS3 (libretro_rsx.h).
+
+The core option "Renderer (Restart)" (pcsx_rearmed_ps3_renderer): "Software",
+the default, or "RSX 2x". It is read when a game is loaded.
+
+With "RSX 2x" the core asks the frontend for an RSX context
+(RETRO_ENVIRONMENT_SET_HW_RENDER). When the frontend has made it, the core
+starts the renderer of frontend/ps3rsx in it. From then on the renderer draws
+the PlayStation's commands, and each frame the core hands the frontend the
+part of the upscaled target that holds the picture (set_image, then
+RETRO_HW_FRAME_BUFFER_VALID), so the frontend's filters, bezels, menu and
+screenshots work as with any core. A frame the renderer does not show
+(24-bit video) goes to the frontend as a software frame, as before.
+
+While the renderer draws, the core's frameskip (automatic by default in
+RetroRSX) is not used. Frameskip drops drawing commands before a renderer
+sees them, which saves the software renderer its work but this one little,
+and with it still screens that are drawn once came out black in an emulator
+of the PS3; the software renderer showed them.
+
+If the frontend has no RSX context, gives no interface (threaded video), has
+too little memory left, or the renderer's self-test fails, the software
+renderer draws and the log says why. When the frontend destroys the context
+the renderer brings the core's VRAM up to date and frees its memory.
+
+With "Software" the core asks for nothing: no context, no memory, no hooks;
+the only cost is one test of a NULL pointer per frame and those of the hooks
+patch.
+
+Build: Makefile.libretro adds the renderer for psl1ght when RETRORSX points
+at a tree with third_party/psxonps3-shaders (the compiled shader programs,
+made objects with bin2s) and RETROARCH at a RetroArch with libretro_rsx.h.
+Without them the core is built as before and the option does not exist.
+---
+diff --git a/Makefile.libretro b/Makefile.libretro
+--- a/Makefile.libretro
++++ b/Makefile.libretro
+@@ -356,6 +356,17 @@
+ 		OBJS += libpcsxcore/lightrec/ps3.o libpcsxcore/lightrec/ps3_init.o libpcsxcore/lightrec/ps3_code.o
+ 
+ 	endif
++	# RetroRSX: the RSX renderer (frontend/ps3rsx), behind a core option. It needs the compiled
++	# shader programs of RetroRSX's repository (RETRORSX) and RetroArch's libretro_rsx.h
++	# (RETROARCH), which scripts/build.sh of RetroRSX sets. Without them the core is built with
++	# the software renderer alone, as before.
++	PS3RSX_DIR := $(RETRORSX)/third_party/psxonps3-shaders
++	PS3RSX_PROGRAMS := $(sort $(notdir $(wildcard $(PS3RSX_DIR)/*.vpo $(PS3RSX_DIR)/*.fpo)))
++	ifneq ($(and $(PS3RSX_PROGRAMS),$(wildcard $(RETROARCH)/libretro-common/include/libretro_rsx.h)),)
++		CFLAGS += -DPS3_RSX_RENDERER
++		OBJS += frontend/ps3rsx/hwr_core.o frontend/ps3rsx/hwr_rsx.o
++		OBJS += $(addprefix frontend/ps3rsx/programs/,$(addsuffix .o,$(PS3RSX_PROGRAMS)))
++	endif
+ 
+ # PSP
+ else ifeq ($(platform), psp1)
+@@ -743,6 +754,14 @@
+ 	@mkdir -p $(@D)
+ 	$(CC) -c $< -o $@
+ 
++# RetroRSX, the RSX renderer: its compiled shader programs as objects. bin2s names the symbols
++# after the file: hwr_f0_fpo for hwr_f0.fpo, as frontend/ps3rsx/hwr_rsx.c declares them.
++$(OBJDIR)/frontend/ps3rsx/programs/%.o: $(PS3RSX_DIR)/%
++	@mkdir -p $(@D)
++	$(PS3DEV)/bin/bin2s -a 64 $< | $(PS3DEV)/ppu/bin/ppu-as -o $@
++# libretro_rsx.h comes from RetroArch: searched last, so every other header stays the core's own
++$(OBJDIR)/frontend/libretro.o: CFLAGS += -idirafter $(RETROARCH)/libretro-common/include
++
+ # no special AS needed for gpu_neon
+ $(OBJDIR)/plugins/gpu_neon/psx_gpu/psx_gpu_arm_neon.o: plugins/gpu_neon/psx_gpu/psx_gpu_arm_neon.S
+ 	@mkdir -p $(@D)
+diff --git a/frontend/libretro.c b/frontend/libretro.c
+--- a/frontend/libretro.c
++++ b/frontend/libretro.c
+@@ -1921,6 +1921,126 @@
+ }
+ 
+ static void update_variables(bool in_flight);
++
++#ifdef PS3_RSX_RENDERER
++/* RetroRSX: the core option "Renderer", RSX 2x. The renderer of frontend/ps3rsx
++ * draws in the frontend's RSX context (libretro_rsx.h of RetroArch for the PS3)
++ * and the frontend shows the picture from RSX memory, with its own filters,
++ * bezels and menu over it. Asked for in retro_load_game() only when the option
++ * says so: with "Software" none of this runs. */
++#include <libretro_rsx.h>
++#include "ps3rsx/ps3rsx.h"
++
++/* RETRO_HW_CONTEXT_RSX of RetroArch for the PS3: the core's own libretro.h is older */
++#define PS3RSX_HW_CONTEXT ((enum retro_hw_context_type)11)
++
++static const struct retro_hw_render_interface_rsx *rsx_if;
++static struct retro_hw_render_callback rsx_hw;
++static bool rsx_wanted;       /* the frontend was asked for an RSX context */
++static bool rsx_image_set;    /* the frontend holds a picture of the renderer's */
++
++static void rsx_log(const char *fmt, ...)
++{
++   char line[512];
++   va_list ap;
++
++   va_start(ap, fmt);
++   vsnprintf(line, sizeof(line), fmt, ap);
++   va_end(ap);
++   if (log_cb)
++      log_cb(RETRO_LOG_INFO, "%s", line);
++}
++
++static void rsx_context_destroy(void)
++{
++   /* the frontend must not draw from the target again: it is freed below */
++   if (rsx_if && rsx_image_set)
++      rsx_if->set_image(rsx_if->handle, NULL);
++   rsx_image_set = false;
++   ps3rsx_stop();
++   rsx_if = NULL;
++}
++
++static void rsx_context_reset(void)
++{
++   const struct retro_hw_render_interface_rsx *iface = NULL;
++   const char *why;
++
++   rsx_context_destroy();
++   if (!environ_cb(RETRO_ENVIRONMENT_GET_HW_RENDER_INTERFACE, (void *)&iface) || !iface
++         || iface->interface_version != RETRO_HW_RENDER_INTERFACE_RSX_VERSION
++         || iface->io_used > iface->io_size)
++      why = "the frontend gives no RSX interface (threaded video?)";
++   else
++   {
++      struct ps3rsx_setup setup;
++
++      setup.context  = iface->context;
++      setup.io       = (uint8_t *)iface->io_address + iface->io_used;
++      setup.io_bytes = iface->io_size - iface->io_used;
++      setup.scale    = 2;
++      setup.log      = rsx_log;
++      why = ps3rsx_start(&setup);
++   }
++   if (why)
++      LogWarn("RSX renderer: %s. The software renderer draws.\n", why);
++   else
++      rsx_if = iface;
++}
++
++/* in retro_load_game(), before the frontend starts its video driver */
++static void rsx_ask(void)
++{
++   struct retro_variable var = { "pcsx_rearmed_ps3_renderer", NULL };
++
++   rsx_wanted = false;
++   if (!environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) || !var.value
++         || strcmp(var.value, "rsx_2x") != 0)
++      return;
++   memset(&rsx_hw, 0, sizeof(rsx_hw));
++   rsx_hw.context_type    = PS3RSX_HW_CONTEXT;
++   rsx_hw.context_reset   = rsx_context_reset;
++   rsx_hw.context_destroy = rsx_context_destroy;
++   rsx_wanted = environ_cb(RETRO_ENVIRONMENT_SET_HW_RENDER, &rsx_hw);
++   if (!rsx_wanted)
++      LogWarn("RSX renderer: the frontend has no RSX context. The software renderer draws.\n");
++}
++
++/* At the end of retro_run(): true when the frame, or the lack of a new one, went
++ * to the frontend here. */
++static bool rsx_video_refresh(void)
++{
++   struct retro_rsx_image image;
++
++   if (!rsx_if || !ps3rsx_running())
++   {
++      if (rsx_if && rsx_image_set)
++      {  /* the RSX stopped answering: the software frames must be the ones shown */
++         rsx_if->set_image(rsx_if->handle, NULL);
++         rsx_image_set = false;
++      }
++      return false;
++   }
++   if (ps3rsx_frame(&image.offset, &image.pitch, &image.width, &image.height)
++         && rsx_if->set_image(rsx_if->handle, &image))
++   {
++      rsx_image_set = true;
++      vout_fb_dirty = 0;
++      video_cb(RETRO_HW_FRAME_BUFFER_VALID, image.width, image.height, 0);
++      return true;
++   }
++   if (vout_fb_dirty)
++   {  /* a frame of the software renderer (24-bit video, a blank screen): the frontend
++         must not repeat the RSX picture between two of them */
++      if (rsx_image_set)
++         rsx_if->set_image(rsx_if->handle, NULL);
++      rsx_image_set = false;
++      return false;
++   }
++   video_cb(NULL, vout_width, vout_height, vout_pitch_b);
++   return true;
++}
++#endif
+ 
+ #ifdef __PS3__
+ /* RetroRSX: the core option "Log Frame Times". One log line a second with the
+@@ -2079,6 +2199,9 @@
+       LogErr("SET_PIXEL_FORMAT failed\n");
+    SysPrintf("Using PIXEL_FORMAT %d\n", current_fmt);
+    set_bgr_to_fb_func(0);
++#ifdef PS3_RSX_RENDERER
++   rsx_ask();
++#endif
+ 
+    if (info == NULL || info->path == NULL)
+    {
+@@ -3594,6 +3717,10 @@
+          LoadCdromMainExe(NULL);
+    }
+ 
++#ifdef PS3_RSX_RENDERER
++   if (rsx_if)
++      ps3rsx_frontend_drew();
++#endif
+    set_vout_fb();
+    print_internal_fps();
+ 
+@@ -3618,6 +3745,12 @@
+             break;
+       }
+ 
++#ifdef PS3_RSX_RENDERER
++      /* no frameskip while the RSX renderer draws: it drops drawing commands, which
++       * saves that renderer little, and still screens came out black with it */
++      if (rsx_if && ps3rsx_running())
++         skip_frame = false;
++#endif
+       pl_rearmed_cbs.fskip_force = skip_frame;
+    }
+ 
+@@ -3656,6 +3789,9 @@
+       pl_rearmed_cbs.fskip_dirty = 0;
+    }
+ 
++#ifdef PS3_RSX_RENDERER
++   if (!rsx_if || !rsx_video_refresh())
++#endif
+    video_cb((vout_fb_dirty || !vout_can_dupe) ? vout_buf_ptr : NULL,
+        vout_width, vout_height, vout_pitch_b);
+    vout_fb_dirty = 0;
+@@ -4319,6 +4455,10 @@
+ {
+    size_t i;
+ 
++#ifdef PS3_RSX_RENDERER
++   rsx_context_destroy();
++   rsx_wanted = false;
++#endif
+    if (plugins_opened)
+    {
+       ClosePlugins();
+diff --git a/frontend/libretro_core_options.h b/frontend/libretro_core_options.h
+--- a/frontend/libretro_core_options.h
++++ b/frontend/libretro_core_options.h
+@@ -540,6 +540,22 @@
+       },
+       "auto",
+    },
++#ifdef PS3_RSX_RENDERER
++   {
++      "pcsx_rearmed_ps3_renderer",
++      "Renderer (Restart)",
++      NULL,
++      "'RSX 2x' draws with the PS3's graphics chip at twice the PlayStation's resolution each way. 'Software' is the usual renderer, at the PlayStation's own resolution. Video is always shown by the software renderer. Takes effect when the game is started again. If the RSX renderer cannot start, the software renderer is used and the log says why.",
++      NULL,
++      "video",
++      {
++         { "software", "Software" },
++         { "rsx_2x",   "RSX 2x" },
++         { NULL, NULL },
++      },
++      "software",
++   },
++#endif
+ #ifdef __PS3__
+    {
+       "pcsx_rearmed_ps3_frame_times",

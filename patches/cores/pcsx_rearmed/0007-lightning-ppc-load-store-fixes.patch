@@ -1,0 +1,66 @@
+Subject: lightning (PowerPC): an unsigned word load at offset 0, and stores with r0 as the base
+
+Upstream: not sent yet
+Source: another_pcsx_rearmed_for_ps3 by fendimaharsi0-sketch, commit 71fb831f
+(five lines of its jit_ppc-cpu.c; the commit's other changes are not in this
+patch). GNU Lightning is LGPL 3 or later.
+
+Two faults of the PowerPC emitter on 64 bits:
+
+- ldxi_ui (load a word, zero-extended) with offset 0 called the signed load
+  (lwax), so the value came back sign-extended.
+- stxi_c, stxi_s, stxi_i and stxi_l with r0 as the base register must copy the
+  base to another register, as r0 means zero in an address. They copied the
+  offset's number as if it were a register in place of the base.
+
+Not measured on a PS3 yet.
+---
+diff --git a/deps/lightning/lib/jit_ppc-cpu.c b/deps/lightning/lib/jit_ppc-cpu.c
+index e1829c7..3ce73d4 100644
+--- a/deps/lightning/lib/jit_ppc-cpu.c
++++ b/deps/lightning/lib/jit_ppc-cpu.c
+@@ -3332,7 +3332,7 @@ _ldxi_ui(jit_state_t *_jit, jit_int32_t r0, jit_int32_t r1, jit_word_t i0)
+ {
+     jit_int32_t		reg;
+     if (i0 == 0)
+-	ldr_i(r0, r1);
++	ldr_ui(r0, r1);
+     else if (can_sign_extend_short_p(i0)) {
+ 	if (r1 == _R0_REGNO) {
+ 	    reg = jit_get_reg(jit_class_gpr);
+@@ -3649,7 +3649,7 @@ _stxi_c(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_int32_t r1)
+     else if (can_sign_extend_short_p(i0)) {
+ 	if (r0 == _R0_REGNO) {
+ 	    reg = jit_get_reg(jit_class_gpr);
+-	    movr(rn(reg), i0);
++	    movr(rn(reg), r0);
+ 	    STB(r1, rn(reg), i0);
+ 	    jit_unget_reg(reg);
+ 	}
+@@ -3717,7 +3717,7 @@ _stxi_s(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_int32_t r1)
+     else if (can_sign_extend_short_p(i0)) {
+ 	if (r0 == _R0_REGNO) {
+ 	    reg = jit_get_reg(jit_class_gpr);
+-	    movr(rn(reg), i0);
++	    movr(rn(reg), r0);
+ 	    STH(r1, rn(reg), i0);
+ 	    jit_unget_reg(reg);
+ 	}
+@@ -3785,7 +3785,7 @@ _stxi_i(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_int32_t r1)
+     else if (can_sign_extend_short_p(i0)) {
+ 	if (r0 == _R0_REGNO) {
+ 	    reg = jit_get_reg(jit_class_gpr);
+-	    movr(rn(reg), i0);
++	    movr(rn(reg), r0);
+ 	    STW(r1, rn(reg), i0);
+ 	    jit_unget_reg(reg);
+ 	}
+@@ -3854,7 +3854,7 @@ _stxi_l(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_int32_t r1)
+     else if (can_sign_extend_short_p(i0) && !(i0 & 3)) {
+ 	if (r0 == _R0_REGNO) {
+ 	    reg = jit_get_reg(jit_class_gpr);
+-	    movr(rn(reg), i0);
++	    movr(rn(reg), r0);
+ 	    STD(r1, rn(reg), i0);
+ 	    jit_unget_reg(reg);
+ 	}

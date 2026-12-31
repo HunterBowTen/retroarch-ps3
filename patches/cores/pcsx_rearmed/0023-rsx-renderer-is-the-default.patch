@@ -1,0 +1,30 @@
+Subject: PS3: the RSX renderer at 2x is the default
+
+Upstream: not for upstream (a PS3 renderer)
+Source: RetroRSX.
+
+The core option "Renderer (Restart)" (pcsx_rearmed_ps3_renderer) starts at
+"RSX 2x". A player who has chosen "Software" keeps it; one who never touched
+the option gets the RSX renderer.
+
+Why: measured on a PS3 on 30 December 2026 with the core option "Log Frame
+Times" and frameskip off. In 3D games the software renderer spent 10 to 18 ms
+of a frame on drawing alone, of the 16.7 ms a frame may take, and the games
+ran at 30 to 35 frames a second with stretched sound. With the RSX renderer
+drawing took 0.05 to 2.1 ms and the same games ran at 59 to 60.
+
+If the RSX renderer cannot start, the software renderer draws and the log
+says why, as before.
+---
+diff --git a/frontend/libretro_core_options.h b/frontend/libretro_core_options.h
+--- a/frontend/libretro_core_options.h
++++ b/frontend/libretro_core_options.h
+@@ -553,7 +553,7 @@
+          { "rsx_2x",   "RSX 2x" },
+          { NULL, NULL },
+       },
+-      "software",
++      "rsx_2x",
+    },
+ #endif
+ #ifdef __PS3__

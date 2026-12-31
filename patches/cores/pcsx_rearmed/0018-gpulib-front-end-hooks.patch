@@ -1,0 +1,196 @@
+Subject: gpulib: optional front-end hooks for a renderer on the host's graphics chip
+
+Upstream: not sent yet
+Source: PSXonPS3 by Calyps0man (https://github.com/Calyps0man/pcsx_rearmed_for_ps3,
+branch ps3 at 97cc92a2), its core-patches 0002, 0006 and 0007 put together and
+carried over to the pin's gpulib by hand. Licence: GPL 2 or later, as the
+files they change. Left out: its switch for a drawing thread and its time
+counters, which the pin does not have.
+
+A front end can now:
+
+- see every GP0 drawing, fill and state command before the software renderer
+  runs it (cmd), and say that it drew the command itself, so the software
+  renderer skips it; the length and cycle bookkeeping still runs;
+- learn of VRAM areas written without drawing: uploads, copies, a loaded
+  save state (vram_written);
+- bring the core's VRAM up to date before the core reads it: a GPU to CPU
+  transfer, the source of a copy, a save state (vram_read);
+- learn that the drawing state registers E1 to E6 were loaded anew
+  (sync_ecmds);
+- show the display area itself (present), in which case the software frame is
+  not sent;
+- ask whether an upload is in progress (gpulib_pending_write), and reach
+  VRAM and the state registers (gpulib_get_vram, gpulib_get_ex_regs).
+
+All hooks are NULL unless a front end sets them: each place then costs one
+load and a branch, and nothing else changes. The hooks are called for the
+P.E.Op.S. renderer (plugins/dfxvideo), the one a PS3 build uses; the other
+renderers do not call cmd, sync_ecmds or vram_written.
+
+Nothing sets a hook yet: the renderer that uses them comes in later patches.
+---
+diff --git a/plugins/dfxvideo/gpulib_if.c b/plugins/dfxvideo/gpulib_if.c
+--- a/plugins/dfxvideo/gpulib_if.c
++++ b/plugins/dfxvideo/gpulib_if.c
+@@ -300,6 +300,7 @@
+ }
+ 
+ #include "../gpulib/gpu_timing.h"
++#include "../gpulib/gpu_hooks.h"
+ extern const unsigned char cmd_lengths[256];
+ 
+ int renderer_do_cmd_list(uint32_t *list, int list_len, uint32_t *ex_regs,
+@@ -327,7 +328,11 @@
+       ex_regs[cmd & 7] = GETLE32(list);
+ #endif
+ 
+-    primTableJ[cmd]((void *)list);
++    /* the length and cycle bookkeeping below still runs for commands the
++       front-end drew itself; only the software drawing is skipped */
++    if (!(gpu_frontend_hooks.cmd && (cmd == 0x02 || (cmd >= 0x20 && cmd < 0x80) || (cmd >= 0xe1 && cmd <= 0xe6))
++          && gpu_frontend_hooks.cmd(list, list_end) && cmd < 0x80))
++      primTableJ[cmd]((void *)list);
+ 
+     switch(cmd)
+     {
+@@ -450,10 +455,14 @@
+   cmdDrawAreaEnd((unsigned char *)&ecmds[4]);
+   cmdDrawOffset((unsigned char *)&ecmds[5]);
+   cmdSTP((unsigned char *)&ecmds[6]);
++  if (gpu_frontend_hooks.sync_ecmds)
++    gpu_frontend_hooks.sync_ecmds(ecmds_);
+ }
+ 
+ void renderer_update_caches(int x, int y, int w, int h, int state_changed)
+ {
++  if (gpu_frontend_hooks.vram_written)
++    gpu_frontend_hooks.vram_written(x, y, w, h);
+ }
+ 
+ void renderer_flush_queues(void)
+diff --git a/plugins/gpulib/gpu.c b/plugins/gpulib/gpu.c
+--- a/plugins/gpulib/gpu.c
++++ b/plugins/gpulib/gpu.c
+@@ -13,6 +13,7 @@
+ #include <string.h>
+ 
+ #include "gpu.h"
++#include "gpu_hooks.h"
+ #include "gpu_timing.h"
+ #include "gpu_async.h"
+ #include "gpu_prof.h"
+@@ -600,7 +601,10 @@
+   //sync_renderer(gpu);
+ 
+   if (is_read) {
+-    const uint16_t *mem = VRAM_MEM_XY(gpu->vram, gpu->dma.x, gpu->dma.y);
++    const uint16_t *mem;
++    if (gpu_frontend_hooks.vram_read)
++      gpu_frontend_hooks.vram_read(gpu->dma.x, gpu->dma.y, gpu->dma.w, gpu->dma.h);
++    mem = VRAM_MEM_XY(gpu->vram, gpu->dma.x, gpu->dma.y);
+     gpu->status |= PSX_GPU_STATUS_IMG;
+     // XXX: wrong for width 1
+     gpu->gp0 = LE16TOH(mem[0]) | ((uint32_t)LE16TOH(mem[1]) << 16);
+@@ -670,6 +674,8 @@
+   uint32_t x, y;
+ 
+   renderer_flush_queues();
++  if (gpu_frontend_hooks.vram_read)
++    gpu_frontend_hooks.vram_read(sx, sy, w, h);
+ 
+   if (unlikely((sx < dx && dx < sx + w) || sx + w > 1024 || dx + w > 1024 || msb))
+   {
+@@ -1108,6 +1114,8 @@
+       }
+ 
+       sync_renderer(&gpu);
++      if (gpu_frontend_hooks.vram_read)
++        gpu_frontend_hooks.vram_read(0, 0, 1024, 512);
+       memcpy(freeze->ulControl, gpu.regs, sizeof(gpu.regs));
+       memcpy(freeze->ulControl + 0xe0, gpu.ex_regs, sizeof(gpu.ex_regs));
+       freeze->ulStatus = gpu.status;
+@@ -1294,4 +1302,17 @@
+ }
+ #endif
+ 
++struct gpu_frontend_hooks gpu_frontend_hooks;
++
++int gpulib_pending_write(int *x, int *y, int *w, int *h)
++{
++  if (!gpu.dma.h || gpu.dma_start.is_read)
++    return 0;
++  *x = gpu.dma_start.x; *y = gpu.dma_start.y; *w = gpu.dma_start.w; *h = gpu.dma_start.h;
++  return 1;
++}
++
++const uint16_t *gpulib_get_vram(void) { return gpu.vram; }
++const uint32_t *gpulib_get_ex_regs(void) { return gpu.ex_regs; }
++
+ // vim:shiftwidth=2:expandtab
+diff --git a/plugins/gpulib/gpu_hooks.h b/plugins/gpulib/gpu_hooks.h
+new file mode 100644
+--- /dev/null
++++ b/plugins/gpulib/gpu_hooks.h
+@@ -0,0 +1,37 @@
++/* Optional front-end hooks into the GPU plugin, for a front end that draws
++ * with the host's graphics chip. All NULL by default, in which case nothing
++ * changes. */
++#ifndef __GPULIB_GPU_HOOKS_H__
++#define __GPULIB_GPU_HOOKS_H__
++
++#include <stdint.h>
++
++struct gpu_frontend_hooks {
++	/* a GP0 drawing/fill/state command, before the software renderer runs it;
++	 * words are little-endian as in PS1 memory. Returning nonzero for a drawing
++	 * or fill command (0x02, 0x20..0x7f) means the front-end drew it and the
++	 * software renderer skips it (the front-end then owns VRAM contents: see
++	 * vram_read) */
++	int (*cmd)(const uint32_t *list, const uint32_t *list_end);
++	/* VRAM area written outside drawing commands (uploads, copies, state load) */
++	void (*vram_written)(int x, int y, int w, int h);
++	/* VRAM area about to be read from the core's VRAM (GPU->CPU transfer, copy
++	 * source, savestate): a front-end that draws itself must bring it up to date */
++	void (*vram_read)(int x, int y, int w, int h);
++	/* drawing state registers E1..E6 reloaded (host-endian) */
++	void (*sync_ecmds)(const uint32_t *ex_regs);
++	/* show the display area; return nonzero if the front-end presented it,
++	 * in which case the software frame is not sent */
++	int (*present)(int x, int y, int w, int h, int bgr24);
++};
++
++extern struct gpu_frontend_hooks gpu_frontend_hooks;
++/* native VRAM, 1024x512 little-endian halfwords */
++const uint16_t *gpulib_get_vram(void);
++/* drawing state registers, ex_regs[1..6] = E1..E6 (host-endian) */
++const uint32_t *gpulib_get_ex_regs(void);
++/* a CPU->VRAM transfer is in progress (it may span several frames): its rect
++ * already holds newer data in the core's VRAM than a front-end copy has */
++int gpulib_pending_write(int *x, int *y, int *w, int *h);
++
++#endif
+diff --git a/plugins/gpulib/vout_pl.c b/plugins/gpulib/vout_pl.c
+--- a/plugins/gpulib/vout_pl.c
++++ b/plugins/gpulib/vout_pl.c
+@@ -11,6 +11,7 @@
+ 
+ #include <string.h>
+ #include "gpu.h"
++#include "gpu_hooks.h"
+ #include "gpu_prof.h"
+ #include "../../frontend/plugin_lib.h"
+ 
+@@ -110,6 +111,12 @@
+   if (h > 256 && gpu->state.downscale_enable && (src_y & 1))
+     src_y++;
+ 
++  if (gpu_frontend_hooks.present && !gpu->state.enhancement_active && src_y + h <= vram_h
++      && gpu_frontend_hooks.present(src_x + src_x2, src_y, w, h, bpp == 24)) {
++    gpu->state.dims_changed = 0;
++    return 1;
++  }
++
+   offset = (src_y * 1024 + src_x) * 2;
+   offset += src_x2 * bpp / 8;
+ 

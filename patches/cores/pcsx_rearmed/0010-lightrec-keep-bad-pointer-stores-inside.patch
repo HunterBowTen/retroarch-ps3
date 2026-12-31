@@ -1,0 +1,104 @@
+Subject: lightrec: without a memory map, keep stores through bad pointers inside the emulated memory
+
+Upstream: not sent yet
+Source: another_pcsx_rearmed_for_ps3 by fendimaharsi0-sketch, commit 51768431
+(emitter.c; without its check for a debug screen in misc.c, which we don't
+have). Lightrec is LGPL 2.1 or later.
+
+Where the PS1's memory is not mapped at fixed addresses (no mmap, as on the
+PS3), a store that was once seen to go to RAM or the scratchpad is compiled
+as a direct store: the host address is computed from the PS1 address. When
+the same instruction later stores through a bad pointer (an address the PS1
+has no memory at, which the interpreter ignores), that address was outside
+the emulated memory and the store overwrote the emulator's own data.
+
+Such stores now go to an unused part of the scratchpad's 64 KiB
+(0x1f800400-0x1f8007ff): for an address below the scratchpad that is above
+the 2 MiB of RAM, and for one above it that is outside 0x1f80xxxx. Builds
+with mapped mirrors emit the same code as before.
+
+Each direct store costs a compare and a branch more. Not measured on a PS3 yet.
+---
+diff --git a/deps/lightrec/emitter.c b/deps/lightrec/emitter.c
+index fb0b6ff..8317578 100644
+--- a/deps/lightrec/emitter.c
++++ b/deps/lightrec/emitter.c
+@@ -1460,6 +1460,23 @@ static void rec_store_io(struct lightrec_cstate *cstate,
+ 				rec_io_mask(cstate->state), false);
+ }
+ 
++/* Without the memory map (no mmap, as on the PS3), the code below writes to
++ * host memory computed from the PS1 address: a store through a bad pointer (to
++ * an address the PS1 has no memory at, which the interpreter ignores) wrote
++ * outside the emulated memory and corrupted the emulator. Stores that are not
++ * to RAM must stay inside the 64 KiB around the scratchpad (scratchpad and
++ * I/O): others go to the unused 0x1f800400-0x1f8007ff. */
++static void clamp_scratch_store(jit_state_t *_jit, u8 addr, u8 tmp)
++{
++	jit_node_t *ok;
++
++	jit_rshi_u(tmp, addr, 16);
++	ok = jit_beqi(tmp, 0x1f80);
++	jit_andi(addr, addr, 0x3ff);
++	jit_ori(addr, addr, 0x1f800400);
++	jit_patch(ok);
++}
++
+ static void rec_store_direct_no_invalidate(struct lightrec_cstate *cstate,
+ 					   const struct block *block,
+ 					   u16 offset, jit_code_t code,
+@@ -1470,7 +1487,7 @@ static void rec_store_direct_no_invalidate(struct lightrec_cstate *cstate,
+ 	struct regcache *reg_cache = cstate->reg_cache;
+ 	union code c = block->opcode_list[offset].c;
+ 	jit_state_t *_jit = block->_jit;
+-	jit_node_t *to_not_ram, *to_end;
++	jit_node_t *to_not_ram, *to_end, *to_end_ram, *in_ram;
+ 	bool swc2 = c.i.op == OP_SWC2;
+ 	u8 addr_reg, tmp, tmp2 = 0, rs, rt, src_reg, in_reg = swc2 ? REG_TEMP : c.i.rt;
+ 	s16 imm;
+@@ -1498,13 +1515,30 @@ static void rec_store_direct_no_invalidate(struct lightrec_cstate *cstate,
+ 
+ 		to_not_ram = jit_bmsi(tmp, BIT(28));
+ 
+-		jit_movi(tmp2, state->offset_ram);
++		if (!state->mirrors_mapped) {
++			/* RAM: a bad pointer above 2 MiB goes to the unused
++			 * area too */
++			in_ram = jit_blti_u(tmp, RAM_SIZE);
++			jit_movi(tmp, 0x1f800400);
++			jit_movi(tmp2, state->offset_scratch);
++			to_end = jit_b();
++			jit_patch(in_ram);
++			jit_movi(tmp2, state->offset_ram);
++			to_end_ram = jit_b();
++			jit_patch(to_not_ram);
++			clamp_scratch_store(_jit, tmp, tmp2);
++			jit_movi(tmp2, state->offset_scratch);
++			jit_patch(to_end);
++			jit_patch(to_end_ram);
++		} else {
++			jit_movi(tmp2, state->offset_ram);
+ 
+-		to_end = jit_b();
+-		jit_patch(to_not_ram);
++			to_end = jit_b();
++			jit_patch(to_not_ram);
+ 
+-		jit_movi(tmp2, state->offset_scratch);
+-		jit_patch(to_end);
++			jit_movi(tmp2, state->offset_scratch);
++			jit_patch(to_end);
++		}
+ 	} else if (state->offset_ram) {
+ 		tmp2 = lightrec_alloc_reg_temp_with_value(reg_cache, _jit,
+ 							  state->offset_ram);
+@@ -1618,6 +1652,9 @@ static void rec_store_direct(struct lightrec_cstate *cstate, const struct block
+ 
+ 		to_end = jit_b();
+ 		jit_patch(to_not_ram);
++
++		if (!state->mirrors_mapped)
++			clamp_scratch_store(_jit, tmp2, tmp);
+ 	}
+ 
+ 	if (state->offset_ram || state->offset_scratch)

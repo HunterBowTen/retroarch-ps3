@@ -1,0 +1,859 @@
+Subject: lightning (PowerPC): conditional branches reach beyond 32 KiB
+
+Upstream: not sent yet
+Source: another_pcsx_rearmed_for_ps3 by fendimaharsi0-sketch, commit 71fb831f
+(the conditional branches of its jit_ppc-cpu.c; the commit's other changes
+are not in this patch). The size tables are changed here by hand: that
+commit rewrites them whole. GNU Lightning is LGPL 3 or later.
+
+A conditional branch was one bc instruction, which reaches 32 KiB each way.
+In a release build nothing checks the distance: for a target further away
+the offset was cut to 16 bits and could set the instruction's "absolute
+address" bit, so the branch went to a wrong place. A long block of a game
+can put a local branch that far from its target.
+
+Every integer conditional branch (compare, bit test and overflow branches)
+is now the inverted bc over an unconditional b, which reaches 32 MiB and is
+what jit_patch already handles. The size tables give each of them one
+instruction more.
+
+MEASURE BEFORE RELEASE: each conditional branch of the generated code costs
+one more instruction, so this can lower FPS. Nobody has measured it with
+this core. If FPS falls, delete this patch (it is the last of the series and
+no other patch needs it); the fault it fixes then stays.
+---
+diff --git a/deps/lightning/lib/jit_ppc-cpu.c b/deps/lightning/lib/jit_ppc-cpu.c
+index 7cd21b1..0da4d40 100644
+--- a/deps/lightning/lib/jit_ppc-cpu.c
++++ b/deps/lightning/lib/jit_ppc-cpu.c
+@@ -2393,22 +2393,31 @@ _nei(jit_state_t *_jit, jit_int32_t r0, jit_int32_t r1, jit_word_t i0)
+     EXTRWI(r0, r0, 1, CR_EQ);
+ }
+ 
++/* Always use a 26-bit branch behind an inverted short conditional branch so
++ * conditional targets beyond +/-32 KiB never truncate or set AA=1 in release
++ * builds. */
+ static jit_word_t
+-_bltr(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_int32_t r1)
++_emit_bc(jit_state_t *_jit, int bo, int bi, jit_word_t i0)
+ {
+     jit_word_t		d, w;
+-    CMPX(r0, r1);
++    BC(bo ^ 8, bi, 8);
+     w = _jit->pc.w;
+     d = (i0 - w) & ~3;
+-    BLT(d);
++    B(d);
+     return (w);
+ }
+ 
++static jit_word_t
++_bltr(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_int32_t r1)
++{
++    CMPX(r0, r1);
++    return _emit_bc(_jit, BCC_T, CR_LT, i0);
++}
++
+ static jit_word_t
+ _blti(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_word_t i1)
+ {
+     jit_int32_t		reg;
+-    jit_word_t		d, w;
+     if (can_sign_extend_short_p(i1))
+ 	CMPXI(r0, i1);
+     else {
+@@ -2417,28 +2426,20 @@ _blti(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_word_t i1)
+ 	CMPX(r0, rn(reg));
+ 	jit_unget_reg(reg);
+     }
+-    w = _jit->pc.w;
+-    d = (i0 - w) & ~3;
+-    BLT(d);
+-    return (w);
++    return _emit_bc(_jit, BCC_T, CR_LT, i0);
+ }
+ 
+ static jit_word_t
+ _bltr_u(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_int32_t r1)
+ {
+-    jit_word_t		d, w;
+     CMPLW(r0, r1);
+-    w = _jit->pc.w;
+-    d = (i0 - w) & ~3;
+-    BLT(d);
+-    return (w);
++    return _emit_bc(_jit, BCC_T, CR_LT, i0);
+ }
+ 
+ static jit_word_t
+ _blti_u(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_word_t i1)
+ {
+     jit_int32_t		reg;
+-    jit_word_t		d, w;
+     if (can_zero_extend_short_p(i1))
+ 	CMPLWI(r0, i1);
+     else {
+@@ -2447,28 +2448,20 @@ _blti_u(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_word_t i1)
+ 	CMPLW(r0, rn(reg));
+ 	jit_unget_reg(reg);
+     }
+-    w = _jit->pc.w;
+-    d = (i0 - w) & ~3;
+-    BLT(d);
+-    return (w);
++    return _emit_bc(_jit, BCC_T, CR_LT, i0);
+ }
+ 
+ static jit_word_t
+ _bler(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_int32_t r1)
+ {
+-    jit_word_t		d, w;
+     CMPX(r0, r1);
+-    w = _jit->pc.w;
+-    d = (i0 - w) & ~3;
+-    BLE(d);
+-    return (w);
++    return _emit_bc(_jit, BCC_F, CR_GT, i0);
+ }
+ 
+ static jit_word_t
+ _blei(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_word_t i1)
+ {
+     jit_int32_t		reg;
+-    jit_word_t		d, w;
+     if (can_sign_extend_short_p(i1))
+ 	CMPXI(r0, i1);
+     else {
+@@ -2477,28 +2470,20 @@ _blei(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_word_t i1)
+ 	CMPX(r0, rn(reg));
+ 	jit_unget_reg(reg);
+     }
+-    w = _jit->pc.w;
+-    d = (i0 - w) & ~3;
+-    BLE(d);
+-    return (w);
++    return _emit_bc(_jit, BCC_F, CR_GT, i0);
+ }
+ 
+ static jit_word_t
+ _bler_u(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_int32_t r1)
+ {
+-    jit_word_t		d, w;
+     CMPLW(r0, r1);
+-    w = _jit->pc.w;
+-    d = (i0 - w) & ~3;
+-    BLE(d);
+-    return (w);
++    return _emit_bc(_jit, BCC_F, CR_GT, i0);
+ }
+ 
+ static jit_word_t
+ _blei_u(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_word_t i1)
+ {
+     jit_int32_t		reg;
+-    jit_word_t		d, w;
+     if (can_zero_extend_short_p(i1))
+ 	CMPLWI(r0, i1);
+     else {
+@@ -2507,28 +2492,20 @@ _blei_u(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_word_t i1)
+ 	CMPLW(r0, rn(reg));
+ 	jit_unget_reg(reg);
+     }
+-    w = _jit->pc.w;
+-    d = (i0 - w) & ~3;
+-    BLE(d);
+-    return (w);
++    return _emit_bc(_jit, BCC_F, CR_GT, i0);
+ }
+ 
+ static jit_word_t
+ _beqr(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_int32_t r1)
+ {
+-    jit_word_t		d, w;
+     CMPX(r0, r1);
+-    w = _jit->pc.w;
+-    d = (i0 - w) & ~3;
+-    BEQ(d);
+-    return (w);
++    return _emit_bc(_jit, BCC_T, CR_EQ, i0);
+ }
+ 
+ static jit_word_t
+ _beqi(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_word_t i1)
+ {
+     jit_int32_t		reg;
+-    jit_word_t		d, w;
+     if (can_sign_extend_short_p(i1))
+ 	CMPXI(r0, i1);
+     else if (can_zero_extend_short_p(i1))
+@@ -2539,28 +2516,20 @@ _beqi(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_word_t i1)
+ 	CMPX(r0, rn(reg));
+ 	jit_unget_reg(reg);
+     }
+-    w = _jit->pc.w;
+-    d = (i0 - w) & ~3;
+-    BEQ(d);
+-    return (w);
++    return _emit_bc(_jit, BCC_T, CR_EQ, i0);
+ }
+ 
+ static jit_word_t
+ _bger(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_int32_t r1)
+ {
+-    jit_word_t		d, w;
+     CMPX(r0, r1);
+-    w = _jit->pc.w;
+-    d = (i0 - w) & ~3;
+-    BGE(d);
+-    return (w);
++    return _emit_bc(_jit, BCC_F, CR_LT, i0);
+ }
+ 
+ static jit_word_t
+ _bgei(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_word_t i1)
+ {
+     jit_int32_t		reg;
+-    jit_word_t		d, w;
+     if (can_sign_extend_short_p(i1))
+ 	CMPXI(r0, i1);
+     else {
+@@ -2569,28 +2538,20 @@ _bgei(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_word_t i1)
+ 	CMPX(r0, rn(reg));
+ 	jit_unget_reg(reg);
+     }
+-    w = _jit->pc.w;
+-    d = (i0 - w) & ~3;
+-    BGE(d);
+-    return (w);
++    return _emit_bc(_jit, BCC_F, CR_LT, i0);
+ }
+ 
+ static jit_word_t
+ _bger_u(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_int32_t r1)
+ {
+-    jit_word_t		d, w;
+     CMPLW(r0, r1);
+-    w = _jit->pc.w;
+-    d = (i0 - w) & ~3;
+-    BGE(d);
+-    return (w);
++    return _emit_bc(_jit, BCC_F, CR_LT, i0);
+ }
+ 
+ static jit_word_t
+ _bgei_u(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_word_t i1)
+ {
+     jit_int32_t		reg;
+-    jit_word_t		d, w;
+     if (can_zero_extend_short_p(i1))
+ 	CMPLWI(r0, i1);
+     else {
+@@ -2599,28 +2560,20 @@ _bgei_u(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_word_t i1)
+ 	CMPLW(r0, rn(reg));
+ 	jit_unget_reg(reg);
+     }
+-    w = _jit->pc.w;
+-    d = (i0 - w) & ~3;
+-    BGE(d);
+-    return (w);
++    return _emit_bc(_jit, BCC_F, CR_LT, i0);
+ }
+ 
+ static jit_word_t
+ _bgtr(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_int32_t r1)
+ {
+-    jit_word_t		d, w;
+     CMPX(r0, r1);
+-    w = _jit->pc.w;
+-    d = (i0 - w) & ~3;
+-    BGT(d);
+-    return (w);
++    return _emit_bc(_jit, BCC_T, CR_GT, i0);
+ }
+ 
+ static jit_word_t
+ _bgti(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_word_t i1)
+ {
+     jit_int32_t		reg;
+-    jit_word_t		d, w;
+     if (can_sign_extend_short_p(i1))
+ 	CMPXI(r0, i1);
+     else {
+@@ -2629,28 +2582,20 @@ _bgti(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_word_t i1)
+ 	CMPX(r0, rn(reg));
+ 	jit_unget_reg(reg);
+     }
+-    w = _jit->pc.w;
+-    d = (i0 - w) & ~3;
+-    BGT(d);
+-    return (w);
++    return _emit_bc(_jit, BCC_T, CR_GT, i0);
+ }
+ 
+ static jit_word_t
+ _bgtr_u(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_int32_t r1)
+ {
+-    jit_word_t		d, w;
+     CMPLW(r0, r1);
+-    w = _jit->pc.w;
+-    d = (i0 - w) & ~3;
+-    BGT(d);
+-    return (w);
++    return _emit_bc(_jit, BCC_T, CR_GT, i0);
+ }
+ 
+ static jit_word_t
+ _bgti_u(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_word_t i1)
+ {
+     jit_int32_t		reg;
+-    jit_word_t		d, w;
+     if (can_zero_extend_short_p(i1))
+ 	CMPLWI(r0, i1);
+     else {
+@@ -2659,28 +2604,20 @@ _bgti_u(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_word_t i1)
+ 	CMPLW(r0, rn(reg));
+ 	jit_unget_reg(reg);
+     }
+-    w = _jit->pc.w;
+-    d = (i0 - w) & ~3;
+-    BGT(d);
+-    return (w);
++    return _emit_bc(_jit, BCC_T, CR_GT, i0);
+ }
+ 
+ static jit_word_t
+ _bner(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_int32_t r1)
+ {
+-    jit_word_t		d, w;
+     CMPX(r0, r1);
+-    w = _jit->pc.w;
+-    d = (i0 - w) & ~3;
+-    BNE(d);
+-    return (w);
++    return _emit_bc(_jit, BCC_F, CR_EQ, i0);
+ }
+ 
+ static jit_word_t
+ _bnei(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_word_t i1)
+ {
+     jit_int32_t		reg;
+-    jit_word_t		d, w;
+     if (can_sign_extend_short_p(i1))
+ 	CMPXI(r0, i1);
+     else if (can_zero_extend_short_p(i1))
+@@ -2691,10 +2628,7 @@ _bnei(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_word_t i1)
+ 	CMPX(r0, rn(reg));
+ 	jit_unget_reg(reg);
+     }
+-    w = _jit->pc.w;
+-    d = (i0 - w) & ~3;
+-    BNE(d);
+-    return (w);
++    return _emit_bc(_jit, BCC_F, CR_EQ, i0);
+ }
+ 
+ static jit_word_t
+@@ -2748,13 +2682,9 @@ _bmci(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_word_t i1)
+ static jit_word_t
+ _boaddr(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_int32_t r1)
+ {
+-    jit_word_t		d, w;
+     ADDO(r0, r0, r1);
+     MCRXR(CR_0);
+-    w = _jit->pc.w;
+-    d = (i0 - w) & ~3;
+-    BGT(d);				/* GT = bit 1 of XER = OV */
+-    return (w);
++    return _emit_bc(_jit, BCC_T, CR_GT, i0);	/* GT = bit 1 of XER = OV */
+ }
+ 
+ static jit_word_t
+@@ -2772,13 +2702,9 @@ _boaddi(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_word_t i1)
+ static jit_word_t
+ _bxaddr(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_int32_t r1)
+ {
+-    jit_word_t		d, w;
+     ADDO(r0, r0, r1);
+     MCRXR(CR_0);
+-    w = _jit->pc.w;
+-    d = (i0 - w) & ~3;
+-    BLE(d);
+-    return (w);
++    return _emit_bc(_jit, BCC_F, CR_GT, i0);
+ }
+ 
+ static jit_word_t
+@@ -2796,13 +2722,9 @@ _bxaddi(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_word_t i1)
+ static jit_word_t
+ _bosubr(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_int32_t r1)
+ {
+-    jit_word_t		d, w;
+     SUBO(r0, r0, r1);
+     MCRXR(CR_0);
+-    w = _jit->pc.w;
+-    d = (i0 - w) & ~3;
+-    BGT(d);
+-    return (w);
++    return _emit_bc(_jit, BCC_T, CR_GT, i0);
+ }
+ 
+ static jit_word_t
+@@ -2820,13 +2742,9 @@ _bosubi(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_word_t i1)
+ static jit_word_t
+ _bxsubr(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_int32_t r1)
+ {
+-    jit_word_t		d, w;
+     SUBO(r0, r0, r1);
+     MCRXR(CR_0);
+-    w = _jit->pc.w;
+-    d = (i0 - w) & ~3;
+-    BLE(d);
+-    return (w);
++    return _emit_bc(_jit, BCC_F, CR_GT, i0);
+ }
+ 
+ static jit_word_t
+@@ -2844,27 +2762,20 @@ _bxsubi(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_word_t i1)
+ static jit_word_t
+ _boaddr_u(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_int32_t r1)
+ {
+-    jit_word_t		d, w;
+     ADDC(r0, r0, r1);
+     MCRXR(CR_0);
+-    w = _jit->pc.w;
+-    d = (i0 - w) & ~3;
+-    BEQ(d);				/* EQ = bit 2 of XER = CA */
+-    return (w);
++    return _emit_bc(_jit, BCC_T, CR_EQ, i0);	/* EQ = bit 2 of XER = CA */
+ }
+ 
+ static jit_word_t
+ _boaddi_u(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_word_t i1)
+ {
+     jit_int32_t		reg;
+-    jit_word_t		d, w;
++    jit_word_t		w;
+     if (can_sign_extend_short_p(i1)) {
+ 	ADDIC(r0, r0, i1);
+ 	MCRXR(CR_0);
+-	w = _jit->pc.w;
+-	d = (i0 - w) & ~3;
+-	BEQ(d);
+-	return (w);
++	return _emit_bc(_jit, BCC_T, CR_EQ, i0);
+     }
+     reg = jit_get_reg(jit_class_gpr|jit_class_nospill);
+     movi(rn(reg), i1);
+@@ -2876,27 +2787,20 @@ _boaddi_u(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_word_t i1)
+ static jit_word_t
+ _bxaddr_u(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_int32_t r1)
+ {
+-    jit_word_t		d, w;
+     ADDC(r0, r0, r1);
+     MCRXR(CR_0);
+-    w = _jit->pc.w;
+-    d = (i0 - w) & ~3;
+-    BNE(d);
+-    return (w);
++    return _emit_bc(_jit, BCC_F, CR_EQ, i0);
+ }
+ 
+ static jit_word_t
+ _bxaddi_u(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_word_t i1)
+ {
+     jit_int32_t		reg;
+-    jit_word_t		d, w;
++    jit_word_t		w;
+     if (can_sign_extend_short_p(i1)) {
+ 	ADDIC(r0, r0, i1);
+ 	MCRXR(CR_0);
+-	w = _jit->pc.w;
+-	d = (i0 - w) & ~3;
+-	BNE(d);
+-	return (w);
++	return _emit_bc(_jit, BCC_F, CR_EQ, i0);
+     }
+     reg = jit_get_reg(jit_class_gpr|jit_class_nospill);
+     movi(rn(reg), i1);
+@@ -2908,13 +2812,9 @@ _bxaddi_u(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_word_t i1)
+ static jit_word_t
+ _bosubr_u(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_int32_t r1)
+ {
+-    jit_word_t		d, w;
+     SUBC(r0, r0, r1);
+     MCRXR(CR_0);
+-    w = _jit->pc.w;
+-    d = (i0 - w) & ~3;
+-    BNE(d);				/* PPC uses "carry" not "borrow" */
+-    return (w);
++    return _emit_bc(_jit, BCC_F, CR_EQ, i0);	/* PPC uses "carry" not "borrow" */
+ }
+ 
+ static jit_word_t
+@@ -2932,13 +2832,9 @@ _bosubi_u(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_word_t i1)
+ static jit_word_t
+ _bxsubr_u(jit_state_t *_jit, jit_word_t i0, jit_int32_t r0, jit_int32_t r1)
+ {
+-    jit_word_t		d, w;
+     SUBC(r0, r0, r1);
+     MCRXR(CR_0);
+-    w = _jit->pc.w;
+-    d = (i0 - w) & ~3;
+-    BEQ(d);
+-    return (w);
++    return _emit_bc(_jit, BCC_T, CR_EQ, i0);
+ }
+ 
+ static jit_word_t
+diff --git a/deps/lightning/lib/jit_ppc-sz.c b/deps/lightning/lib/jit_ppc-sz.c
+index 607db27..99a0032 100644
+--- a/deps/lightning/lib/jit_ppc-sz.c
++++ b/deps/lightning/lib/jit_ppc-sz.c
+@@ -187,46 +187,46 @@
+     12, /* stxi_i */
+     0,	/* stxr_l */
+     0,	/* stxi_l */
+-    8,	/* bltr */
+-    8,	/* blti */
+-    8,	/* bltr_u */
+-    12, /* blti_u */
+-    8,	/* bler */
+-    8,	/* blei */
+-    8,	/* bler_u */
+-    12, /* blei_u */
+-    8,	/* beqr */
+-    16, /* beqi */
+-    8,	/* bger */
+-    8,	/* bgei */
+-    8,	/* bger_u */
+-    8,	/* bgei_u */
+-    8,	/* bgtr */
+-    8,	/* bgti */
+-    8,	/* bgtr_u */
+-    8,	/* bgti_u */
+-    8,	/* bner */
+-    16, /* bnei */
+-    12, /* bmsr */
+-    12, /* bmsi */
+-    12, /* bmcr */
+-    12, /* bmci */
+-    12, /* boaddr */
+-    16, /* boaddi */
+-    12, /* boaddr_u */
+-    12, /* boaddi_u */
+-    12, /* bxaddr */
+-    16, /* bxaddi */
+-    12, /* bxaddr_u */
+-    12, /* bxaddi_u */
+-    12, /* bosubr */
+-    16, /* bosubi */
+-    12, /* bosubr_u */
+-    16, /* bosubi_u */
+-    12, /* bxsubr */
+-    16, /* bxsubi */
+-    12, /* bxsubr_u */
+-    16, /* bxsubi_u */
++    12, /* bltr */
++    12, /* blti */
++    12, /* bltr_u */
++    16, /* blti_u */
++    12, /* bler */
++    12, /* blei */
++    12, /* bler_u */
++    16, /* blei_u */
++    12, /* beqr */
++    20, /* beqi */
++    12, /* bger */
++    12, /* bgei */
++    12, /* bger_u */
++    12, /* bgei_u */
++    12, /* bgtr */
++    12, /* bgti */
++    12, /* bgtr_u */
++    12, /* bgti_u */
++    12, /* bner */
++    20, /* bnei */
++    16, /* bmsr */
++    16, /* bmsi */
++    16, /* bmcr */
++    16, /* bmci */
++    16, /* boaddr */
++    20, /* boaddi */
++    16, /* boaddr_u */
++    16, /* boaddi_u */
++    16, /* bxaddr */
++    20, /* bxaddi */
++    16, /* bxaddr_u */
++    16, /* bxaddi_u */
++    16, /* bosubr */
++    20, /* bosubi */
++    16, /* bosubr_u */
++    20, /* bosubi_u */
++    16, /* bxsubr */
++    20, /* bxsubi */
++    16, /* bxsubr_u */
++    20, /* bxsubi_u */
+     8,	/* jmpr */
+     4,	/* jmpi */
+     28, /* callr */
+@@ -785,46 +785,46 @@
+     12, /* stxi_i */
+     0,	/* stxr_l */
+     0,	/* stxi_l */
+-    8,	/* bltr */
+-    8,	/* blti */
+-    8,	/* bltr_u */
+-    12, /* blti_u */
+-    8,	/* bler */
+-    8,	/* blei */
+-    8,	/* bler_u */
+-    12, /* blei_u */
+-    8,	/* beqr */
+-    16, /* beqi */
+-    8,	/* bger */
+-    8,	/* bgei */
+-    8,	/* bger_u */
+-    8,	/* bgei_u */
+-    8,	/* bgtr */
+-    8,	/* bgti */
+-    8,	/* bgtr_u */
+-    8,	/* bgti_u */
+-    8,	/* bner */
+-    16, /* bnei */
+-    12, /* bmsr */
+-    12, /* bmsi */
+-    12, /* bmcr */
+-    12, /* bmci */
+-    12, /* boaddr */
+-    16, /* boaddi */
+-    12, /* boaddr_u */
+-    12, /* boaddi_u */
+-    12, /* bxaddr */
+-    16, /* bxaddi */
+-    12, /* bxaddr_u */
+-    12, /* bxaddi_u */
+-    12, /* bosubr */
+-    16, /* bosubi */
+-    12, /* bosubr_u */
+-    16, /* bosubi_u */
+-    12, /* bxsubr */
+-    16, /* bxsubi */
+-    12, /* bxsubr_u */
+-    16, /* bxsubi_u */
++    12, /* bltr */
++    12, /* blti */
++    12, /* bltr_u */
++    16, /* blti_u */
++    12, /* bler */
++    12, /* blei */
++    12, /* bler_u */
++    16, /* blei_u */
++    12, /* beqr */
++    20, /* beqi */
++    12, /* bger */
++    12, /* bgei */
++    12, /* bger_u */
++    12, /* bgei_u */
++    12, /* bgtr */
++    12, /* bgti */
++    12, /* bgtr_u */
++    12, /* bgti_u */
++    12, /* bner */
++    20, /* bnei */
++    16, /* bmsr */
++    16, /* bmsi */
++    16, /* bmcr */
++    16, /* bmci */
++    16, /* boaddr */
++    20, /* boaddi */
++    16, /* boaddr_u */
++    16, /* boaddi_u */
++    16, /* bxaddr */
++    20, /* bxaddi */
++    16, /* bxaddr_u */
++    16, /* bxaddi_u */
++    16, /* bosubr */
++    20, /* bosubi */
++    16, /* bosubr_u */
++    20, /* bosubi_u */
++    16, /* bxsubr */
++    20, /* bxsubi */
++    16, /* bxsubr_u */
++    20, /* bxsubi_u */
+     8,	/* jmpr */
+     4,	/* jmpi */
+     12, /* callr */
+@@ -1382,46 +1382,46 @@
+     12, /* stxi_i */
+     4,	/* stxr_l */
+     12, /* stxi_l */
+-    8,	/* bltr */
+-    8,	/* blti */
+-    8,	/* bltr_u */
+-    12, /* blti_u */
+-    8,	/* bler */
+-    8,	/* blei */
+-    8,	/* bler_u */
+-    12, /* blei_u */
+-    8,	/* beqr */
+-    44, /* beqi */
+-    8,	/* bger */
+-    8,	/* bgei */
+-    8,	/* bger_u */
+-    8,	/* bgei_u */
+-    8,	/* bgtr */
+-    8,	/* bgti */
+-    8,	/* bgtr_u */
+-    8,	/* bgti_u */
+-    8,	/* bner */
+-    44, /* bnei */
+-    12, /* bmsr */
+-    12, /* bmsi */
+-    12, /* bmcr */
+-    12, /* bmci */
+-    12, /* boaddr */
+-    16, /* boaddi */
+-    12, /* boaddr_u */
+-    12, /* boaddi_u */
+-    12, /* bxaddr */
+-    16, /* bxaddi */
+-    12, /* bxaddr_u */
+-    12, /* bxaddi_u */
+-    12, /* bosubr */
+-    16, /* bosubi */
+-    12, /* bosubr_u */
+-    16, /* bosubi_u */
+-    12, /* bxsubr */
+-    16, /* bxsubi */
+-    12, /* bxsubr_u */
+-    16, /* bxsubi_u */
++    12, /* bltr */
++    12, /* blti */
++    12, /* bltr_u */
++    16, /* blti_u */
++    12, /* bler */
++    12, /* blei */
++    12, /* bler_u */
++    16, /* blei_u */
++    12, /* beqr */
++    48, /* beqi */
++    12, /* bger */
++    12, /* bgei */
++    12, /* bger_u */
++    12, /* bgei_u */
++    12, /* bgtr */
++    12, /* bgti */
++    12, /* bgtr_u */
++    12, /* bgti_u */
++    12, /* bner */
++    48, /* bnei */
++    16, /* bmsr */
++    16, /* bmsi */
++    16, /* bmcr */
++    16, /* bmci */
++    16, /* boaddr */
++    20, /* boaddi */
++    16, /* boaddr_u */
++    16, /* boaddi_u */
++    16, /* bxaddr */
++    20, /* bxaddi */
++    16, /* bxaddr_u */
++    16, /* bxaddi_u */
++    16, /* bosubr */
++    20, /* bosubi */
++    16, /* bosubr_u */
++    20, /* bosubi_u */
++    16, /* bxsubr */
++    20, /* bxsubi */
++    16, /* bxsubr_u */
++    20, /* bxsubi_u */
+     8,	/* jmpr */
+     4,	/* jmpi */
+     28, /* callr */
+@@ -1978,46 +1978,46 @@
+     12, /* stxi_i */
+     4,	/* stxr_l */
+     12, /* stxi_l */
+-    8,	/* bltr */
+-    8,	/* blti */
+-    8,	/* bltr_u */
+-    12, /* blti_u */
+-    8,	/* bler */
+-    8,	/* blei */
+-    8,	/* bler_u */
+-    12, /* blei_u */
+-    8,	/* beqr */
+-    44, /* beqi */
+-    8,	/* bger */
+-    8,	/* bgei */
+-    8,	/* bger_u */
+-    8,	/* bgei_u */
+-    8,	/* bgtr */
+-    8,	/* bgti */
+-    8,	/* bgtr_u */
+-    8,	/* bgti_u */
+-    8,	/* bner */
+-    44, /* bnei */
+-    12, /* bmsr */
+-    12, /* bmsi */
+-    12, /* bmcr */
+-    12, /* bmci */
+-    12, /* boaddr */
+-    16, /* boaddi */
+-    12, /* boaddr_u */
+-    12, /* boaddi_u */
+-    12, /* bxaddr */
+-    16, /* bxaddi */
+-    12, /* bxaddr_u */
+-    12, /* bxaddi_u */
+-    12, /* bosubr */
+-    16, /* bosubi */
+-    12, /* bosubr_u */
+-    16, /* bosubi_u */
+-    12, /* bxsubr */
+-    16, /* bxsubi */
+-    12, /* bxsubr_u */
+-    16, /* bxsubi_u */
++    12, /* bltr */
++    12, /* blti */
++    12, /* bltr_u */
++    16, /* blti_u */
++    12, /* bler */
++    12, /* blei */
++    12, /* bler_u */
++    16, /* blei_u */
++    12, /* beqr */
++    48, /* beqi */
++    12, /* bger */
++    12, /* bgei */
++    12, /* bger_u */
++    12, /* bgei_u */
++    12, /* bgtr */
++    12, /* bgti */
++    12, /* bgtr_u */
++    12, /* bgti_u */
++    12, /* bner */
++    48, /* bnei */
++    16, /* bmsr */
++    16, /* bmsi */
++    16, /* bmcr */
++    16, /* bmci */
++    16, /* boaddr */
++    20, /* boaddi */
++    16, /* boaddr_u */
++    16, /* boaddi_u */
++    16, /* bxaddr */
++    20, /* bxaddi */
++    16, /* bxaddr_u */
++    16, /* bxaddi_u */
++    16, /* bosubr */
++    20, /* bosubi */
++    16, /* bosubr_u */
++    20, /* bosubi_u */
++    16, /* bxsubr */
++    20, /* bxsubi */
++    16, /* bxsubr_u */
++    20, /* bxsubi_u */
+     8,	/* jmpr */
+     4,	/* jmpi */
+     12, /* callr */

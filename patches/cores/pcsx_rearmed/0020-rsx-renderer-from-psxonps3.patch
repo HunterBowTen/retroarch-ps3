@@ -1,0 +1,3025 @@
+Subject: PS3: the RSX renderer of PSXonPS3, its files as they are
+
+Upstream: not for upstream (a PS3 renderer)
+Source: PSXonPS3 by Calyps0man (https://github.com/Calyps0man/pcsx_rearmed_for_ps3,
+branch ps3 at 97cc92a2): ps3/src/hwr/hwr.h, hwr_core.c and hwr_rsx.c,
+ps3/src/shaders/hwr.vcg, hwr.fcg, quad.vcg and blit.fcg, ps3/tools/fpcheck.py.
+Licence: GPL 2 or later (its README), as the core.
+
+The renderer that draws PlayStation polygons, sprites, lines and fills with
+the PS3's graphics chip at a multiple of the PlayStation's resolution:
+
+- hwr.h, hwr_core.c: reads the GP0 commands and turns them into batches of
+  triangles with the texture window, CLUT, blend and mask state of each.
+  Independent of the graphics chip.
+- hwr_rsx.c: draws the batches with the RSX into an upscaled target and into
+  a copy of VRAM at the PlayStation's resolution, keeps the core's VRAM and
+  that copy in step, and tests itself at start.
+- shaders/: the Cg programs it draws with, and fpcheck.py, which refuses a
+  compiled fragment program that the PSL1GHT loader would damage.
+
+The files are copied unchanged, but for the names of games in seven comments,
+which this repository's pages do not carry. Nothing compiles them yet: the
+next patch makes hwr_rsx.c work in a libretro frontend, and the one after it
+adds them to the build behind a core option.
+---
+diff --git a/frontend/ps3rsx/hwr.h b/frontend/ps3rsx/hwr.h
+new file mode 100644
+--- /dev/null
++++ b/frontend/ps3rsx/hwr.h
+@@ -0,0 +1,118 @@
++/* Hardware renderer: interface between the emulator core and a GPU backend.
++ *
++ * Two modes, chosen by the backend (hwr_dev.full):
++ *  - full: the GPU draws every polygon, line, sprite and fill twice, into an
++ *    upscaled copy of VRAM (displayed) and into a native-resolution copy that
++ *    is the real VRAM: textures are sampled from it. The software renderer
++ *    draws nothing; the backend syncs the core's VRAM for the few CPU-side
++ *    accesses (uploads, copies, reads, savestates).
++ *  - hybrid: the software renderer stays authoritative for PS1 VRAM; every
++ *    primitive is also replayed on the GPU into the upscaled copy, texturing
++ *    from snapshots of the core's VRAM.
++ * Programs output alpha = the pixel's bit 15 (texel STP bit or the mask-set flag);
++ * the full-mode backend stores it in the native VRAM.
++ * In both, texture data is read as big-endian halfwords (the RSX surface
++ * layout), and programs write PS1 red to the blue channel and blue to red (the
++ * RSX 15-bit surface has red at the top; PS1 VRAM has blue there).
++ *
++ * hwr_core.c is backend-independent (host-testable); the RSX backend is
++ * hwr_rsx.c and the OpenGL replay used by the tests is in hosttest/.
++ */
++#ifndef WS_HWR_H
++#define WS_HWR_H
++#include <stdint.h>
++
++/* One vertex, 64 bytes. Values that are whole numbers are 16-bit integers the
++ * GPU converts itself (RSX "S32K", GL_SHORT): the PPU pays for every int->float
++ * conversion (load-hit-store) and for every byte written. The program inputs
++ * are still float4s:
++ *   POSITION  x, y, u, v        TEXCOORD0 r, g, b, z
++ *   TEXCOORD1 tpx, tpy, cx, cy  TEXCOORD2 mode, raw, twmx, twmy
++ *   TEXCOORD3 twox, twoy, pass, a   TEXCOORD4 umin, vmin, umax, vmax */
++typedef struct {
++    float x, y, u, v;          /* native VRAM coords (offset applied), texel coords */
++    float r, g, b, z;          /* vertex colour 0..255; z: depth for the native pass (set by the backend) */
++    int16_t tpx, tpy, cx, cy;  /* texpage base (halfwords, lines), CLUT x/y */
++    int16_t mode, raw, twmx, twmy; /* mode: 0 flat colour, 1 4bpp, 2 8bpp, 3 15bpp, 4 VRAM copy */
++    int16_t twox, twoy, pass, a;   /* pass: 0 all texels, 1 only STP=0, 2 only STP=1;
++                                      a: 1 = the mask-set flag (E6 bit 0) */
++    int16_t umin, vmin, umax, vmax; /* texel range the primitive uses: sampling is clamped to it, so
++                                       upscaled edges do not pick neighbouring texels (seams) */
++} hwr_vtx;
++
++enum { HWR_BLEND_NONE = 0, HWR_BLEND_AVG, HWR_BLEND_ADD, HWR_BLEND_SUB, HWR_BLEND_ADDQ };
++
++/* fragment program variants: 0 flat, 1 4bpp, 2 8bpp, 3 15bpp, 4 VRAM copy,
++   5..7 = 4bpp/8bpp/15bpp with texture window; + HWR_PROG_MCHK: the same with the
++   mask check (full mode); HWR_PROG_SELF: the backend's bit-15 self copy */
++#define HWR_PROG_MCHK 8
++#define HWR_PROG_SELF 16
++#define HWR_NPROG 17
++#define HWR_PROG_BASE(p) ((p) & 7)     /* the variant without the mask check */
++/* backend: texture-filtered versions of the textured variants (p + HWR_PROG_FILT(f), p <
++   HWR_PROG_SELF, f = TEXF_BILINEAR..TEXF_COUNT - 1), used in the upscaled pass only */
++#define HWR_PROG_FILT(f) (HWR_NPROG + ((f) - 1) * HWR_PROG_SELF)
++#define HWR_NPROGX HWR_PROG_FILT(TEXF_COUNT)
++
++typedef struct {
++    uint8_t blend;               /* HWR_BLEND_* */
++    uint8_t prog;                /* fragment program variant */
++    int16_t sx0, sy0, sx1, sy1;  /* scissor, native coords, exclusive end */
++    uint8_t pass;                /* vertex pass value of the whole op (0, 1, 2) */
++    uint8_t mset;                /* mask-set flag: every pixel gets bit 15 */
++    uint8_t sprite;              /* drawn by rectangle (sprite) commands: the sprite filter applies */
++    uint32_t first, count;       /* triangle-list vertices */
++    int16_t bx0, by0, bx1, by1;  /* area the op's triangles cover (native, clipped to the scissor,
++                                    exclusive end; empty if bx1 <= bx0) */
++} hwr_op;
++
++typedef struct hwr_dev {
++    /* hybrid: copy native VRAM (1024x512 little-endian halfwords) for the
++       following draws. full: make everything drawn so far visible to texturing */
++    int  (*snapshot)(struct hwr_dev *d, const uint16_t *vram);
++    void (*submit)(struct hwr_dev *d, const hwr_op *ops, int nops, const hwr_vtx *v, int nv);
++    /* show VRAM rect (native coords) from the upscaled target; 0 = could not */
++    int  (*present)(struct hwr_dev *d, int x, int y, int w, int h);
++    int full;                    /* see above */
++    int mask_stencil;            /* full mode: the backend does the mask check with the stencil
++                                    in both passes (no barrier before mask-checked primitives) */
++} hwr_dev;
++
++/* 1 if the CLUT of a 4bpp (mode 1) or 8bpp (mode 2) texture has an entry with bit 15
++ * (STP) set: only then can one of its texels give a pixel bit 15. vram: the core's
++ * VRAM (host-endian halfwords), which the caller knows to be current there. The
++ * backends skip the extra draws that set only those pixels (stencil mask plane,
++ * bit-15 fix-up) for opaque textured ops whose CLUTs have none (in one game: all). */
++static inline int hwr_clut_stp(const uint16_t *vram, int mode, int cx, int cy)
++{
++    int n = mode == 1 ? 16 : 256, k;
++    const uint16_t *row = vram + (cy & 511) * 1024;
++    uint16_t m = 0;
++    if ((cx & 1023) + n <= 1024) {
++        const uint16_t *e = row + (cx & 1023);
++        for (k = 0; k < n; k++) m |= e[k];
++    } else
++        for (k = 0; k < n; k++) m |= row[(cx + k) & 1023];
++    return (m & 0x8000) != 0;
++}
++
++/* --- backend side --- */
++void hwr_attach(hwr_dev *dev, const uint16_t *vram, void (*sync_cb)(void));
++void hwr_attach_vram(const uint16_t *vram);
++void hwr_detach(void);
++int  hwr_active(void);
++
++/* --- core side (called through the core's gpu_frontend_hooks) --- */
++/* before the software renderer runs it; 1 = drawn here (full mode), skip it */
++int  hwr_cmd(const uint32_t *list, const uint32_t *end);
++void hwr_flush(void);                                     /* submit everything queued */
++void hwr_vram_written(int x, int y, int w, int h);        /* upload, copy or savestate load */
++void hwr_sync_ecmds(const uint32_t *ex_regs);             /* host-endian E1..E6 */
++int  hwr_present(int x, int y, int w, int h, int bgr24);  /* 1 = frame shown by the GPU */
++void hwr_shown_size(int *w, int *h);                      /* native size of the picture shown (0: none) */
++
++/* statistics for the log */
++typedef struct { unsigned frames, prims, snapshots, fallbacks, overflow_frames, max_snaps, mask_checks; } hwr_stats_t;
++extern hwr_stats_t hwr_stats;
++
++#endif
+diff --git a/frontend/ps3rsx/hwr_core.c b/frontend/ps3rsx/hwr_core.c
+new file mode 100644
+--- /dev/null
++++ b/frontend/ps3rsx/hwr_core.c
+@@ -0,0 +1,751 @@
++/* Hybrid hardware renderer, backend-independent part.
++ * See hwr.h for the overall design. This file parses GP0 drawing commands,
++ * tracks the drawing state, turns primitives into triangle lists and decides
++ * when a fresh snapshot of native VRAM is needed. */
++#include <string.h>
++#include "hwr.h"
++
++#define VCAP      65536   /* vertices per submit */
++#define SCAP      32768   /* staged second-pass vertices */
++#define OPCAP     4096
++/* queued vertices that trigger a submit mid-frame, so the GPU draws while the
++   CPU keeps emulating instead of getting the whole frame at the end */
++#define CHUNK     2048
++#define MAXDIRTY  32
++#define MAXSNAPS  12      /* per frame; beyond this the frame falls back to software */
++
++hwr_stats_t hwr_stats;
++
++static hwr_dev *dev;
++static const uint16_t *vram;
++static void (*sync_cb)(void);
++static int full_mode;                  /* dev->full at attach */
++
++typedef struct { float x, y, u, v, r, g, b; } pv;   /* a primitive's vertex while it is set up */
++
++static hwr_vtx vb[VCAP], sv[SCAP];
++static int nv, nsv;
++static hwr_op ops[OPCAP];
++static int nops;
++
++/* drawing state */
++static struct {
++    int tpx, tpy, abr, depth;          /* texpage: halfword x base, y base, blend, colour depth */
++    int flipx, flipy;                  /* textured-rectangle mirroring (E1 bits 12, 13 only) */
++    int twmx, twmy, twox, twoy;        /* texture window */
++    int dx0, dy0, dx1, dy1;            /* draw area, inclusive */
++    int ox, oy;                        /* draw offset */
++    int mset, mchk;                    /* E6: set bit 15 on drawn pixels, skip pixels with bit 15 */
++} st;
++
++/* batch = run of draws that sample the same VRAM snapshot */
++static int batch_open, snapped;
++static int bx0, by0, bx1, by1;         /* area drawn in this batch (native, exclusive end) */
++static struct { int x0, y0, x1, y1; } dirty[MAXDIRTY];
++static int ndirty;
++static int frame_snaps, frame_overflow;
++
++/* second-pass group for semi-transparent textured primitives */
++static int grp_open, grp_abr, grp_prog, grp_mset, grp_sc[4];
++static int gb[4];                       /* the open group's covered area (ints, see hwr_op) */
++static int pb[4];                       /* the last emitted primitive's area */
++static float gx0, gy0, gx1, gy1;        /* area covered by the open group */
++static int cur_prog;                   /* program variant of the primitive being emitted */
++static int cur_sprite;                 /* it comes from a rectangle (sprite) command */
++static int grp_sprite;                 /* the open group's */
++
++static inline uint32_t le32(const uint32_t *p)
++{
++#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
++    return __builtin_bswap32(*p);
++#else
++    return *p;
++#endif
++}
++static inline int sx11(uint32_t v) { return (int)(v << 21) >> 21; }
++
++static void set_texpage(uint32_t v)
++{
++    st.tpx = (v & 15) * 64;
++    st.tpy = ((v >> 4) & 1) * 256;
++    st.abr = (v >> 5) & 3;
++    st.depth = (v >> 7) & 3;
++}
++
++static void ecmd(uint32_t w)
++{
++    switch (w >> 24) {
++    case 0xe1: set_texpage(w); st.flipx = (w >> 12) & 1; st.flipy = (w >> 13) & 1; break;
++    case 0xe2: st.twmx = w & 31; st.twmy = (w >> 5) & 31; st.twox = (w >> 10) & 31; st.twoy = (w >> 15) & 31; break;
++    case 0xe3: st.dx0 = w & 1023; st.dy0 = (w >> 10) & 511; break;
++    case 0xe4: st.dx1 = w & 1023; st.dy1 = (w >> 10) & 511; break;
++    case 0xe5: st.ox = sx11(w); st.oy = sx11(w >> 11); break;
++    case 0xe6: st.mset = w & 1; st.mchk = (w >> 1) & 1; break;
++    }
++}
++
++void hwr_sync_ecmds(const uint32_t *ex)
++{
++    int i;
++    for (i = 1; i <= 6; i++) ecmd((ex[i] & 0x00ffffff) | ((0xe0u + i) << 24));
++}
++
++/* ---------------- ops and vertices ---------------- */
++
++static void close_group(void)
++{
++    hwr_op *o;
++    if (!grp_open) return;
++    grp_open = 0;
++    if (!nsv) return;
++    o = &ops[nops++];
++    o->blend = (uint8_t)(grp_abr + 1);
++    o->prog = (uint8_t)grp_prog;
++    o->pass = 2; o->mset = (uint8_t)grp_mset; o->sprite = (uint8_t)grp_sprite;
++    o->sx0 = grp_sc[0]; o->sy0 = grp_sc[1]; o->sx1 = grp_sc[2]; o->sy1 = grp_sc[3];
++    o->first = nv; o->count = nsv;
++    o->bx0 = (int16_t)gb[0]; o->by0 = (int16_t)gb[1]; o->bx1 = (int16_t)gb[2]; o->by1 = (int16_t)gb[3];
++    memcpy(vb + nv, sv, nsv * sizeof *sv);
++    nv += nsv; nsv = 0;
++}
++
++static void submit(void)
++{
++    close_group();
++    if (nops && dev) dev->submit(dev, ops, nops, vb, nv);
++    nops = 0; nv = 0;
++}
++
++static void reserve(int n)
++{
++    if (nv + nsv + 2 * n > VCAP || nsv + n > SCAP || nops + 3 > OPCAP) submit();
++}
++
++static hwr_op *op_for(int blend, const int *sc)
++{
++    hwr_op *o = nops ? &ops[nops - 1] : 0;
++    close_group();
++    o = nops ? &ops[nops - 1] : 0;
++    if (o && o->blend == blend && o->prog == cur_prog && o->sx0 == sc[0] && o->sy0 == sc[1] && o->sx1 == sc[2] && o->sy1 == sc[3]
++        && o->pass == 0 && o->mset == st.mset && o->sprite == cur_sprite && o->first + o->count == (uint32_t)nv)
++        return o;
++    o = &ops[nops++];
++    o->blend = (uint8_t)blend;
++    o->prog = (uint8_t)cur_prog;
++    o->pass = 0; o->mset = (uint8_t)st.mset; o->sprite = (uint8_t)cur_sprite;
++    o->sx0 = sc[0]; o->sy0 = sc[1]; o->sx1 = sc[2]; o->sy1 = sc[3];
++    o->first = nv; o->count = 0;
++    o->bx0 = o->by0 = 32767; o->bx1 = o->by1 = -32768;
++    return o;
++}
++
++static void op_area(hwr_op *o, const int *b)
++{
++    if (b[2] <= b[0] || b[3] <= b[1]) return;
++    if (b[0] < o->bx0) o->bx0 = (int16_t)b[0];
++    if (b[1] < o->by0) o->by0 = (int16_t)b[1];
++    if (b[2] > o->bx1) o->bx1 = (int16_t)b[2];
++    if (b[3] > o->by1) o->by1 = (int16_t)b[3];
++}
++
++/* area of n vertices clipped to the scissor (exclusive end) into pb: min/max in
++   float, then 4 conversions (each costs a load-hit-store on the PPU); truncation
++   is monotonic, so this equals converting every vertex */
++static void prim_area(const pv *p, int n, const int *sc)
++{
++    int i;
++    float fx0 = p[0].x, fy0 = p[0].y, fx1 = p[0].x, fy1 = p[0].y;
++    for (i = 1; i < n; i++) {
++        if (p[i].x < fx0) fx0 = p[i].x;
++        if (p[i].y < fy0) fy0 = p[i].y;
++        if (p[i].x > fx1) fx1 = p[i].x;
++        if (p[i].y > fy1) fy1 = p[i].y;
++    }
++    pb[0] = (int)fx0; pb[1] = (int)fy0; pb[2] = (int)fx1 + 1; pb[3] = (int)fy1 + 1;
++    if (pb[0] < sc[0]) pb[0] = sc[0];
++    if (pb[1] < sc[1]) pb[1] = sc[1];
++    if (pb[2] > sc[2]) pb[2] = sc[2];
++    if (pb[3] > sc[3]) pb[3] = sc[3];
++}
++
++static hwr_vtx tmpl;
++
++static void set_prog(void)
++{
++    int m = tmpl.mode;
++    cur_prog = (m >= 1 && m <= 3 && (tmpl.twmx > 0 || tmpl.twmy > 0)) ? m + 4 : m;
++    /* mask check (E6 bit 1): the programs read bit 15 of the pixel they draw over
++       from the native VRAM; full mode only (hybrid has no GPU-side VRAM to read) */
++    if (full_mode && st.mchk && m != 4) cur_prog += HWR_PROG_MCHK;
++}
++
++/* tmpl.pass and tmpl.a are set by emit() for the vertices it writes */
++static void put(hwr_vtx *d, const pv *p)
++{
++    *d = tmpl;
++    d->x = p->x; d->y = p->y; d->u = p->u; d->v = p->v;
++    d->r = p->r; d->g = p->g; d->b = p->b;
++}
++
++/* p: n vertices forming n/3 triangles */
++static void emit(const pv *p, int n, int semi, int textured, const int *sc)
++{
++    int i;
++    if (st.mchk && tmpl.mode != 4) hwr_stats.mask_checks++;   /* counted for the log */
++    reserve(n);
++    set_prog();
++    prim_area(p, n, sc);
++    tmpl.a = st.mset ? 1 : 0;
++    tmpl.z = 0.f;
++    if (semi && textured) {
++        hwr_op *o;
++        float px0 = p[0].x, py0 = p[0].y, px1 = p[0].x, py1 = p[0].y;
++        for (i = 1; i < n; i++) {
++            if (p[i].x < px0) px0 = p[i].x;
++            if (p[i].x > px1) px1 = p[i].x;
++            if (p[i].y < py0) py0 = p[i].y;
++            if (p[i].y > py1) py1 = p[i].y;
++        }
++        /* all pass-1 halves of a group are drawn before all pass-2 halves; that is only
++           the right order while the group's primitives do not overlap each other */
++        if (grp_open && px0 < gx1 && px1 > gx0 && py0 < gy1 && py1 > gy0) close_group();
++        if (!grp_open || grp_abr != st.abr || grp_prog != cur_prog || grp_mset != st.mset || grp_sprite != cur_sprite ||
++            memcmp(grp_sc, sc, sizeof grp_sc)) {
++            close_group();
++            o = &ops[nops++];
++            o->blend = HWR_BLEND_NONE;
++            o->prog = (uint8_t)cur_prog;
++            o->pass = 1; o->mset = (uint8_t)st.mset; o->sprite = (uint8_t)cur_sprite;
++            o->sx0 = sc[0]; o->sy0 = sc[1]; o->sx1 = sc[2]; o->sy1 = sc[3];
++            o->first = nv; o->count = 0;
++            o->bx0 = o->by0 = 32767; o->bx1 = o->by1 = -32768;
++            grp_open = 1; grp_abr = st.abr; grp_prog = cur_prog; grp_mset = st.mset; grp_sprite = cur_sprite; memcpy(grp_sc, sc, sizeof grp_sc);
++            gx0 = gy0 = 1e9f; gx1 = gy1 = -1e9f;
++            gb[0] = gb[1] = 32767; gb[2] = gb[3] = -32768;
++        }
++        if (pb[2] > pb[0] && pb[3] > pb[1]) {
++            if (pb[0] < gb[0]) gb[0] = pb[0];
++            if (pb[1] < gb[1]) gb[1] = pb[1];
++            if (pb[2] > gb[2]) gb[2] = pb[2];
++            if (pb[3] > gb[3]) gb[3] = pb[3];
++        }
++        if (px0 < gx0) gx0 = px0;
++        if (py0 < gy0) gy0 = py0;
++        if (px1 > gx1) gx1 = px1;
++        if (py1 > gy1) gy1 = py1;
++        o = &ops[nops - 1];
++        op_area(o, pb);
++        tmpl.pass = 1;
++        for (i = 0; i < n; i++) put(&vb[nv++], &p[i]);
++        tmpl.pass = 2;
++        for (i = 0; i < n; i++) put(&sv[nsv++], &p[i]);
++        o->count += n;
++    } else {
++        hwr_op *o = op_for(semi ? st.abr + 1 : HWR_BLEND_NONE, sc);
++        op_area(o, pb);
++        tmpl.pass = 0;
++        for (i = 0; i < n; i++) put(&vb[nv++], &p[i]);
++        o->count += n;
++    }
++}
++
++/* ---------------- batches and snapshots ---------------- */
++
++static void close_batch(void)
++{
++    if (!batch_open) return;
++    submit();
++    batch_open = 0;
++}
++
++static void open_batch(void)
++{
++    batch_open = 1; snapped = 0;
++    bx0 = by0 = 1 << 20; bx1 = by1 = -(1 << 20);
++}
++
++static int take_snapshot(void)
++{
++    int i;
++    static const int full[4] = { 0, 0, 1024, 512 };
++    hwr_vtx keep;
++    int ks;
++    if (frame_overflow) return 0;
++    if (!full_mode && frame_snaps >= MAXSNAPS) { frame_overflow = 1; hwr_stats.overflow_frames++; return 0; }
++    submit();                      /* draws queued so far use the previous snapshot */
++    if (sync_cb) sync_cb();        /* SPU renderer must have finished writing VRAM */
++    if (!dev->snapshot(dev, vram)) { frame_overflow = 1; return 0; }
++    frame_snaps++; hwr_stats.snapshots++;
++    snapped = 1;
++    /* copy areas written outside the GPU path (uploads, copies, fills) into the upscaled target */
++    keep = tmpl;                   /* the caller's primitive keeps its texture setup */
++    ks = cur_sprite; cur_sprite = 0;
++    memset(&tmpl, 0, sizeof tmpl);
++    tmpl.mode = 4;
++    for (i = 0; i < ndirty; i++) {
++        float x0 = dirty[i].x0, y0 = dirty[i].y0, x1 = dirty[i].x1, y1 = dirty[i].y1;
++        pv q[6] = {
++            { x0, y0, x0, y0, 0, 0, 0 }, { x1, y0, x1, y0, 0, 0, 0 }, { x0, y1, x0, y1, 0, 0, 0 },
++            { x1, y0, x1, y0, 0, 0, 0 }, { x0, y1, x0, y1, 0, 0, 0 }, { x1, y1, x1, y1, 0, 0, 0 } };
++        emit(q, 6, 0, 0, full);
++    }
++    ndirty = 0;
++    tmpl = keep; cur_sprite = ks;
++    return 1;
++}
++
++static void add_dirty1(int x0, int y0, int x1, int y1)
++{
++    int i;
++    if (x1 <= x0 || y1 <= y0) return;
++    for (i = 0; i < ndirty; i++)       /* contained in an existing rect? */
++        if (x0 >= dirty[i].x0 && y0 >= dirty[i].y0 && x1 <= dirty[i].x1 && y1 <= dirty[i].y1) return;
++    if (ndirty == MAXDIRTY) {           /* merge everything into one */
++        for (i = 1; i < ndirty; i++) {
++            if (dirty[i].x0 < dirty[0].x0) dirty[0].x0 = dirty[i].x0;
++            if (dirty[i].y0 < dirty[0].y0) dirty[0].y0 = dirty[i].y0;
++            if (dirty[i].x1 > dirty[0].x1) dirty[0].x1 = dirty[i].x1;
++            if (dirty[i].y1 > dirty[0].y1) dirty[0].y1 = dirty[i].y1;
++        }
++        ndirty = 1;
++        if (x0 < dirty[0].x0) dirty[0].x0 = x0;
++        if (y0 < dirty[0].y0) dirty[0].y0 = y0;
++        if (x1 > dirty[0].x1) dirty[0].x1 = x1;
++        if (y1 > dirty[0].y1) dirty[0].y1 = y1;
++        return;
++    }
++    dirty[ndirty].x0 = x0; dirty[ndirty].y0 = y0; dirty[ndirty].x1 = x1; dirty[ndirty].y1 = y1;
++    ndirty++;
++}
++
++/* rect in VRAM coordinates that may wrap around the 1024x512 edges */
++static void add_dirty(int x, int y, int w, int h)
++{
++    int xs[2][2], ys[2][2], nx = 1, ny = 1, i, j;
++    if (w <= 0 || h <= 0) return;
++    if (w > 1024) w = 1024;
++    if (h > 512) h = 512;
++    x &= 1023; y &= 511;
++    xs[0][0] = x; xs[0][1] = x + w;
++    if (x + w > 1024) { xs[0][1] = 1024; xs[1][0] = 0; xs[1][1] = x + w - 1024; nx = 2; }
++    ys[0][0] = y; ys[0][1] = y + h;
++    if (y + h > 512) { ys[0][1] = 512; ys[1][0] = 0; ys[1][1] = y + h - 512; ny = 2; }
++    for (i = 0; i < nx; i++)
++        for (j = 0; j < ny; j++) add_dirty1(xs[i][0], ys[j][0], xs[i][1], ys[j][1]);
++}
++
++void hwr_vram_written(int x, int y, int w, int h)
++{
++    if (!dev) return;
++    close_batch();
++    add_dirty(x, y, w, h);
++}
++
++static int overlap1(int x0, int y0, int x1, int y1)
++{
++    return x0 < bx1 && x1 > bx0 && y0 < by1 && y1 > by0;
++}
++/* rect with wrap-around against the area drawn in the current batch */
++static int overlaps(int x, int y, int w, int h)
++{
++    int r = 0;
++    x &= 1023; y &= 511;
++    r |= overlap1(x, y, x + w, y + h);
++    if (x + w > 1024) r |= overlap1(0, y, x + w - 1024, y + h);
++    if (y + h > 512) r |= overlap1(x, 0, x + w, y + h - 512);
++    if (x + w > 1024 && y + h > 512) r |= overlap1(0, 0, x + w - 1024, y + h - 512);
++    return r;
++}
++
++/* ---------------- primitives ---------------- */
++
++static int scissor(int *sc)
++{
++    sc[0] = st.dx0; sc[1] = st.dy0; sc[2] = st.dx1 + 1; sc[3] = st.dy1 + 1;
++    return sc[2] > sc[0] && sc[3] > sc[1];
++}
++
++/* make sure the batch can sample VRAM for a primitive textured from the given areas */
++static int prepare(int textured, int tx, int ty, int tw, int th, int cx, int cy, int cw)
++{
++    if (!batch_open) open_batch();
++    if (ndirty && !snapped && !take_snapshot()) return 0;
++    if (!textured) return 1;
++    if (snapped && (overlaps(tx, ty, tw, th) || overlaps(cx, cy, cw, 1))) {
++        close_batch(); open_batch();   /* texture was drawn to in this batch: render-to-texture */
++    }
++    if (!snapped && !take_snapshot()) return 0;
++    return 1;
++}
++
++/* full mode, mask check on: the primitive reads bit 15 of the pixels it covers, so
++   drawing earlier in this batch over the same area (bit 15 set by an earlier
++   primitive's mask-set flag or STP texels) must reach the native VRAM first: a
++   barrier, as for a texture that was drawn to */
++static int mask_prepare(const pv *p, int n, const int *sc)
++{
++    if (!full_mode || !st.mchk || dev->mask_stencil) return 1;
++    prim_area(p, n, sc);
++    if (pb[2] <= pb[0] || pb[3] <= pb[1]) return 1;
++    if (!batch_open) open_batch();
++    if (snapped && overlap1(pb[0], pb[1], pb[2], pb[3])) { close_batch(); open_batch(); }
++    if (!snapped && !take_snapshot()) return 0;
++    return 1;
++}
++
++/* the batch's drawn area grows by the last emitted primitive's (see prim_area) */
++static void grow_bbox(const pv *p, int n, const int *sc)
++{
++    int x0 = pb[0], y0 = pb[1], x1 = pb[2], y1 = pb[3];
++    (void)p; (void)n; (void)sc;
++    if (x1 <= x0 || y1 <= y0) return;
++    if (x0 < bx0) bx0 = x0;
++    if (y0 < by0) by0 = y0;
++    if (x1 > bx1) bx1 = x1;
++    if (y1 > by1) by1 = y1;
++}
++
++/* texture parameters into tmpl; returns texture-page area actually sampled */
++static void tex_setup(int textured, int raw, int cx, int cy, int umin, int umax, int vmin, int vmax,
++                      int *ta, int *ca)
++{
++    int mode = st.depth == 0 ? 1 : st.depth == 1 ? 2 : 3;
++    memset(&tmpl, 0, sizeof tmpl);
++    cur_sprite = 0;                /* do_rect sets it after this */
++    if (!textured) return;
++    tmpl.mode = (int16_t)mode;
++    tmpl.raw = raw ? 1 : 0;
++    tmpl.tpx = (int16_t)st.tpx; tmpl.tpy = (int16_t)st.tpy;
++    tmpl.cx = (int16_t)cx; tmpl.cy = (int16_t)cy;
++    tmpl.twmx = (int16_t)st.twmx; tmpl.twmy = (int16_t)st.twmy;
++    tmpl.twox = (int16_t)(st.twox & st.twmx); tmpl.twoy = (int16_t)(st.twoy & st.twmy);
++    if (st.twmx || st.twmy || umax > 255 || vmax > 255) { umin = 0; umax = 255; vmin = 0; vmax = 255; }  /* window or wrap-around */
++    umin &= 255; vmin &= 255;
++    if (umax > 255) umax = 255;
++    if (vmax > 255) vmax = 255;
++    if (umax < umin) { umin = 0; umax = 255; }
++    if (vmax < vmin) { vmin = 0; vmax = 255; }
++    tmpl.umin = (int16_t)umin; tmpl.vmin = (int16_t)vmin; tmpl.umax = (int16_t)umax; tmpl.vmax = (int16_t)vmax;
++    if (mode == 1) { ta[0] = st.tpx + umin / 4; ta[2] = umax / 4 - umin / 4 + 1; ca[2] = 16; }
++    else if (mode == 2) { ta[0] = st.tpx + umin / 2; ta[2] = umax / 2 - umin / 2 + 1; ca[2] = 256; }
++    else { ta[0] = st.tpx + umin; ta[2] = umax - umin + 1; ca[2] = 0; }
++    ta[1] = st.tpy + vmin; ta[3] = vmax - vmin + 1;
++    ca[0] = cx; ca[1] = cy;
++}
++
++static float mn3(float a, float b, float c) { return a < b ? (a < c ? a : c) : (b < c ? b : c); }
++static float mx3(float a, float b, float c) { return a > b ? (a > c ? a : c) : (b > c ? b : c); }
++
++/* the PS1 skips polygons wider than 1023 or taller than 511 pixels */
++static int too_big(const pv *a, const pv *b, const pv *c)
++{
++    return mx3(a->x, b->x, c->x) - mn3(a->x, b->x, c->x) > 1023.f ||
++           mx3(a->y, b->y, c->y) - mn3(a->y, b->y, c->y) > 511.f;
++}
++
++/* The software rasteriser steps texture coordinates and colours from the top edge of
++ * each scanline, while a GPU interpolates at pixel centres. Moving the attributes back
++ * by half a pixel along their vertical gradient makes the GPU pick the same texels
++ * (measured with a coordinate-encoding probe texture in host_test/hwr; it matters for
++ * minified textures). A tiny bias keeps exact integer coordinates (1:1 mapped
++ * polygons) from flooring down by one. */
++
++/* Coverage: the PS1 fills pixel x of a span when floor(left) <= x < floor(right)
++ * (the software renderer's rule), a GPU when the pixel centre x + 0.5 is inside.
++ * So a thin polygon (the slivers along a game's tree trunks and posts) got
++ * pixels on the PS1 that the GPU skipped, and the background showed through as
++ * light dots. Positions move by (HWR_DX, HWR_DY), just under half a pixel left
++ * and down (measured against the software renderer on a game's traces), which
++ * gives the GPU the PS1's pixels; integer-aligned edges keep their pixels. The
++ * attributes move with them (A + d.grad A), so every pixel samples the same
++ * texel and colour as before. */
++#ifndef HWR_DX
++#define HWR_DX (-0.5f + 1.f / 64.f)
++#endif
++#ifndef HWR_DY
++#define HWR_DY (0.5f - 1.f / 64.f)
++#endif
++#ifdef HWR_TUNE                         /* host tuning: HWR_DX / HWR_DY from the environment */
++#include <stdlib.h>
++static float hwr_dx(void) { static float v = 9; if (v == 9) { const char *e = getenv("HWR_DXV"); v = e ? (float)atof(e) : HWR_DX; } return v; }
++static float hwr_dy(void) { static float v = 9; if (v == 9) { const char *e = getenv("HWR_DYV"); v = e ? (float)atof(e) : HWR_DY; } return v; }
++#define DX hwr_dx()
++#define DY hwr_dy()
++#else
++#define DX HWR_DX
++#define DY HWR_DY
++#endif
++
++static void ps1_sample_shift(pv *t, int n)
++{
++    int k, i;
++    const float dx = DX, dy0 = DY;
++    for (k = 0; k + 2 < n; k += 3) {
++        pv *a = &t[k], *b = &t[k + 1], *c = &t[k + 2];
++        float e1x = b->x - a->x, e1y = b->y - a->y, e2x = c->x - a->x, e2y = c->y - a->y;
++        float det = e1x * e2y - e2x * e1y, ix;
++        float *pa[5] = { &a->u, &a->v, &a->r, &a->g, &a->b };
++        a->x += dx; b->x += dx; c->x += dx; a->y += dy0; b->y += dy0; c->y += dy0;
++        if (det > -0.5f && det < 0.5f) continue;      /* degenerate: nothing is drawn anyway */
++        ix = 1.f / det;
++        for (i = 0; i < 5; i++) {
++            size_t off = (size_t)((char *)pa[i] - (char *)a);
++            float va = *pa[i], vb = *(float *)((char *)b + off), vc = *(float *)((char *)c + off);
++            float gx = ((vb - va) * e2y - (vc - va) * e1y) * ix;
++            float gy = ((vc - va) * e1x - (vb - va) * e2x) * ix;
++            float s = -0.5f * gy + (i < 2 ? 1.f / 256.f : 0.f) + dx * gx + dy0 * gy;
++            *(float *)((char *)a + off) += s; *(float *)((char *)b + off) += s; *(float *)((char *)c + off) += s;
++        }
++    }
++}
++
++static void colour(pv *p, uint32_t c)
++{
++    p->r = (float)(c & 0xff); p->g = (float)((c >> 8) & 0xff); p->b = (float)((c >> 16) & 0xff);
++}
++
++static void do_poly(const uint32_t *l, const uint32_t *end)
++{
++    uint32_t w0 = le32(l), cmd = w0 >> 24, uvw[4] = { 0 };
++    int gour = cmd & 0x10, quad = cmd & 8, tex = cmd & 4, semi = cmd & 2, raw = cmd & 1;
++    int n = quad ? 4 : 3, i, idx = 1, sc[4], ta[4], ca[4] = { 0 }, cx = 0, cy = 0;
++    int umin = 255, umax = 0, vmin = 255, vmax = 0, nt = 0;
++    pv p[4], t[6];
++    for (i = 0; i < n; i++) {
++        uint32_t c = w0, xy;
++        if (gour && i) { if (l + idx >= end) return; c = le32(l + idx++); }
++        if (l + idx >= end) return;
++        xy = le32(l + idx++);
++        p[i].x = (float)(sx11(xy) + st.ox); p[i].y = (float)(sx11(xy >> 16) + st.oy);
++        if (tex) {
++            if (l + idx >= end) return;
++            uvw[i] = le32(l + idx++);
++            {
++                int u = uvw[i] & 0xff, v = (uvw[i] >> 8) & 0xff;
++                p[i].u = (float)u; p[i].v = (float)v;
++                if (u < umin) umin = u;
++                if (u > umax) umax = u;
++                if (v < vmin) vmin = v;
++                if (v > vmax) vmax = v;
++            }
++        } else p[i].u = p[i].v = 0.f;
++        if (tex && raw) { p[i].r = p[i].g = p[i].b = 128.f; } else colour(&p[i], c);
++    }
++    if (tex) {
++        uint32_t clut = uvw[0] >> 16;
++        cx = (clut & 0x3f) * 16; cy = (clut >> 6) & 0x1ff;
++        set_texpage(uvw[1] >> 16);
++    }
++    if (!scissor(sc)) return;
++    if (!too_big(&p[0], &p[1], &p[2])) { t[nt++] = p[0]; t[nt++] = p[1]; t[nt++] = p[2]; }
++    if (quad && !too_big(&p[1], &p[2], &p[3])) { t[nt++] = p[1]; t[nt++] = p[2]; t[nt++] = p[3]; }
++    if (!nt) return;
++    /* the PS1 never draws the right and bottom edge, so a polygon mapping texels
++       0..64 shows 0..63: clamping to 64 let upscaled edge pixels pick texel 64,
++       a thin line of the neighbouring tile along polygon seams (a game's skies) */
++    if (umax > umin) umax--;
++    if (vmax > vmin) vmax--;
++    ps1_sample_shift(t, nt);
++    tex_setup(tex, raw, cx, cy, umin, umax, vmin, vmax, ta, ca);
++    if (!prepare(tex, ta[0], ta[1], ta[2], ta[3], ca[0], ca[1], ca[2])) return;
++    if (!mask_prepare(t, nt, sc)) return;
++    emit(t, nt, semi, tex, sc);
++    grow_bbox(t, nt, sc);
++    hwr_stats.prims++;
++}
++
++static void line(const pv *a, const pv *b, int semi, const int *sc)
++{
++    pv q[6], c0 = *a, c1 = *b;
++    float dx = b->x - a->x, dy = b->y - a->y;
++    if (dx > 1023.f || dx < -1023.f || dy > 511.f || dy < -511.f) return;
++    if ((dx < 0 ? -dx : dx) >= (dy < 0 ? -dy : dy)) {
++        if (dx < 0) { c0 = *b; c1 = *a; }
++        q[0] = c0; q[1] = c1; q[1].x += 1.f; q[2] = c0; q[2].y += 1.f;
++        q[3] = q[1]; q[4] = q[2]; q[5] = c1; q[5].x += 1.f; q[5].y += 1.f;
++    } else {
++        if (dy < 0) { c0 = *b; c1 = *a; }
++        q[0] = c0; q[1] = c0; q[1].x += 1.f; q[2] = c1; q[2].y += 1.f;
++        q[3] = q[1]; q[4] = q[2]; q[5] = c1; q[5].x += 1.f; q[5].y += 1.f;
++    }
++    if (!mask_prepare(q, 6, sc)) return;
++    emit(q, 6, semi, 0, sc);
++    grow_bbox(q, 6, sc);
++}
++
++/* full mode: fill rectangle (0x02) as a flat quad; ignores the draw area and the
++   mask like the PS1, x and width in steps of 16 */
++static void do_fill(const uint32_t *l, const uint32_t *end)
++{
++    uint32_t c, xy, wh;
++    int x, y, w, h, sc[4], ta[4], ca[4], i;
++    pv q[6];
++    if (l + 2 >= end) return;
++    c = le32(l); xy = le32(l + 1); wh = le32(l + 2);
++    x = xy & 0x3f0; y = (xy >> 16) & 0x1ff;
++    w = ((wh & 0x3ff) + 15) & ~15; h = (wh >> 16) & 0x1ff;
++    if (!w || !h) return;
++    sc[0] = x; sc[1] = y; sc[2] = x + w > 1024 ? 1024 : x + w; sc[3] = y + h > 512 ? 512 : y + h;
++    tex_setup(0, 0, 0, 0, 0, 0, 0, 0, ta, ca);
++    if (!prepare(0, 0, 0, 0, 0, 0, 0, 0)) return;
++    memset(q, 0, sizeof q);
++    for (i = 0; i < 6; i++) {
++        static const int qx[6] = { 0, 1, 0, 1, 0, 1 }, qy[6] = { 0, 0, 1, 0, 1, 1 };
++        q[i].x = (float)(qx[i] ? sc[2] : sc[0]); q[i].y = (float)(qy[i] ? sc[3] : sc[1]);
++        /* the PS1 stores the fill colour as 15 bits */
++        q[i].r = (float)((c & 0xf8) | ((c & 0xf8) >> 5));
++        q[i].g = (float)(((c >> 8) & 0xf8) | (((c >> 8) & 0xf8) >> 5));
++        q[i].b = (float)(((c >> 16) & 0xf8) | (((c >> 16) & 0xf8) >> 5));
++    }
++    {   /* fills store bit 15 = 0 and ignore the mask settings */
++        int ms = st.mset, mc = st.mchk;
++        st.mset = st.mchk = 0;
++        emit(q, 6, 0, 0, sc);
++        st.mset = ms; st.mchk = mc;
++    }
++    grow_bbox(q, 6, sc);
++}
++
++static void do_line(const uint32_t *l, const uint32_t *end)
++{
++    uint32_t w0 = le32(l), cmd = w0 >> 24;
++    int gour = cmd & 0x10, poly = cmd & 8, semi = cmd & 2, idx = 2, sc[4], ta[4], ca[4];
++    pv prev, cur;
++    if (l + 1 >= end || !scissor(sc)) return;
++    tex_setup(0, 0, 0, 0, 0, 0, 0, 0, ta, ca);
++    if (!prepare(0, 0, 0, 0, 0, 0, 0, 0)) return;
++    memset(&prev, 0, sizeof prev);
++    colour(&prev, w0);
++    { uint32_t xy = le32(l + 1); prev.x = (float)(sx11(xy) + st.ox); prev.y = (float)(sx11(xy >> 16) + st.oy); }
++    for (;;) {
++        uint32_t c = w0, xy;
++        if (l + idx >= end) break;
++        if (gour) {
++            c = le32(l + idx);
++            if (poly && (c & 0xf000f000) == 0x50005000) break;
++            idx++;
++            if (l + idx >= end) break;
++        }
++        xy = le32(l + idx);
++        if (!gour && poly && (xy & 0xf000f000) == 0x50005000) break;
++        idx++;
++        memset(&cur, 0, sizeof cur);
++        colour(&cur, c);
++        cur.x = (float)(sx11(xy) + st.ox); cur.y = (float)(sx11(xy >> 16) + st.oy);
++        line(&prev, &cur, semi, sc);
++        prev = cur;
++        if (!poly) break;
++    }
++    hwr_stats.prims++;
++}
++
++static void do_rect(const uint32_t *l, const uint32_t *end)
++{
++    uint32_t w0 = le32(l), cmd = w0 >> 24, xy, uvw = 0;
++    int size = (cmd >> 3) & 3, tex = cmd & 4, semi = cmd & 2, raw = cmd & 1;
++    int idx = 2, w, h, sc[4], ta[4], ca[4] = { 0 }, cx = 0, cy = 0, u0 = 0, v0 = 0;
++    float x, y;
++    pv p[4], t[6];
++    if (l + 1 >= end) return;
++    xy = le32(l + 1);
++    x = (float)(sx11(xy) + st.ox); y = (float)(sx11(xy >> 16) + st.oy);
++    if (tex) { if (l + idx >= end) return; uvw = le32(l + idx++); }
++    if (size == 0) { uint32_t wh; if (l + idx >= end) return; wh = le32(l + idx++); w = wh & 0x3ff; h = (wh >> 16) & 0x1ff; }
++    else w = h = size == 1 ? 1 : size == 2 ? 8 : 16;
++    if (!w || !h || !scissor(sc)) return;
++    if (tex) { u0 = uvw & 0xff; v0 = (uvw >> 8) & 0xff; cx = ((uvw >> 16) & 0x3f) * 16; cy = (uvw >> 22) & 0x1ff; }
++    for (int i = 0; i < 4; i++) {
++        int rx = i & 1, ry = i >> 1;
++        p[i].x = x + (rx ? w : 0); p[i].y = y + (ry ? h : 0);
++        /* mirrored rectangles step texels downwards from u0/v0: pixel k samples u0-k,
++           which with centre sampling means the left edge sits at u0+1 */
++        if (tex && st.flipx) p[i].u = (float)(u0 + 1 - (rx ? w : 0));
++        else p[i].u = (float)(u0 + (rx ? w : 0));
++        if (tex && st.flipy) p[i].v = (float)(v0 + 1 - (ry ? h : 0));
++        else p[i].v = (float)(v0 + (ry ? h : 0));
++        if (tex && raw) p[i].r = p[i].g = p[i].b = 128.f; else colour(&p[i], w0);
++    }
++    t[0] = p[0]; t[1] = p[1]; t[2] = p[2]; t[3] = p[1]; t[4] = p[2]; t[5] = p[3];
++    {
++        int ua = st.flipx ? u0 - w + 1 : u0, va = st.flipy ? v0 - h + 1 : v0, uw = w, vh = h;
++        if (ua < 0 || va < 0) { ua = va = 0; uw = vh = 256; }    /* wraps below 0: whole page */
++        tex_setup(tex, raw, cx, cy, ua, ua + uw - 1, va, va + vh - 1, ta, ca);
++        cur_sprite = 1;
++        if (!prepare(tex, ta[0], ta[1], ta[2], ta[3], ca[0], ca[1], ca[2])) return;
++    }
++    if (!mask_prepare(t, 6, sc)) return;
++    emit(t, 6, semi, tex, sc);
++    grow_bbox(t, 6, sc);
++    hwr_stats.prims++;
++}
++
++int hwr_cmd(const uint32_t *list, const uint32_t *end)
++{
++    uint32_t w0, cmd;
++    if (!dev || list >= end) return 0;
++    w0 = le32(list); cmd = w0 >> 24;
++    if ((cmd & 0xf8) == 0xe0) { ecmd(w0); return 0; }
++    if (cmd == 0x02) {
++        if (full_mode) do_fill(list, end);
++        else if (list + 2 < end) {
++            uint32_t xy = le32(list + 1), wh = le32(list + 2);
++            close_batch();
++            add_dirty(xy & 0x3f0, (xy >> 16) & 0x1ff, ((wh & 0x3ff) + 15) & ~15, (wh >> 16) & 0x1ff);
++        }
++        return full_mode;
++    }
++    if (cmd < 0x20 || cmd >= 0x80 || frame_overflow) return 0;
++    if (cmd < 0x40) do_poly(list, end);
++    else if (cmd < 0x60) do_line(list, end);
++    else do_rect(list, end);
++    if (nv + nsv >= CHUNK) submit();
++    return full_mode;
++}
++
++void hwr_flush(void) { if (dev) close_batch(); }
++
++static int shown_w, shown_h;            /* native size of the last picture shown */
++
++void hwr_shown_size(int *w, int *h) { *w = dev ? shown_w : 0; *h = dev ? shown_h : 0; }
++
++int hwr_present(int x, int y, int w, int h, int bgr24)
++{
++    int ok;
++    if (!dev) return 0;
++    shown_w = w; shown_h = h;
++    close_batch();
++    /* areas written only by uploads/fills (FMV, still screens) reach the target here */
++    if (ndirty && !frame_overflow) { open_batch(); take_snapshot(); close_batch(); }
++    hwr_stats.frames++;
++    if (frame_snaps > (int)hwr_stats.max_snaps) hwr_stats.max_snaps = frame_snaps;
++    ok = !frame_overflow && !bgr24 && w > 0 && h > 0 && x >= 0 && y >= 0 && x + w <= 1024 && y + h <= 512;
++    if (frame_overflow) add_dirty(0, 0, 1024, 512);  /* resync everything next frame */
++    frame_overflow = 0; frame_snaps = 0;
++    if (ok) ok = dev->present(dev, x, y, w, h);
++    if (!ok) hwr_stats.fallbacks++;
++    return ok;
++}
++
++void hwr_attach(hwr_dev *d, const uint16_t *v, void (*cb)(void))
++{
++    dev = d; vram = v; sync_cb = cb; full_mode = d->full;
++    nv = nsv = nops = 0; grp_open = 0;
++    batch_open = 0; ndirty = 0; frame_snaps = frame_overflow = 0;
++    memset(&hwr_stats, 0, sizeof hwr_stats);
++    add_dirty(0, 0, 1024, 512);
++}
++
++void hwr_attach_vram(const uint16_t *v)
++{
++    close_batch();
++    vram = v;
++    add_dirty(0, 0, 1024, 512);
++}
++
++void hwr_detach(void)
++{
++    close_batch();
++    dev = 0;
++}
++
++int hwr_active(void) { return dev != 0; }
+diff --git a/frontend/ps3rsx/hwr_rsx.c b/frontend/ps3rsx/hwr_rsx.c
+new file mode 100644
+--- /dev/null
++++ b/frontend/ps3rsx/hwr_rsx.c
+@@ -0,0 +1,1583 @@
++/* RSX backend for the hardware renderer (see hwr.h), and its wiring into the
++ * core's gpu_frontend_hooks.
++ *
++ * Full mode (the default when the startup self-test passes):
++ *  - native VRAM: 1024x512 X1R5G5B5 surface in RSX local memory,
++ *    big-endian halfwords holding the PS1 value (PS1 red in the surface's blue
++ *    field, so the bits line up). Every batch is drawn into it at 1x and into
++ *    the upscaled target; textures are sampled from it. The software renderer
++ *    draws nothing.
++ *  - bit 15 (STP/mask bit): the 15-bit surface cannot store a per-pixel value,
++ *    but its X bit can be written as 0 (X1R5G5B5_Z1R5G5B5) or 1 (_O1R5G5B5). The
++ *    programs output bit 15 as alpha. Each submit is drawn into the native VRAM
++ *    with X = 0, every triangle writing its own depth (a counter); then the ops
++ *    that can set bit 15 are redrawn with the X = 1 format, colour kept by the
++ *    blend (dst*1 + src*0), alpha test bit 15 = 1, depth EQUAL: only pixels where
++ *    that triangle is still on top. Two surface switches per submit.
++ *  - RSX-side barrier (backend label write + wait for it, texture cache flush)
++ *    where the hybrid mode took a snapshot: drawing that a later primitive
++ *    textures from must be in memory. (Wait-for-idle alone was not enough on the
++ *    console: render-to-texture text came out partly stale.) The label byte order
++ *    is checked at start-up, so the wait cannot mismatch.
++ *  - drawn-block map: 64x32 blocks the RSX drew into since the core's VRAM was
++ *    last brought up to date; reads only copy those back.
++ *  - CPU-side VRAM accesses: before the core reads VRAM (GPU->CPU transfer, copy
++ *    source, savestate) the RSX is drained and the drawn blocks of the rect are
++ *    copied native -> core. After the core writes VRAM (upload, copy, savestate
++ *    load) the rect goes into a staging ring in main memory and the RSX copies it
++ *    into the native VRAM in order with its drawing (viewing both as A8R8G8B8,
++ *    so all 16 bits arrive): no CPU wait. Both convert the byte order.
++ * Hybrid mode (fallback): the software renderer keeps drawing; each batch
++ *    textures from a snapshot of the core's VRAM (byte-swapped to the same
++ *    big-endian layout).
++ *
++ * Memory: upscaled colour target + depth in RSX local memory sized for 4x;
++ * 16 snapshot slots (hybrid) and the native VRAM in mapped main memory; an
++ * 8 MiB vertex ring. Every submit ends with a backend label carrying a sequence
++ * number, so the CPU only waits when it is about to reuse memory the RSX may
++ * still read, or needs the RSX's drawing in main memory. */
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++#include <math.h>
++#include <malloc.h>
++#include <unistd.h>
++#include <rsx/rsx.h>
++#include <rsx/rsx_program.h>
++#include <sys/systime.h>
++#include <sys/stat.h>
++#include "common.h"
++#include "core_hooks.h"
++#include "shaders.h"
++#include "hwr.h"
++#include "gpu_hooks.h"           /* from the core: plugins/gpulib */
++
++#define HWR_MAXS     4      /* widest scale: 1024 * 4 = 4096, the RSX's surface and texture limit */
++#define HWR_ROWS     2304   /* target rows: 512 * 4.5 (the 4.5x setting scales only the height past 4x) */
++#define HWR_NSNAP    16
++#define HWR_SNAPSZ   (1024 * 1024)
++#define HWR_VRING    (8 * 1024 * 1024)
++#define HWR_VTX_S32K 5           /* RSX vertex format: signed 16-bit, not normalized (missing from PSL1GHT) */
++#define HWR_LABEL    200          /* CPU-visible sequence; libgcm reserves 0..63 */
++#define HWR_BLABEL   201          /* RSX-side barrier */
++#define HWR_STAGE    (8 * 1024 * 1024)   /* upload staging ring */
++
++static struct {
++    hwr_dev base;
++    int ok, failed, dead, S, on;   /* S: the renderer setting (2, 3, 4, 5 = 4.5x) */
++    int SX; float SY;              /* scale of the target: width, height */
++    int full_ok;                  /* self-test result: full mode works on this console */
++    u32 tgt_off, tgt_pitch, dep_off; volatile u32 *tgt;
++    u8 *snap; u32 snap_off; u32 snap_seq[HWR_NSNAP]; int slot;
++    u8 *nat; u32 nat_off;         /* native VRAM (full mode) */
++    u8 *ndep; u32 ndep_off;       /* its depth buffer (Z24S8: per-triangle depth, the stencil mask plane) */
++    u8 *stg; u32 stg_off, spos;   /* upload staging ring (main memory) */
++    u8 *rb, *rbdep; u32 rb_off, rbdep_off;   /* readback buffer (main memory, VRAM layout) */
++    rsxVertexProgram *qvp; void *qvpu;      /* plain textured quad (for upload copies) */
++    rsxFragmentProgram *fblit; u32 fblit_off, fblit_unit;
++    u8 *vring; u32 vring_off; u32 vpos;
++    volatile u32 *label, *blabel; u32 seq, bseq;
++    rsxVertexProgram *vp; void *vpu;
++    /* program sets: [0] byte-decoding programs, [1] fast programs (texture unit decodes) */
++    rsxVertexProgram *vps[2]; void *vpus[2];
++    rsxProgramConst *vp_native[2];   /* the "native" constant (1 in the native pass) */
++    int vp_cur;                   /* set of the loaded one (-1: unknown) */
++    unsigned vp_epoch;            /* video_vp_epoch when it was loaded */
++    /* + the texture-filtered versions of the textured programs (fast set only; others 0) */
++    rsxFragmentProgram *fps[2][HWR_NPROGX]; u32 fps_off[2][HWR_NPROGX];
++    int ua[2][HWR_NPROGX], ub[2][HWR_NPROGX];   /* units of "vram" / "vram16" and "vram8" (-1) */
++    int fast;                     /* program set in use */
++    int px, py, pw, ph;           /* displayed VRAM rect of the last presented frame */
++    int check;                    /* VRAM check: the software renderer draws too, as a reference */
++    int bit15;                    /* native VRAM keeps bit 15 (self-test result) */
++    u32 zc;                       /* native-pass depth counter (triangles since the last depth clear) */
++    int nat_one;                  /* current native surface writes X = 1 (-1: not set) */
++    int fix_blend, fix_alpha, fix_depth;   /* bit-15 fix-up pass variant (self-test picks) */
++    u32 cpu_waits, syncs_in, syncs_out;
++    u32 n_flat, n_tex, n_spr, n_filt, n_copy;   /* upscaled-pass draws since the last log line (texture filters) */
++    u64 sync_ticks;               /* timebase ticks spent in CPU<->RSX VRAM syncs */
++    /* where the GPU time goes (timebase ticks, since the last stats line) */
++    u64 t_cmd, t_submit, t_copy, t_wait, t_present, t_up, t_nat;
++    int vp_loaded;                /* the renderer's vertex program is the RSX's current one */
++    int mask_used;                /* the game has drawn with the mask check (since the renderer started) */
++    int mask_resync;              /* the target's stencil mask plane needs a full copy from the native VRAM */
++} R;
++
++/* PSL1GHT pre-swaps bytes 0 and 2 of a backend label value (like libgcm) so the
++   value lands in memory unchanged; label_swz = 1 if this console stores it
++   swapped after all (measured at start-up) */
++static int label_swz;
++static inline u32 label_value(void)
++{
++    u32 v = *R.label;
++    return label_swz ? (v & 0xff00ff00) | ((v >> 16) & 0xff) | ((v & 0xff) << 16) : v;
++}
++static inline int seq_done(u32 s) { return (s32)(label_value() - s) >= 0; }
++
++/* blocks of 64x32 VRAM pixels where the native VRAM is newer than the core's */
++static unsigned char drawn[16][16];
++static void mark_drawn(int x0, int y0, int x1, int y1, int v)   /* exclusive end */
++{
++    int bx, by;
++    if (x0 < 0) x0 = 0;
++    if (y0 < 0) y0 = 0;
++    if (x1 > 1024) x1 = 1024;
++    if (y1 > 512) y1 = 512;
++    if (x1 <= x0 || y1 <= y0) return;
++    if (!v) {          /* clearing: only blocks the rect covers completely */
++        x0 = (x0 + 63) & ~63; y0 = (y0 + 31) & ~31; x1 &= ~63; y1 &= ~31;
++        if (x1 <= x0 || y1 <= y0) return;
++    }
++    for (by = y0 >> 5; by <= (y1 - 1) >> 5; by++)
++        for (bx = x0 >> 6; bx <= (x1 - 1) >> 6; bx++) drawn[by][bx] = (unsigned char)v;
++}
++
++/* per op of the submit: 0 = an opaque textured op none of whose texels can have bit 15
++   (every triangle's CLUT lacks STP, see hwr_clut_stp), so its stencil-only STP draw and
++   its bit-15 fix-up would write nothing and are skipped. A CLUT in an area the RSX drew
++   (the core's copy is older) counts as having STP. The ops' areas are marked drawn here,
++   in order, so a CLUT drawn earlier in the same submit counts too. */
++static unsigned char op_stp[4096];
++static void stp_flags(const hwr_op *ops, int nops, const hwr_vtx *v)
++{
++    const uint16_t *core = gpulib_get_vram();
++    int i, ck[8]; unsigned char cr[8];
++    memset(ck, -1, sizeof ck);             /* small cache of CLUTs checked (reset per submit) */
++    for (i = 0; i < nops && i < 4096; i++) {
++        const hwr_op *o = &ops[i];
++        int b = HWR_PROG_BASE(o->prog), s = 1;
++        if (!o->mset && o->pass == 0 && (b == 1 || b == 2 || b == 5 || b == 6) && core) {
++            unsigned k;
++            s = 0;
++            for (k = 0; k + 2 < o->count && !s; k += 3) {
++                const hwr_vtx *a = &v[o->first + k];
++                int n, key, h, bx, x0, x1, by;
++                if (a->mode != 1 && a->mode != 2) { s = 1; break; }
++                key = (a->mode << 19) | ((a->cy & 511) << 10) | (a->cx & 1023);
++                h = (key ^ (key >> 7) ^ (key >> 13)) & 7;
++                if (ck[h] == key) { s = cr[h]; continue; }
++                n = a->mode == 1 ? 16 : 256;
++                by = (a->cy & 511) >> 5;
++                x0 = a->cx & 1023; x1 = x0 + n - 1;
++                for (bx = x0 >> 6; bx <= x1 >> 6 && !s; bx++) if (drawn[by][bx & 15]) s = 1;
++                if (!s) s = hwr_clut_stp(core, a->mode, a->cx, a->cy);
++                ck[h] = key; cr[h] = (unsigned char)s;
++            }
++        }
++        op_stp[i] = (unsigned char)s;
++        if (o->prog != 4 && o->bx1 > o->bx0 && o->by1 > o->by0)
++            mark_drawn(o->bx0, o->by0, o->bx1, o->by1, 1);
++    }
++}
++
++static void give_up(const char *why)
++{
++    R.dead = 1;
++    logf_("hwr: %s, GPU renderer disabled\n", why);
++    /* the software renderer takes over drawing (the hooks are re-read per call) */
++    memset(&gpu_frontend_hooks, 0, sizeof gpu_frontend_hooks);
++}
++
++/* waits for the RSX to pass sequence s; after 2 s assume it is stuck */
++static int wait_seq(u32 s)
++{
++    int n = 0;
++    if (seq_done(s)) return 1;
++    if (R.dead) return 0;
++    rsxFlushBuffer(rsx_ctx);
++    R.cpu_waits++;
++    {
++    u64 t0 = gpulib_prof_now();
++    while (!seq_done(s)) {
++        usleep(30);
++        if (++n > 2000000 / 30) { give_up("RSX did not respond"); return 0; }
++    }
++    R.t_wait += gpulib_prof_now() - t0;
++    }
++    return 1;
++}
++
++/* everything queued so far is drawn and in memory */
++static int drain(void)
++{
++    hwr_flush();
++    R.seq++;
++    rsxSetWriteBackendLabel(rsx_ctx, HWR_LABEL, R.seq);
++    return wait_seq(R.seq);
++}
++
++/* uploads a fragment program; ua/ub: texture units of its samplers (b: -1 if none) */
++static u32 load_fp(rsxFragmentProgram *fp, const char *na, const char *nb, int *ua, int *ub)
++{
++    void *uc, *m; u32 sz, off;
++    rsxProgramAttrib *a;
++    rsxFragmentProgramGetUCode(fp, &uc, &sz);
++    m = rsxMemalign(64, sz);
++    if (!m) return 0;
++    memcpy(m, uc, sz);
++    rsxAddressToOffset(m, &off);
++    a = rsxFragmentProgramGetAttrib(fp, na);
++    *ua = a ? (int)a->index : -1;
++    a = nb ? rsxFragmentProgramGetAttrib(fp, nb) : NULL;
++    *ub = a ? (int)a->index : -1;
++    return off;
++}
++
++static int alloc_once(void)
++{
++    static const unsigned char *fps[2][HWR_NPROGX] = {
++        { hwr_f0_fpo, hwr_f1_fpo, hwr_f2_fpo, hwr_f3_fpo, hwr_f4_fpo, hwr_f1w_fpo, hwr_f2w_fpo, hwr_f3w_fpo,
++          hwr_mf0_fpo, hwr_mf1_fpo, hwr_mf2_fpo, hwr_mf3_fpo, hwr_mf4_fpo, hwr_mf1w_fpo, hwr_mf2w_fpo, hwr_mf3w_fpo,
++          hwr_f5_fpo },
++        { hwr_ff0_fpo, hwr_ff1_fpo, hwr_ff2_fpo, hwr_ff3_fpo, hwr_ff4_fpo, hwr_ff1w_fpo, hwr_ff2w_fpo, hwr_ff3w_fpo,
++          hwr_fmf0_fpo, hwr_fmf1_fpo, hwr_fmf2_fpo, hwr_fmf3_fpo, hwr_fmf4_fpo, hwr_fmf1w_fpo, hwr_fmf2w_fpo, hwr_fmf3w_fpo,
++          hwr_ff5_fpo,
++          /* HWR_PROG_FILT(f) + p: the texture filters for the textured variants (bilinear,
++             sharp bilinear) */
++#define FILT_SET(c) NULL, hwr_f##c##f1_fpo, hwr_f##c##f2_fpo, hwr_f##c##f3_fpo, \
++                    NULL, hwr_f##c##f1w_fpo, hwr_f##c##f2w_fpo, hwr_f##c##f3w_fpo, \
++                    NULL, hwr_f##c##mf1_fpo, hwr_f##c##mf2_fpo, hwr_f##c##mf3_fpo, \
++                    NULL, hwr_f##c##mf1w_fpo, hwr_f##c##mf2w_fpo, hwr_f##c##mf3w_fpo
++          FILT_SET(b), FILT_SET(p) } };
++#undef FILT_SET
++    int s;
++    void *tgt, *dep; u32 sz; int i;
++    if (R.ok) return 1;
++    if (R.failed) return 0;             /* do not leak another allocation per game start */
++    R.failed = 1;
++    R.tgt_pitch = 1024 * HWR_MAXS * 4;
++    tgt = rsxMemalign(4096, R.tgt_pitch * HWR_ROWS);
++    dep = rsxMemalign(4096, R.tgt_pitch * HWR_ROWS);
++    R.snap = (u8 *)memalign(1024 * 1024, HWR_NSNAP * HWR_SNAPSZ);
++    /* native VRAM and its depth buffer in local memory: the RSX textures from it
++       and draws into it constantly; the CPU only reads it for readbacks */
++    R.nat = (u8 *)rsxMemalign(4096, 1024 * 1024);
++    R.ndep = (u8 *)rsxMemalign(4096, 2 * 1024 * 1024);   /* Z24S8: depth + the mask plane */
++    R.vring = (u8 *)memalign(1024 * 1024, HWR_VRING);
++    R.stg = (u8 *)memalign(1024 * 1024, HWR_STAGE);
++    R.rb = (u8 *)memalign(1024 * 1024, 1024 * 1024);
++    R.rbdep = (u8 *)memalign(1024 * 1024, 1024 * 1024);
++    if (!tgt || !dep || !R.snap || !R.nat || !R.ndep || !R.vring || !R.stg || !R.rb || !R.rbdep) { logf_("hwr: out of memory\n"); return 0; }
++    R.tgt = (volatile u32 *)tgt;
++    rsxAddressToOffset(tgt, &R.tgt_off);
++    rsxAddressToOffset(dep, &R.dep_off);
++    rsxAddressToOffset(R.nat, &R.nat_off);
++    rsxAddressToOffset(R.ndep, &R.ndep_off);
++    memset(R.nat, 0, 1024 * 1024);
++    if (gcmMapMainMemory(R.snap, HWR_NSNAP * HWR_SNAPSZ, &R.snap_off) != 0 ||
++        gcmMapMainMemory(R.stg, HWR_STAGE, &R.stg_off) != 0 ||
++        gcmMapMainMemory(R.rb, 1024 * 1024, &R.rb_off) != 0 ||
++        gcmMapMainMemory(R.rbdep, 1024 * 1024, &R.rbdep_off) != 0 ||
++        gcmMapMainMemory(R.vring, HWR_VRING, &R.vring_off) != 0) { logf_("hwr: map failed\n"); return 0; }
++    R.spos = 0;
++    R.qvp = (rsxVertexProgram *)quad_vpo;
++    rsxVertexProgramGetUCode(R.qvp, &R.qvpu, &sz);
++    R.fblit = (rsxFragmentProgram *)blit_fpo;
++    {
++        void *uc, *m; u32 n;
++        rsxProgramAttrib *a;
++        rsxFragmentProgramGetUCode(R.fblit, &uc, &n);
++        if (!(m = rsxMemalign(64, n))) return 0;
++        memcpy(m, uc, n);
++        rsxAddressToOffset(m, &R.fblit_off);
++        a = rsxFragmentProgramGetAttrib(R.fblit, "tex");
++        R.fblit_unit = a ? a->index : 0;
++    }
++    R.label = (volatile u32 *)gcmGetLabelAddress(HWR_LABEL);
++    R.blabel = (volatile u32 *)gcmGetLabelAddress(HWR_BLABEL);
++    *R.label = 0; R.seq = 0;
++    *R.blabel = 0; R.bseq = 0;
++    {   /* how the backend label value lands in memory */
++        int n = 0;
++        rsxSetWriteBackendLabel(rsx_ctx, HWR_LABEL, 0x00112233);
++        rsxFlushBuffer(rsx_ctx);
++        while (*R.label == 0 && ++n < 100000) usleep(10);
++        label_swz = *R.label == 0x00332211;
++        logf_("hwr: backend label test: wrote 00112233, memory holds %08x%s\n", (unsigned)*R.label,
++              *R.label == 0x00112233 ? " (as expected)" : label_swz ? " (byte-swapped, compensating)" : " (unexpected!)");
++        if (*R.label != 0x00112233 && !label_swz) { logf_("hwr: cannot synchronise with the RSX\n"); return 0; }
++        *R.label = 0;
++    }
++    memset(R.snap_seq, 0, sizeof R.snap_seq);
++    R.vps[0] = (rsxVertexProgram *)hwr_vpo;
++    R.vps[1] = (rsxVertexProgram *)hwr_fast_vpo;
++    R.vp_cur = -1;
++    for (s = 0; s < 2; s++) {
++        rsxVertexProgramGetUCode(R.vps[s], &R.vpus[s], &sz);
++        R.vp_native[s] = rsxVertexProgramGetConst(R.vps[s], "native");
++        if (!R.vp_native[s]) logf_("hwr: vertex program %d has no 'native' constant\n", s);
++        for (i = 0; i < HWR_NPROGX; i++) {
++            if (!fps[s][i]) { R.fps[s][i] = NULL; R.fps_off[s][i] = 0; continue; }
++            R.fps[s][i] = (rsxFragmentProgram *)fps[s][i];
++            if (!(R.fps_off[s][i] = load_fp(R.fps[s][i], s ? "vram16" : "vram", s ? "vram8" : NULL,
++                                            &R.ua[s][i], &R.ub[s][i]))) return 0;
++        }
++    }
++    R.ok = 1; R.failed = 0;
++    return 1;
++}
++
++/* the upscaled target (native = 0) or the native VRAM surface (native = 1) */
++static void set_surface(int native)
++{
++    gcmSurface sf; int i;
++    int SX = native ? 1 : R.SX, WI = 1024 * SX, HI = native ? 512 : (int)(512.f * R.SY + 0.5f);
++    float W = (float)WI, H = (float)HI;
++    float scale[4] = { W * 0.5f, H * -0.5f, 0.5f, 0.0f }, offs[4] = { W * 0.5f, H * 0.5f, 0.5f, 0.0f };
++    memset(&sf, 0, sizeof sf);
++    sf.colorTarget = GCM_SURFACE_TARGET_0;
++    if (native) {
++        sf.colorFormat = R.nat_one > 0 ? GCM_SURFACE_X1R5G5B5_O1R5G5B5 : GCM_SURFACE_X1R5G5B5_Z1R5G5B5;
++        sf.colorLocation[0] = GCM_LOCATION_RSX; sf.colorOffset[0] = R.nat_off; sf.colorPitch[0] = 2048;
++    } else {
++        sf.colorFormat = GCM_SURFACE_X8R8G8B8;
++        sf.colorLocation[0] = GCM_LOCATION_RSX; sf.colorOffset[0] = R.tgt_off; sf.colorPitch[0] = R.tgt_pitch;
++    }
++    for (i = 1; i < 4; i++) { sf.colorLocation[i] = GCM_LOCATION_RSX; sf.colorOffset[i] = 0; sf.colorPitch[i] = 64; }
++    if (native) {
++        sf.depthFormat = GCM_SURFACE_ZETA_Z24S8; sf.depthLocation = GCM_LOCATION_RSX;
++        sf.depthOffset = R.ndep_off; sf.depthPitch = 4096;
++    } else {
++        sf.depthFormat = GCM_SURFACE_ZETA_Z24S8; sf.depthLocation = GCM_LOCATION_RSX;
++        sf.depthOffset = R.dep_off; sf.depthPitch = R.tgt_pitch;
++    }
++    sf.type = GCM_SURFACE_TYPE_LINEAR; sf.antiAlias = GCM_SURFACE_CENTER_1;
++    sf.width = WI; sf.height = HI;
++    rsxSetSurface(rsx_ctx, &sf);
++    rsxSetViewport(rsx_ctx, 0, 0, WI, HI, 0.0f, 1.0f, scale, offs);
++    rsxSetColorMask(rsx_ctx, GCM_COLOR_MASK_B | GCM_COLOR_MASK_G | GCM_COLOR_MASK_R | GCM_COLOR_MASK_A);
++    rsxSetColorMaskMrt(rsx_ctx, 0);
++    /* the RSX dithers by default when writing 15-bit colour (the console's
++       self-test log showed native VRAM values off by one): PS1 values must be exact */
++    rsxSetDitherEnable(rsx_ctx, GCM_FALSE);
++    /* native pass: every draw writes its depth (see the top of the file) */
++    rsxSetDepthTestEnable(rsx_ctx, native ? GCM_TRUE : GCM_FALSE);
++    rsxSetDepthWriteEnable(rsx_ctx, native ? GCM_TRUE : GCM_FALSE);
++    rsxSetDepthFunc(rsx_ctx, GCM_ALWAYS);
++    rsxSetAlphaTestEnable(rsx_ctx, GCM_FALSE);
++    rsxSetCullFaceEnable(rsx_ctx, GCM_FALSE);
++    rsxSetUserClipPlaneControl(rsx_ctx, GCM_USER_CLIP_PLANE_DISABLE, GCM_USER_CLIP_PLANE_DISABLE, GCM_USER_CLIP_PLANE_DISABLE,
++                               GCM_USER_CLIP_PLANE_DISABLE, GCM_USER_CLIP_PLANE_DISABLE, GCM_USER_CLIP_PLANE_DISABLE);
++}
++
++/* VRAM (native surface or a snapshot slot) as a texture. view 0: 512x512
++   A8R8G8B8 (4 bytes per texel, the byte-decoding programs), 1: 1024x512 A1R5G5B5
++   (one halfword per texel, decoded by the texture unit), 2: 2048x512 8-bit (one
++   byte per texel, in every channel) */
++static void bind_view(u32 unit, int view)
++{
++    gcmTexture t;
++    u32 c = view == 2 ? GCM_TEXTURE_REMAP_COLOR_B : 0;
++    memset(&t, 0, sizeof t);
++    t.format = (view == 0 ? GCM_TEXTURE_FORMAT_A8R8G8B8 : view == 1 ? GCM_TEXTURE_FORMAT_A1R5G5B5 : GCM_TEXTURE_FORMAT_B8) |
++               GCM_TEXTURE_FORMAT_LIN | GCM_TEXTURE_FORMAT_NRM;
++    t.mipmap = 1; t.dimension = GCM_TEXTURE_DIMS_2D; t.cubemap = GCM_FALSE;
++    t.remap = ((GCM_TEXTURE_REMAP_TYPE_REMAP << GCM_TEXTURE_REMAP_TYPE_B_SHIFT) |
++               (GCM_TEXTURE_REMAP_TYPE_REMAP << GCM_TEXTURE_REMAP_TYPE_G_SHIFT) |
++               (GCM_TEXTURE_REMAP_TYPE_REMAP << GCM_TEXTURE_REMAP_TYPE_R_SHIFT) |
++               (GCM_TEXTURE_REMAP_TYPE_REMAP << GCM_TEXTURE_REMAP_TYPE_A_SHIFT) |
++               ((view == 2 ? c : GCM_TEXTURE_REMAP_COLOR_B) << GCM_TEXTURE_REMAP_COLOR_B_SHIFT) |
++               ((view == 2 ? c : GCM_TEXTURE_REMAP_COLOR_G) << GCM_TEXTURE_REMAP_COLOR_G_SHIFT) |
++               ((view == 2 ? c : GCM_TEXTURE_REMAP_COLOR_R) << GCM_TEXTURE_REMAP_COLOR_R_SHIFT) |
++               ((view == 2 ? c : GCM_TEXTURE_REMAP_COLOR_A) << GCM_TEXTURE_REMAP_COLOR_A_SHIFT));
++    t.width = view == 0 ? 512 : view == 1 ? 1024 : 2048; t.height = 512; t.depth = 1;
++    t.location = R.base.full ? GCM_LOCATION_RSX : GCM_LOCATION_CELL;
++    t.pitch = 2048; t.offset = R.base.full ? R.nat_off : R.snap_off + R.slot * HWR_SNAPSZ;
++    rsxLoadTexture(rsx_ctx, unit, &t);
++    rsxTextureControl(rsx_ctx, unit, GCM_TRUE, 0 << 8, 12 << 8, GCM_TEXTURE_MAX_ANISO_1);
++    rsxTextureFilter(rsx_ctx, unit, 0, GCM_TEXTURE_NEAREST, GCM_TEXTURE_NEAREST, GCM_TEXTURE_CONVOLUTION_QUINCUNX);
++    rsxTextureWrapMode(rsx_ctx, unit, GCM_TEXTURE_REPEAT, GCM_TEXTURE_REPEAT, GCM_TEXTURE_CLAMP_TO_EDGE, 0, GCM_TEXTURE_ZFUNC_LESS, 0);
++}
++
++/* swaps the bytes of every halfword; n multiple of 8, both 8-byte aligned */
++static void swap16_copy(void *dst, const void *src, size_t n)
++{
++    u64 *d = (u64 *)dst; const u64 *s = (const u64 *)src;
++    size_t i;
++    for (i = 0; i < n / 8; i++) {
++        u64 x = s[i];
++        d[i] = ((x & 0x00ff00ff00ff00ffull) << 8) | ((x >> 8) & 0x00ff00ff00ff00ffull);
++    }
++}
++
++/* hybrid: snapshot of the core's VRAM, converted to big-endian halfwords.
++   full: barrier, everything drawn so far becomes visible to texture fetches */
++static int rsxr_snapshot(hwr_dev *d, const uint16_t *vram)
++{
++    (void)d;
++    if (R.dead) return 0;
++    if (R.base.full) {
++        u32 m;
++        R.bseq++;
++        m = label_swz ? (R.bseq & 0xff00ff00) | ((R.bseq >> 16) & 0xff) | ((R.bseq & 0xff) << 16) : R.bseq;
++        rsxSetWriteBackendLabel(rsx_ctx, HWR_BLABEL, R.bseq);
++        rsxSetWaitLabel(rsx_ctx, HWR_BLABEL, m);     /* the value as it lands in memory */
++        rsxInvalidateTextureCache(rsx_ctx, GCM_INVALIDATE_TEXTURE);
++        return 1;
++    }
++    R.slot = (R.slot + 1) % HWR_NSNAP;
++    if (!wait_seq(R.snap_seq[R.slot])) return 0; /* RSX done with this slot's last batch */
++    swap16_copy(R.snap + R.slot * HWR_SNAPSZ, vram, HWR_SNAPSZ);
++    video_flush_cpu_writes(R.snap + R.slot * HWR_SNAPSZ, HWR_SNAPSZ);
++    rsxInvalidateTextureCache(rsx_ctx, GCM_INVALIDATE_TEXTURE);
++    return 1;
++}
++
++static void set_blend(int b)
++{
++    switch (b) {
++    case HWR_BLEND_NONE: rsxSetBlendEnable(rsx_ctx, GCM_FALSE); return;
++    case HWR_BLEND_AVG:  rsxSetBlendColor(rsx_ctx, 0x80808080, 0); rsxSetBlendEquation(rsx_ctx, GCM_FUNC_ADD, GCM_FUNC_ADD);
++                         rsxSetBlendFunc(rsx_ctx, GCM_CONSTANT_COLOR, GCM_CONSTANT_COLOR, GCM_ONE, GCM_ZERO); break;
++    case HWR_BLEND_ADD:  rsxSetBlendEquation(rsx_ctx, GCM_FUNC_ADD, GCM_FUNC_ADD);
++                         rsxSetBlendFunc(rsx_ctx, GCM_ONE, GCM_ONE, GCM_ONE, GCM_ZERO); break;
++    case HWR_BLEND_SUB:  rsxSetBlendEquation(rsx_ctx, GCM_FUNC_REVERSE_SUBTRACT, GCM_FUNC_ADD);
++                         rsxSetBlendFunc(rsx_ctx, GCM_ONE, GCM_ONE, GCM_ONE, GCM_ZERO); break;
++    case HWR_BLEND_ADDQ: rsxSetBlendColor(rsx_ctx, 0x40404040, 0); rsxSetBlendEquation(rsx_ctx, GCM_FUNC_ADD, GCM_FUNC_ADD);
++                         rsxSetBlendFunc(rsx_ctx, GCM_CONSTANT_COLOR, GCM_ONE, GCM_ONE, GCM_ZERO); break;
++    }
++    rsxSetBlendEnable(rsx_ctx, GCM_TRUE);
++}
++
++/* native surface writing bit 15 as one (O1) or zero (Z1); only the format changes */
++static void nat_format(int one)
++{
++    gcmSurface sf; int i;
++    if (R.nat_one == one) return;
++    R.nat_one = one;
++    memset(&sf, 0, sizeof sf);
++    sf.colorTarget = GCM_SURFACE_TARGET_0;
++    sf.colorFormat = one ? GCM_SURFACE_X1R5G5B5_O1R5G5B5 : GCM_SURFACE_X1R5G5B5_Z1R5G5B5;
++    sf.colorLocation[0] = GCM_LOCATION_RSX; sf.colorOffset[0] = R.nat_off; sf.colorPitch[0] = 2048;
++    for (i = 1; i < 4; i++) { sf.colorLocation[i] = GCM_LOCATION_RSX; sf.colorOffset[i] = 0; sf.colorPitch[i] = 64; }
++    sf.depthFormat = GCM_SURFACE_ZETA_Z24S8; sf.depthLocation = GCM_LOCATION_RSX;
++    sf.depthOffset = R.ndep_off; sf.depthPitch = 4096;
++    sf.type = GCM_SURFACE_TYPE_LINEAR; sf.antiAlias = GCM_SURFACE_CENTER_1;
++    sf.width = 1024; sf.height = 512;
++    rsxSetSurface(rsx_ctx, &sf);
++}
++
++/* loads fragment program variant p of the current set and makes sure its texture
++   units hold the views it samples */
++static void use_prog(int p, signed char *bound)
++{
++    int f = R.fast, a = R.ua[f][p], b = R.ub[f][p];
++    rsxLoadFragmentProgramLocation(rsx_ctx, R.fps[f][p], R.fps_off[f][p], GCM_LOCATION_RSX);
++    if (a >= 0 && a < 16 && bound[a] != (f ? 1 : 0)) { bound[a] = (signed char)(f ? 1 : 0); bind_view((u32)a, bound[a]); }
++    if (b >= 0 && b < 16 && bound[b] != 2) { bound[b] = 2; bind_view((u32)b, 2); }
++}
++
++/* how the op's pixels get bit 15 in the native VRAM: 0 they do not (pass 1 = STP=0
++   texels, flat = only with the mask flag), 1 the redraw fix-up, 2 the self copy.
++   A blended op on a console whose RSX does not keep the colour while setting X
++   (fix_blend 0) would lose its blend in the redraw: its pixels are copied onto
++   themselves instead (program HWR_PROG_SELF reads the native VRAM after a barrier).
++   Blended STP texels only once the game has used the mask check: until then
++   nothing reads their bit 15 and the extra pass would only cost time. */
++static int op_bit15(const hwr_op *o)
++{
++    int b = HWR_PROG_BASE(o->prog);
++    if (o->prog >= HWR_PROG_SELF || b == 4) return 0;
++    if (!o->mset && (b == 0 || o->pass == 1)) return 0;
++    if (o->blend == HWR_BLEND_NONE || R.fix_blend) return 1;
++    return o->mset || R.mask_used ? 2 : 0;
++}
++
++/* the stencil-only draws for the STP bits of opaque textured ops (see draw_ops) */
++static int pend[4096], npend;
++static void flush_stp(const hwr_op *ops, int native, int *prog, signed char *bound, int *sc0, int *sc1, int *sc2, int *sc3)
++{
++    int k, SX = native ? 1 : R.SX;
++    float SY = native ? 1.f : R.SY;
++    rsxSetColorMask(rsx_ctx, 0);
++    rsxSetAlphaTestEnable(rsx_ctx, GCM_TRUE);
++    rsxSetAlphaFunc(rsx_ctx, GCM_GEQUAL, 128);
++    rsxSetDepthFunc(rsx_ctx, GCM_EQUAL);
++    rsxSetDepthWriteEnable(rsx_ctx, GCM_FALSE);
++    rsxSetStencilFunc(rsx_ctx, GCM_ALWAYS, 1, 1);
++    for (k = 0; k < npend; k++) {
++        const hwr_op *o = &ops[pend[k]];
++        int p = o->prog >= HWR_PROG_MCHK && o->prog < HWR_PROG_SELF ? HWR_PROG_BASE(o->prog) : o->prog;
++        if (p != *prog) { *prog = p; use_prog(p, bound); }
++        if (o->sx0 != *sc0 || o->sy0 != *sc1 || o->sx1 != *sc2 || o->sy1 != *sc3) {
++            int y0 = (int)ceilf(o->sy0 * SY - 0.5f), y1 = (int)ceilf(o->sy1 * SY - 0.5f);
++            *sc0 = o->sx0; *sc1 = o->sy0; *sc2 = o->sx1; *sc3 = o->sy1;
++            rsxSetScissor(rsx_ctx, o->sx0 * SX, y0, (o->sx1 - o->sx0) * SX, y1 - y0);
++        }
++        rsxDrawVertexArray(rsx_ctx, GCM_TYPE_TRIANGLES, o->first, o->count);
++    }
++    npend = 0;
++    rsxSetColorMask(rsx_ctx, GCM_COLOR_MASK_B | GCM_COLOR_MASK_G | GCM_COLOR_MASK_R | GCM_COLOR_MASK_A);
++    rsxSetAlphaTestEnable(rsx_ctx, GCM_FALSE);
++    rsxSetDepthFunc(rsx_ctx, GCM_ALWAYS);
++    rsxSetDepthWriteEnable(rsx_ctx, GCM_TRUE);
++}
++
++static void draw_ops(const hwr_op *ops, int nops, int native)
++{
++    int i, prog = -1, blend = -1, SX = native ? 1 : R.SX, fix = 0, skey = -1;
++    float SY = native ? 1.f : R.SY;
++    int sc0 = -1, sc1 = -1, sc2 = -1, sc3 = -1;
++    signed char bound[16];                  /* view bound on each texture unit (-1 unknown) */
++    memset(bound, -1, sizeof bound);
++    int um = R.mask_used;                   /* each surface's own mask plane (stencil) */
++    /* texture filters for polygons and sprites: upscaled pass only (the native VRAM
++       keeps the PS1's nearest texels), with the fast programs, at 2x and more */
++    int tf = 0, sf = 0;
++    if (!native && R.fast && R.SX >= 2) { tf = cfg.tex_filter; sf = cfg.sprite_filter; }
++    {   /* the vertex program, loaded again only when something else used the RSX's
++           vertex program slot; the pass is its "native" constant (cheap to change) */
++        float nv[4] = { native ? 1.f : 0.f, 0.f, 0.f, 0.f };
++        if (!R.vp_loaded || R.vp_cur != R.fast || R.vp_epoch != video_vp_epoch) {
++            rsxLoadVertexProgram(rsx_ctx, R.vps[R.fast], R.vpus[R.fast]);
++            R.vp_loaded = 1; R.vp_cur = R.fast; R.vp_epoch = video_vp_epoch;
++        }
++        if (R.vp_native[R.fast]) rsxSetVertexProgramParameter(rsx_ctx, R.vps[R.fast], R.vp_native[R.fast], nv);
++    }
++    R.nat_one = native ? 0 : -1;
++    set_surface(native);
++    if (R.zc == 0 && (native || um)) { /* depth counter restarted: clear the depth (not the stencil) */
++        if (native) rsxSetScissor(rsx_ctx, 0, 0, 1024, 512);
++        else rsxSetScissor(rsx_ctx, 0, 0, 1024 * R.SX, (int)(512.f * R.SY + 0.5f));
++        rsxSetClearDepthStencil(rsx_ctx, 0);
++        rsxClearSurface(rsx_ctx, GCM_CLEAR_Z);
++    }
++    if (um) {
++        /* Mask bits in each surface's stencil, once the game uses the mask check.
++           Upscaled: at 3x one native pixel is 9 target pixels, and in a cut-out
++           texture (leaves) they need not agree, so a check against the native VRAM
++           fogged leaf pixels twice (white) or not at all (dark). Native: the check
++           read bit 15 from the native VRAM as a texture, which needed a barrier before
++           every mask-checked primitive over fresh drawing (one game: up to 66 a
++           frame, the RSX starved). The stencil holds each pixel's bit 15: every draw
++           writes its value (1 for the mask-set flag and STP texels of semi-transparent
++           draws), opaque textured draws a second time with the alpha test where the
++           texel's STP bit is set (depth EQUAL: only where that triangle is on top),
++           copies from the native VRAM set it from the copied bit 15 (in the native
++           pass only the stencil: uploads), and mask-checked draws pass only where it
++           is 0. */
++        rsxSetDepthTestEnable(rsx_ctx, GCM_TRUE);
++        rsxSetDepthWriteEnable(rsx_ctx, GCM_TRUE);
++        rsxSetDepthFunc(rsx_ctx, GCM_ALWAYS);
++        rsxSetTwoSidedStencilTestEnable(rsx_ctx, GCM_FALSE);
++        rsxSetStencilTestEnable(rsx_ctx, GCM_TRUE);
++        rsxSetStencilMask(rsx_ctx, 0xff);
++        rsxSetStencilOp(rsx_ctx, GCM_KEEP, GCM_KEEP, GCM_REPLACE);
++    }
++    npend = 0;
++    for (i = 0; i < nops; i++) {
++        const hwr_op *o = &ops[i];
++        int p = o->prog, chk = p >= HWR_PROG_MCHK && p < HWR_PROG_SELF, v = 0;
++        /* copies from the native VRAM into the target; in the native pass only for the
++           stencil (the uploaded rect's bit 15) */
++        if (native && p == 4 && !um) continue;
++        if (um && chk) {
++            p = HWR_PROG_BASE(p);       /* the stencil does the check: */
++            if (npend) {                /* the stencil bits of the draws before it first */
++                flush_stp(ops, native, &prog, bound, &sc0, &sc1, &sc2, &sc3);
++                skey = -1;
++            }
++        }
++        {   /* the program drawn with: p, or its filtered version (p stays for the logic below) */
++            int lp = p, b = HWR_PROG_BASE(p), f = o->sprite ? sf : tf;
++            if (f > TEXF_NEAREST && f < TEXF_COUNT && p < HWR_PROG_SELF && b != 0 && b != 4) lp = p + HWR_PROG_FILT(f);
++            if (!native) {
++                if (b == 0) R.n_flat++;
++                else if (b == 4) R.n_copy++;
++                else if (p < HWR_PROG_SELF) { if (o->sprite) R.n_spr++; else R.n_tex++; }
++                if (lp != p) R.n_filt++;
++            }
++            if (lp != prog) { prog = lp; use_prog(prog, bound); }
++        }
++        if (o->blend != blend) { blend = o->blend; set_blend(blend); }
++        if (o->sx0 != sc0 || o->sy0 != sc1 || o->sx1 != sc2 || o->sy1 != sc3) {
++            sc0 = o->sx0; sc1 = o->sy0; sc2 = o->sx1; sc3 = o->sy1;
++            {   /* target rows whose centres fall inside the native rows (4.5x: fractional) */
++                int y0 = (int)ceilf(sc1 * SY - 0.5f), y1 = (int)ceilf(sc3 * SY - 0.5f);
++                rsxSetScissor(rsx_ctx, sc0 * SX, y0, (sc2 - sc0) * SX, y1 - y0);
++            }
++        }
++        if (um) {
++            int key;
++            v = o->mset || o->pass == 2;
++            key = (!chk ? 0 : v ? 1 : 2) * 2 + v;
++            if (key != skey) {                  /* (a flush sets skey = -1: it leaves ALWAYS, 1) */
++                rsxSetStencilFunc(rsx_ctx, !chk ? GCM_ALWAYS : v ? GCM_NOTEQUAL : GCM_EQUAL, v, 1);
++                skey = key;
++            }
++        }
++        if (native && p == 4) rsxSetColorMask(rsx_ctx, 0);
++        rsxDrawVertexArray(rsx_ctx, GCM_TYPE_TRIANGLES, o->first, o->count);
++        if (native && p == 4)
++            rsxSetColorMask(rsx_ctx, GCM_COLOR_MASK_B | GCM_COLOR_MASK_G | GCM_COLOR_MASK_R | GCM_COLOR_MASK_A);
++        /* opaque textured (or a copy): the pixels whose texel has bit 15 get stencil 1,
++           in a second stencil-only draw, collected and done together (before the next
++           mask-checked draw, and at the end): the per-triangle depth keeps each to the
++           pixels its triangle still owns */
++        if (um && !v && o->pass == 0 && HWR_PROG_BASE(p) != 0 && op_stp[i]) pend[npend++] = i;
++        if (native && R.bit15) fix |= op_bit15(o);
++    }
++    if (npend) { flush_stp(ops, native, &prog, bound, &sc0, &sc1, &sc2, &sc3); blend = -1; }
++    if (um) {
++        rsxSetStencilTestEnable(rsx_ctx, GCM_FALSE);
++        if (!native) {
++            rsxSetDepthTestEnable(rsx_ctx, GCM_FALSE);
++            rsxSetDepthWriteEnable(rsx_ctx, GCM_FALSE);
++        }
++    }
++    if (fix & 1) {
++        /* bit 15 fix-up: the pixels drawn above have X = 0. Redraw the ops that can
++           set it with the X = 1 format, keeping the colour (blend dst*1 + src*0),
++           only where the program's alpha (bit 15) is 1 and only where this very
++           triangle is still the top one (depth EQUAL against its own value) */
++        nat_format(1);
++        rsxSetBlendEnable(rsx_ctx, R.fix_blend ? GCM_TRUE : GCM_FALSE);
++        rsxSetBlendEquation(rsx_ctx, GCM_FUNC_ADD, GCM_FUNC_ADD);
++        rsxSetBlendFunc(rsx_ctx, GCM_ZERO, GCM_ONE, GCM_ZERO, GCM_ONE);
++        rsxSetAlphaTestEnable(rsx_ctx, R.fix_alpha ? GCM_TRUE : GCM_FALSE);
++        rsxSetAlphaFunc(rsx_ctx, GCM_GEQUAL, 128);
++        rsxSetDepthFunc(rsx_ctx, R.fix_depth ? GCM_EQUAL : GCM_ALWAYS);
++        rsxSetDepthWriteEnable(rsx_ctx, GCM_FALSE);
++        for (i = 0; i < nops; i++) {
++            const hwr_op *o = &ops[i];
++            int fp = um && o->prog >= HWR_PROG_MCHK && o->prog < HWR_PROG_SELF ? HWR_PROG_BASE(o->prog) : o->prog;
++            if (op_bit15(o) != 1 || !op_stp[i]) continue;   /* (no texel with bit 15: nothing to set) */
++            if (fp != prog) { prog = fp; use_prog(prog, bound); }
++            if (o->sx0 != sc0 || o->sy0 != sc1 || o->sx1 != sc2 || o->sy1 != sc3) {
++                sc0 = o->sx0; sc1 = o->sy0; sc2 = o->sx1; sc3 = o->sy1;
++                rsxSetScissor(rsx_ctx, sc0, sc1, sc2 - sc0, sc3 - sc1);
++            }
++            rsxDrawVertexArray(rsx_ctx, GCM_TYPE_TRIANGLES, o->first, o->count);
++        }
++        rsxSetAlphaTestEnable(rsx_ctx, GCM_FALSE);
++        rsxSetDepthFunc(rsx_ctx, GCM_ALWAYS);
++    }
++    if (fix & 2) {
++        /* self copy for blended ops (see op_bit15): once the blended colours are in
++           memory (barrier), each pixel the op's triangle still owns (depth EQUAL)
++           is written again with its own colour and the X = 1 format, blend off */
++        rsxr_snapshot(&R.base, NULL);
++        nat_format(1);
++        rsxSetBlendEnable(rsx_ctx, GCM_FALSE);
++        rsxSetAlphaTestEnable(rsx_ctx, GCM_FALSE);
++        rsxSetDepthFunc(rsx_ctx, GCM_EQUAL);
++        rsxSetDepthWriteEnable(rsx_ctx, GCM_FALSE);
++        prog = HWR_PROG_SELF; use_prog(prog, bound);
++        for (i = 0; i < nops; i++) {
++            const hwr_op *o = &ops[i];
++            if (op_bit15(o) != 2) continue;
++            if (o->sx0 != sc0 || o->sy0 != sc1 || o->sx1 != sc2 || o->sy1 != sc3) {
++                sc0 = o->sx0; sc1 = o->sy0; sc2 = o->sx1; sc3 = o->sy1;
++                rsxSetScissor(rsx_ctx, sc0, sc1, sc2 - sc0, sc3 - sc1);
++            }
++            rsxDrawVertexArray(rsx_ctx, GCM_TYPE_TRIANGLES, o->first, o->count);
++        }
++        rsxSetDepthFunc(rsx_ctx, GCM_ALWAYS);
++    }
++    rsxSetBlendEnable(rsx_ctx, GCM_FALSE);
++    if (native) { rsxSetDepthTestEnable(rsx_ctx, GCM_FALSE); rsxSetDepthWriteEnable(rsx_ctx, GCM_FALSE); }
++}
++
++static void rsxr_submit_(hwr_dev *d, const hwr_op *ops, int nops, const hwr_vtx *v, int nv);
++static void rsxr_submit(hwr_dev *d, const hwr_op *ops, int nops, const hwr_vtx *v, int nv)
++{
++    u64 t0 = gpulib_prof_now();
++    rsxr_submit_(d, ops, nops, v, nv);
++    R.t_submit += gpulib_prof_now() - t0;
++}
++
++static void rsxr_submit_(hwr_dev *d, const hwr_op *ops, int nops, const hwr_vtx *v, int nv)
++{
++    u32 bytes = (u32)nv * sizeof *v, base, st = sizeof *v;
++    (void)d;
++    if (!nops || !nv || R.dead) return;
++    if (R.vpos + bytes > HWR_VRING) {             /* wrap: everything already queued must finish first */
++        if (!wait_seq(R.seq)) return;
++        R.vpos = 0;
++    }
++    {
++    u64 t0 = gpulib_prof_now();
++    {   /* the ring lines are claimed with dcbz first: a plain store would make the PPU
++           read each 128-byte line from memory before overwriting it */
++        u8 *d = R.vring + R.vpos, *e = d + ((bytes + 127) & ~127u);
++        for (; d < e; d += 128) __asm__ volatile("dcbz 0,%0" : : "r"(d) : "memory");
++    }
++    memcpy(R.vring + R.vpos, v, bytes);
++    if (R.base.full) {      /* native-pass depth: one value per triangle, increasing */
++        hwr_vtx *q = (hwr_vtx *)(R.vring + R.vpos);
++        int k;
++        float z, dz = 1.0f / 32768.0f;
++        /* window depth 0.5 + z/2: one 16-bit depth step per triangle, never rounded together
++           (multiples of 2^-15 below 1 add up exactly) */
++        if (R.zc + (u32)nv / 3 + 2 > 32000) R.zc = 0;           /* draw_ops clears the depth */
++        z = (float)(R.zc + 1) * dz;
++        for (k = 0; k + 2 < nv; k += 3, z += dz) q[k].z = q[k + 1].z = q[k + 2].z = z;
++    }
++    video_flush_cpu_writes(R.vring + R.vpos, bytes);
++    R.t_copy += gpulib_prof_now() - t0;
++    }
++    base = R.vring_off + R.vpos;
++    R.vpos = (R.vpos + bytes + 127) & ~127u;
++
++    rsxInvalidateVertexCache(rsx_ctx);
++    rsxBindVertexArrayAttrib(rsx_ctx, GCM_VERTEX_ATTRIB_POS,  0, base,      st, 4, GCM_VERTEX_DATA_TYPE_F32, GCM_LOCATION_CELL);
++    rsxBindVertexArrayAttrib(rsx_ctx, GCM_VERTEX_ATTRIB_TEX0, 0, base + 16, st, 4, GCM_VERTEX_DATA_TYPE_F32, GCM_LOCATION_CELL);
++    /* whole-number attributes are 16-bit integers the RSX converts (see hwr.h) */
++    rsxBindVertexArrayAttrib(rsx_ctx, GCM_VERTEX_ATTRIB_TEX1, 0, base + 32, st, 4, HWR_VTX_S32K, GCM_LOCATION_CELL);
++    rsxBindVertexArrayAttrib(rsx_ctx, GCM_VERTEX_ATTRIB_TEX2, 0, base + 40, st, 4, HWR_VTX_S32K, GCM_LOCATION_CELL);
++    rsxBindVertexArrayAttrib(rsx_ctx, GCM_VERTEX_ATTRIB_TEX3, 0, base + 48, st, 4, HWR_VTX_S32K, GCM_LOCATION_CELL);
++    rsxBindVertexArrayAttrib(rsx_ctx, GCM_VERTEX_ATTRIB_TEX4, 0, base + 56, st, 4, HWR_VTX_S32K, GCM_LOCATION_CELL);
++    if (!R.mask_used) {
++        int i;
++        for (i = 0; i < nops; i++)
++            if (ops[i].prog >= HWR_PROG_MCHK && ops[i].prog < HWR_PROG_SELF) {
++                R.mask_used = 1;
++                R.base.mask_stencil = 1;   /* from now on: no barriers for the mask check */
++                R.mask_resync = 1;     /* the mask planes: rebuilt from the native VRAM */
++                logf_("hwr: the game draws with the mask check (emulated)\n");
++                break;
++            }
++    }
++    /* which ops can set bit 15 at all; also marks what the native VRAM is about to
++       have that the core lacks (areas from hwr_core) */
++    if (R.base.full) stp_flags(ops, nops, v);
++    else memset(op_stp, 1, sizeof op_stp);
++    {
++    u64 t0 = gpulib_prof_now();
++    draw_ops(ops, nops, 0);
++    R.t_up += gpulib_prof_now() - t0;
++    }
++    if (R.base.full) {
++        u64 t0 = gpulib_prof_now();
++        draw_ops(ops, nops, 1);
++        R.zc += (u32)nv / 3 + 1;
++        R.t_nat += gpulib_prof_now() - t0;
++    }
++    /* the display pass only uses POS/TEX0/TEX1: switch off the others */
++    rsxBindVertexArrayAttrib(rsx_ctx, GCM_VERTEX_ATTRIB_TEX2, 0, 0, 0, 0, GCM_VERTEX_DATA_TYPE_F32, GCM_LOCATION_RSX);
++    rsxBindVertexArrayAttrib(rsx_ctx, GCM_VERTEX_ATTRIB_TEX3, 0, 0, 0, 0, GCM_VERTEX_DATA_TYPE_F32, GCM_LOCATION_RSX);
++    rsxBindVertexArrayAttrib(rsx_ctx, GCM_VERTEX_ATTRIB_TEX4, 0, 0, 0, 0, GCM_VERTEX_DATA_TYPE_F32, GCM_LOCATION_RSX);
++    R.seq++;
++    rsxSetWriteBackendLabel(rsx_ctx, HWR_LABEL, R.seq);
++    if (!R.base.full) R.snap_seq[R.slot] = R.seq;
++    rsxFlushBuffer(rsx_ctx);
++}
++
++/* Resolution that the TV can show: drawing a 480-line picture (interlaced menus,
++   a game's character select) 4x tall makes 1920 rows for a 1080-line screen,
++   and the RSX ran out of fill rate there. The scale for the picture shown is
++   capped at what the screen needs (rounded up, at least 2x), never raised
++   above the setting; it changes after the picture size has been stable for a
++   few frames, and the upscaled copy is rebuilt from the native VRAM. */
++static struct { int sx; float sy; int frames; } want;
++
++static void scale_for(int w, int h, int *sx, float *sy)
++{
++    int cx = R.S > HWR_MAXS ? HWR_MAXS : R.S, need;
++    float cy = R.S > HWR_MAXS ? 4.5f : (float)R.S;
++    *sx = cx; *sy = cy;
++    /* only high-resolution pictures (480 lines, 512/640 wide): a 240-line game keeps
++       the setting even past the screen's lines (that extra smooths the edges) */
++    if (h > 256) { need = ((int)video_height() + h / 2) / h; if (need < 2) need = 2; if ((float)need < *sy) *sy = (float)need; }
++    if (w > 400) { need = ((int)video_width() + w / 2) / w; if (need < 2) need = 2; if (need < *sx) *sx = need; }
++}
++
++static int rsxr_present(hwr_dev *d, int x, int y, int w, int h)
++{
++    int sx; float sy;
++    (void)d;
++    if (R.dead) return 0;
++    R.px = x; R.py = y; R.pw = w; R.ph = h;
++    scale_for(w, h, &sx, &sy);
++    if (sx != want.sx || sy != want.sy) { want.sx = sx; want.sy = sy; want.frames = 0; }
++    else if (want.frames < 1000) want.frames++;
++    hooks_frame_from_gpu(w, h);
++    return 1;
++}
++
++/* after the frame at the old scale has been shown */
++static void apply_scale(void)
++{
++    if (!R.on || R.dead || want.frames < 3 || (want.sx == R.SX && want.sy == R.SY)) return;
++    hwr_flush();
++    logf_("hwr: %dx%d picture: drawing at %dx wide, %gx tall (the screen has %u lines)\n",
++          R.pw, R.ph, want.sx, want.sy, video_height());
++    R.SX = want.sx; R.SY = want.sy;
++    hwr_attach_vram(gpulib_get_vram());     /* everything is copied from the native VRAM at the new scale */
++}
++
++/* ---- full mode: core VRAM <-> native VRAM ---- */
++
++/* copies a VRAM rect (may wrap at the edges) between the core's VRAM (little-endian
++   halfwords) and the native surface (big-endian). to_native: direction */
++static void sync_rect(int x, int y, int w, int h, int to_native)
++{
++    u16 *core = (u16 *)gpulib_get_vram();
++    int row, ux, uy, uw, uh, up = !to_native && gpulib_pending_write(&ux, &uy, &uw, &uh);
++    if (w <= 0 || h <= 0) return;
++    if (w > 1024) w = 1024;
++    if (h > 512) h = 512;
++    x &= 1023; y &= 511;
++    /* whole rows when the rect wraps horizontally; 8-byte aligned spans */
++    if (x + w > 1024) { x = 0; w = 1024; }
++    w = ((x + w + 3) & ~3) - (x & ~3); x &= ~3;
++    for (row = 0; row < h; row++) {
++        int yy = (y + row) & 511;
++        u8 *n = R.nat + (yy * 1024 + x) * 2;
++        u16 *c = core + yy * 1024 + x;
++        /* local memory is not cached by the PPU: plain stores and loads */
++        if (to_native) {
++            swap16_copy(n, c, w * 2);
++            __asm__ volatile("sync" : : : "memory");
++        } else {
++            if (up && ((yy - uy) & 511) < uh) {
++                /* an upload in progress already put newer data here: keep it */
++                int i;
++                for (i = 0; i < w; i++)
++                    if (((x + i - ux) & 1023) >= uw) {   /* big-endian halfword -> little-endian */
++                        ((u8 *)c)[i * 2] = n[i * 2 + 1]; ((u8 *)c)[i * 2 + 1] = n[i * 2];
++                    }
++            } else
++                swap16_copy(c, n, w * 2);
++        }
++    }
++}
++
++/* calls f for the parts of a VRAM rect that do not wrap */
++static void split_rect(int x, int y, int w, int h, void (*f)(int, int, int, int))
++{
++    if (w > 1024) w = 1024;
++    if (h > 512) h = 512;
++    x &= 1023; y &= 511;
++    if (x + w > 1024) { split_rect(x, y, 1024 - x, h, f); split_rect(0, y, x + w - 1024, h, f); return; }
++    if (y + h > 512) { f(x, y, w, 512 - y); f(x, 0, w, y + h - 512); return; }
++    f(x, y, w, h);
++}
++static void undraw(int x, int y, int w, int h) { mark_drawn(x, y, x + w, y + h, 0); }
++
++/* shrinks a rect (not wrapping) to the part the RSX drew into; 0 if none */
++static int drawn_bbox(int *x, int *y, int *w, int *h)
++{
++    int bx, by, X0 = 99, Y0 = 99, X1 = -1, Y1 = -1;
++    for (by = *y >> 5; by <= (*y + *h - 1) >> 5; by++)
++        for (bx = *x >> 6; bx <= (*x + *w - 1) >> 6; bx++)
++            if (drawn[by][bx]) {
++                if (bx < X0) X0 = bx;
++                if (bx > X1) X1 = bx;
++                if (by < Y0) Y0 = by;
++                if (by > Y1) Y1 = by;
++            }
++    if (X1 < 0) return 0;
++    {
++        int x0 = X0 * 64 > *x ? X0 * 64 : *x, y0 = Y0 * 32 > *y ? Y0 * 32 : *y;
++        int x1 = (X1 + 1) * 64 < *x + *w ? (X1 + 1) * 64 : *x + *w, y1 = (Y1 + 1) * 32 < *y + *h ? (Y1 + 1) * 32 : *y + *h;
++        *x = x0; *y = y0; *w = x1 - x0; *h = y1 - y0;
++    }
++    return 1;
++}
++
++/* VRAM reads: the RSX copies the drawn blocks into a main-memory buffer laid out
++   like VRAM (the PPU reads RSX local memory at only ~16 MB/s, which made videos
++   that clear the screen every frame crawl), then the CPU converts from there */
++static struct { int x, y, w, h; } rd[8];
++static int nrd;
++static void read_collect(int x, int y, int w, int h)
++{
++    if (w <= 0 || h <= 0 || nrd >= 8 || !drawn_bbox(&x, &y, &w, &h)) return;   /* core VRAM is current */
++    rd[nrd].x = x; rd[nrd].y = y; rd[nrd].w = w; rd[nrd].h = h; nrd++;
++}
++
++/* one quad of a copy between two 512x512 A8R8G8B8 views of VRAM (one pixel = two
++   halfwords); colour mask selects the halfwords of edge pixels */
++static void copy_quad(u32 vbase, int k, int px0, int px1, int y0, int y1, float v0, float v1, u32 mask)
++{
++    float *q = (float *)(R.vring + vbase - R.vring_off) + k * 24;
++    float X0 = px0 / 256.f - 1.f, X1 = px1 / 256.f - 1.f, Y0 = 1.f - y0 / 256.f, Y1 = 1.f - y1 / 256.f;
++    float u0 = px0 / 512.f, u1 = px1 / 512.f;
++    float v[24] = { X0, Y0, u0, v0, 0.f, 0.f,   X1, Y0, u1, v0, 0.f, 0.f,
++                    X0, Y1, u0, v1, 0.f, 0.f,   X1, Y1, u1, v1, 0.f, 0.f };
++    memcpy(q, v, sizeof v);
++    video_flush_cpu_writes(q, sizeof v);
++    rsxSetColorMask(rsx_ctx, mask);
++    rsxBindVertexArrayAttrib(rsx_ctx, GCM_VERTEX_ATTRIB_POS,  0, vbase + k * 96,      24, 2, GCM_VERTEX_DATA_TYPE_F32, GCM_LOCATION_CELL);
++    rsxBindVertexArrayAttrib(rsx_ctx, GCM_VERTEX_ATTRIB_TEX0, 0, vbase + k * 96 + 8,  24, 2, GCM_VERTEX_DATA_TYPE_F32, GCM_LOCATION_CELL);
++    rsxBindVertexArrayAttrib(rsx_ctx, GCM_VERTEX_ATTRIB_TEX1, 0, vbase + k * 96 + 16, 24, 2, GCM_VERTEX_DATA_TYPE_F32, GCM_LOCATION_CELL);
++    rsxDrawVertexArray(rsx_ctx, GCM_TYPE_TRIANGLE_STRIP, 0, 4);
++}
++
++/* Copies VRAM rect (x, y, w, h) (not wrapping) between two buffers laid out like
++   VRAM (2048-byte rows, big-endian halfwords), as a byte-exact A8R8G8B8 draw.
++   The source texture is src_h rows tall starting at VRAM row src_row0. exact:
++   only the halfwords of the rect are written (else whole pixel pairs). */
++static void rsx_copy(u8 dst_loc, u32 dst_off, u32 ddep_off, u8 src_loc, u32 src_off, int src_h, int src_row0,
++                     int x, int y, int w, int h, int exact)
++{
++    int px0 = x >> 1, px1 = (x + w + 1) >> 1, i;
++    float v0 = (float)(y - src_row0) / src_h, v1 = (float)(y + h - src_row0) / src_h;
++    u32 vbase;
++    gcmSurface sf; gcmTexture t;
++    if (R.vpos + 3 * 96 > HWR_VRING) { if (!wait_seq(R.seq)) return; R.vpos = 0; }
++    vbase = R.vring_off + R.vpos;
++    R.vpos = (R.vpos + 3 * 96 + 127) & ~127u;
++    memset(&sf, 0, sizeof sf);
++    sf.colorFormat = GCM_SURFACE_A8R8G8B8; sf.colorTarget = GCM_SURFACE_TARGET_0;
++    sf.colorLocation[0] = dst_loc; sf.colorOffset[0] = dst_off; sf.colorPitch[0] = 2048;
++    for (i = 1; i < 4; i++) { sf.colorLocation[i] = GCM_LOCATION_RSX; sf.colorOffset[i] = 0; sf.colorPitch[i] = 64; }
++    sf.depthFormat = GCM_SURFACE_ZETA_Z24S8; sf.depthLocation = dst_loc;   /* same location and pitch */
++    sf.depthOffset = ddep_off; sf.depthPitch = 2048;
++    sf.type = GCM_SURFACE_TYPE_LINEAR; sf.antiAlias = GCM_SURFACE_CENTER_1;
++    sf.width = 512; sf.height = 512;
++    rsxSetSurface(rsx_ctx, &sf);
++    {
++        float scale[4] = { 256.f, -256.f, 0.5f, 0.0f }, offs[4] = { 256.f, 256.f, 0.5f, 0.0f };
++        rsxSetViewport(rsx_ctx, 0, 0, 512, 512, 0.0f, 1.0f, scale, offs);
++    }
++    rsxSetScissor(rsx_ctx, 0, 0, 512, 512);
++    rsxSetDitherEnable(rsx_ctx, GCM_FALSE);
++    rsxSetBlendEnable(rsx_ctx, GCM_FALSE);
++    rsxSetDepthTestEnable(rsx_ctx, GCM_FALSE);
++    rsxSetCullFaceEnable(rsx_ctx, GCM_FALSE);
++    memset(&t, 0, sizeof t);
++    t.format = GCM_TEXTURE_FORMAT_A8R8G8B8 | GCM_TEXTURE_FORMAT_LIN | GCM_TEXTURE_FORMAT_NRM;
++    t.mipmap = 1; t.dimension = GCM_TEXTURE_DIMS_2D; t.cubemap = GCM_FALSE;
++    t.remap = ((GCM_TEXTURE_REMAP_TYPE_REMAP << GCM_TEXTURE_REMAP_TYPE_B_SHIFT) |
++               (GCM_TEXTURE_REMAP_TYPE_REMAP << GCM_TEXTURE_REMAP_TYPE_G_SHIFT) |
++               (GCM_TEXTURE_REMAP_TYPE_REMAP << GCM_TEXTURE_REMAP_TYPE_R_SHIFT) |
++               (GCM_TEXTURE_REMAP_TYPE_REMAP << GCM_TEXTURE_REMAP_TYPE_A_SHIFT) |
++               (GCM_TEXTURE_REMAP_COLOR_B << GCM_TEXTURE_REMAP_COLOR_B_SHIFT) |
++               (GCM_TEXTURE_REMAP_COLOR_G << GCM_TEXTURE_REMAP_COLOR_G_SHIFT) |
++               (GCM_TEXTURE_REMAP_COLOR_R << GCM_TEXTURE_REMAP_COLOR_R_SHIFT) |
++               (GCM_TEXTURE_REMAP_COLOR_A << GCM_TEXTURE_REMAP_COLOR_A_SHIFT));
++    t.width = 512; t.height = src_h; t.depth = 1; t.location = src_loc;
++    t.pitch = 2048; t.offset = src_off;
++    rsxLoadTexture(rsx_ctx, R.fblit_unit, &t);
++    rsxTextureControl(rsx_ctx, R.fblit_unit, GCM_TRUE, 0 << 8, 12 << 8, GCM_TEXTURE_MAX_ANISO_1);
++    rsxTextureFilter(rsx_ctx, R.fblit_unit, 0, GCM_TEXTURE_NEAREST, GCM_TEXTURE_NEAREST, GCM_TEXTURE_CONVOLUTION_QUINCUNX);
++    rsxTextureWrapMode(rsx_ctx, R.fblit_unit, GCM_TEXTURE_CLAMP_TO_EDGE, GCM_TEXTURE_CLAMP_TO_EDGE, GCM_TEXTURE_CLAMP_TO_EDGE,
++                       0, GCM_TEXTURE_ZFUNC_LESS, 0);
++    rsxInvalidateVertexCache(rsx_ctx);
++    rsxLoadVertexProgram(rsx_ctx, R.qvp, R.qvpu);
++    R.vp_loaded = 0;
++    rsxLoadFragmentProgramLocation(rsx_ctx, R.fblit, R.fblit_off, GCM_LOCATION_RSX);
++    {
++        /* a pixel holds halfwords 2n (bytes A,R) and 2n+1 (bytes G,B) */
++        const u32 FIRST = GCM_COLOR_MASK_A | GCM_COLOR_MASK_R, SECOND = GCM_COLOR_MASK_G | GCM_COLOR_MASK_B;
++        int a = px0, b = px1, k = 0;
++        if (exact && (x & 1)) { copy_quad(vbase, k++, a, a + 1, y, y + h, v0, v1, SECOND); a++; }
++        if (exact && ((x + w) & 1) && b > a) { copy_quad(vbase, k++, b - 1, b, y, y + h, v0, v1, FIRST); b--; }
++        if (b > a) copy_quad(vbase, k++, a, b, y, y + h, v0, v1, FIRST | SECOND);
++    }
++    rsxSetColorMask(rsx_ctx, GCM_COLOR_MASK_B | GCM_COLOR_MASK_G | GCM_COLOR_MASK_R | GCM_COLOR_MASK_A);
++}
++
++/* VRAM rect (not wrapping) from the core's VRAM into the native VRAM, by the RSX */
++static void upload_part(int x, int y, int w, int h)
++{
++    u16 *core = (u16 *)gpulib_get_vram();
++    u32 bytes = (u32)h * 2048, sbase;
++    int row, cx0 = x & ~3, cx1 = (x + w + 3) & ~3;
++    if (w <= 0 || h <= 0 || R.dead) return;
++    if (R.spos + bytes > HWR_STAGE) {          /* ring wraps: the RSX must be done with all of it */
++        if (!wait_seq(R.seq)) return;
++        R.spos = 0;
++    }
++    sbase = R.spos;
++    R.spos = (R.spos + bytes + 127) & ~127u;
++    /* rows at the same byte offsets as in VRAM, so texture and target coordinates match */
++    for (row = 0; row < h; row++) {
++        u8 *d = R.stg + sbase + row * 2048 + cx0 * 2;
++        swap16_copy(d, core + (y + row) * 1024 + cx0, (cx1 - cx0) * 2);
++        video_flush_cpu_writes(d, (cx1 - cx0) * 2);
++    }
++    /* earlier draws must be done with this area (reading or writing) */
++    rsxr_snapshot(&R.base, NULL);
++    rsx_copy(GCM_LOCATION_RSX, R.nat_off, R.ndep_off, GCM_LOCATION_CELL, R.stg_off + sbase, h, y, x, y, w, h, 1);
++    R.seq++;
++    rsxSetWriteBackendLabel(rsx_ctx, HWR_LABEL, R.seq);
++    rsxFlushBuffer(rsx_ctx);
++    mark_drawn(x, y, x + w, y + h, 0);     /* the core has the same data now */
++}
++
++/* ---- GP0 trace of one frame (VRAM check mode, armed by a VRAM dump) ----
++ * For finding renderer differences on a PC: the core's VRAM and E1..E6 state at
++ * the start of the next frame, then everything that frame does to VRAM, in
++ * order, little-endian 32-bit words:
++ *   "GP0T" version=1, 1 MiB VRAM, 8 words E-registers (as gpulib keeps them)
++ *   1 n words...        GP0 command words given to the renderer
++ *   2 x y w h + w*h halfwords (padded to a word)   CPU/DMA write into VRAM
++ *   3 x y w h           the frame is shown */
++static struct { int armed, on; u32 *w; u32 n, cap; char path[600]; } T;
++
++static void tr_put(u32 v) { if (T.n < T.cap) T.w[T.n++] = v; }
++
++static void tr_vram_write(int x, int y, int w, int h)
++{
++    const u16 *core = (const u16 *)gpulib_get_vram();
++    int r, c;
++    u32 pend = 0, have = 0;
++    if (!T.on) return;
++    tr_put(2); tr_put((u32)x); tr_put((u32)y); tr_put((u32)w); tr_put((u32)h);
++    for (r = 0; r < h; r++)
++        for (c = 0; c < w; c++) {
++            u32 v = core[((y + r) & 511) * 1024 + ((x + c) & 1023)];
++            v = (v >> 8 | v << 8) & 0xffff;              /* host halfword -> the LE value */
++            if (have) { tr_put(pend | v << 16); have = 0; } else { pend = v; have = 1; }
++        }
++    if (have) tr_put(pend);
++}
++
++static void tr_frame(int x, int y, int w, int h)
++{
++    if (T.on) {
++        FILE *f;
++        u32 i;
++        tr_put(3); tr_put((u32)x); tr_put((u32)y); tr_put((u32)w); tr_put((u32)h);
++        T.on = 0;
++        if ((f = fopen(T.path, "wb"))) {
++            for (i = 0; i < T.n; i++) {
++                u32 v = T.w[i];
++                unsigned char b[4] = { (unsigned char)v, (unsigned char)(v >> 8), (unsigned char)(v >> 16), (unsigned char)(v >> 24) };
++                fwrite(b, 1, 4, f);
++            }
++            fclose(f);
++        }
++        logf_("gp0 trace: %u words%s -> %s\n", (unsigned)T.n, T.n >= T.cap ? " (FULL, cut short)" : "", T.path);
++        free(T.w); T.w = NULL;
++    } else if (T.armed) {
++        const u16 *core = (const u16 *)gpulib_get_vram();
++        const uint32_t *ex = gpulib_get_ex_regs();
++        int i;
++        T.armed = 0;
++        T.cap = 4u << 20; T.n = 0;
++        if (!(T.w = (u32 *)malloc(T.cap * 4))) { logf_("gp0 trace: no memory\n"); return; }
++        T.on = 1;
++        tr_put(0x54305047); tr_put(1);                       /* "GP0T" */
++        for (i = 0; i < 1024 * 512; i += 2) {
++            u32 a = core[i], b = core[i + 1];
++            a = (a >> 8 | a << 8) & 0xffff; b = (b >> 8 | b << 8) & 0xffff;
++            tr_put(a | b << 16);
++        }
++        for (i = 0; i < 8; i++) tr_put(ex[i]);
++    }
++}
++
++static void full_vram_written(int x, int y, int w, int h)
++{
++    tr_vram_write(x, y, w, h);
++    {
++    u64 t0 = gpulib_prof_now();
++    hwr_flush();                     /* draws queued before the upload come first */
++    split_rect(x, y, w, h, upload_part);
++    R.syncs_in++;
++    R.sync_ticks += gpulib_prof_now() - t0;
++    hwr_vram_written(x, y, w, h);    /* redraws the rect into the upscaled target */
++    }
++}
++
++static void full_vram_read(int x, int y, int w, int h)
++{
++    u64 t0 = gpulib_prof_now();
++    u16 *core = (u16 *)gpulib_get_vram();
++    int i, row, ux, uy, uw, uh, up;
++    /* primitives still queued in hwr_core are not in the drawn-block map yet: submit
++       them first (a game's pause screen copied from an area drawn by primitives
++       that were still queued, and got the stale core VRAM) */
++    SUBWHERE("hwr readback: submitting");
++    hwr_flush();
++    nrd = 0;
++    split_rect(x, y, w, h, read_collect);
++    if (!nrd) { SUBWHERE(NULL); return; }
++    rsxr_snapshot(&R.base, NULL);              /* drawing done before it is copied */
++    for (i = 0; i < nrd; i++)
++        rsx_copy(GCM_LOCATION_CELL, R.rb_off, R.rbdep_off, GCM_LOCATION_RSX, R.nat_off, 512, 0,
++                 rd[i].x, rd[i].y, rd[i].w, rd[i].h, 0);
++    SUBWHERE("hwr readback: waiting for the RSX");
++    if (!drain()) { SUBWHERE(NULL); return; }
++    SUBWHERE("hwr readback: converting");
++    up = gpulib_pending_write(&ux, &uy, &uw, &uh);
++    for (i = 0; i < nrd; i++) {
++        for (row = 0; row < rd[i].h; row++) {
++            int yy = rd[i].y + row, x0 = rd[i].x & ~3, n = ((rd[i].x + rd[i].w + 3) & ~3) - x0;
++            u8 *src = R.rb + (yy * 1024 + x0) * 2;
++            u16 *c = core + yy * 1024 + x0;
++            const char *a = (const char *)((uintptr_t)src & ~(uintptr_t)127), *e = (const char *)src + n * 2;
++            int k;
++            for (; a < e; a += 128) __asm__ volatile("dcbf 0,%0" : : "r"(a) : "memory");   /* the RSX wrote it */
++            __asm__ volatile("sync" : : : "memory");
++            /* only the rect's halfwords; an upload in progress already put newer data there */
++            for (k = 0; k < n; k++) {
++                int xx = x0 + k;
++                if (xx < rd[i].x || xx >= rd[i].x + rd[i].w) continue;
++                if (up && ((yy - uy) & 511) < uh && ((xx - ux) & 1023) < uw) continue;
++                /* big-endian halfword in the buffer -> little-endian in the core's VRAM
++                   (byte by byte: the console self-test caught a host-order store here) */
++                ((u8 *)c)[k * 2] = src[k * 2 + 1]; ((u8 *)c)[k * 2 + 1] = src[k * 2];
++            }
++        }
++        mark_drawn(rd[i].x, rd[i].y, rd[i].x + rd[i].w, rd[i].y + rd[i].h, 0);
++        R.syncs_out++;
++    }
++    SUBWHERE(NULL);
++    R.sync_ticks += gpulib_prof_now() - t0;
++}
++
++/* the core's VRAM complete (before a savestate, so the core's own hook call finds
++   nothing left to read back) */
++void hooks_sync_vram_for_state(void)
++{
++    if (R.on && R.base.full && !R.dead && !R.check) full_vram_read(0, 0, 1024, 512);
++}
++
++/* ---- startup self-test ---- */
++
++static const uint16_t test_pat[16] = { 0x001f, 0x03e0, 0x7c00, 0x0001, 0x0020, 0x0400, 0x7fff, 0x1234,
++                                       0x5678, 0x0f0f, 0x70f0, 0x2a55, 0x5aa5, 0x0123, 0x4567, 0x3c3c };
++
++/* draws known VRAM data with the copy, 15-bit, 4-bit and 8-bit programs (and a flat
++   colour in full mode), reads the pixels back from the target (and the native
++   surface) and logs anything that differs. Returns the number of wrong pixels. */
++static int self_test(int full)
++{
++    static const char *names[5] = { "VRAM copy", "15-bit texture", "4-bit CLUT", "8-bit CLUT", "flat colour" };
++    static const int progs[5] = { 4, 3, 1, 2, 0 };
++    uint8_t *v = (uint8_t *)calloc(1, HWR_SNAPSZ);     /* little-endian, like the core's VRAM */
++    hwr_vtx vt[30]; hwr_op ops[5];
++    int k, i, bad_total = 0, nk = full ? 5 : 4;
++    if (!v) return 1;
++    for (i = 0; i < 16; i++) {
++        v[i * 2] = test_pat[i] & 0xff; v[i * 2 + 1] = test_pat[i] >> 8;    /* row 0: colours (and the CLUT) */
++        v[2 * 1024 * 2 + i / 2] = (uint8_t)((i & ~1) | (((i & ~1) + 1) << 4)); /* row 2: 4-bit indexes 0..15 */
++        v[3 * 1024 * 2 + i] = (uint8_t)i;                                  /* row 3: 8-bit indexes 0..15 */
++    }
++    memset(vt, 0, sizeof vt);
++    for (k = 0; k < nk; k++) {
++        float y0 = 10 + k, y1 = y0 + 1, tv = k == 2 ? 2 : k == 3 ? 3 : 0;
++        float q[6][2] = { { 0, 0 }, { 16, 0 }, { 0, 1 }, { 16, 0 }, { 0, 1 }, { 16, 1 } };
++        for (i = 0; i < 6; i++) {
++            hwr_vtx *o = &vt[k * 6 + i];
++            o->x = q[i][0] ? (k == 4 ? 8 : 16) : 0; o->y = q[i][1] ? y1 : y0;
++            o->u = q[i][0]; o->v = q[i][1] * 0.999f;   /* stays in texel row 0 */
++            o->r = o->g = o->b = 128;
++            o->tpx = 0; o->tpy = tv; o->cx = 0; o->cy = 0;
++            o->mode = (float)progs[k]; o->raw = 1;
++            o->umin = 0; o->vmin = 0; o->umax = 255; o->vmax = 255;
++        }
++        ops[k].blend = HWR_BLEND_NONE; ops[k].prog = (uint8_t)progs[k];
++        ops[k].sx0 = 0; ops[k].sy0 = 0; ops[k].sx1 = 1024; ops[k].sy1 = 512;
++        ops[k].first = k * 6; ops[k].count = 6;
++    }
++    if (full) {
++        /* flat colour 0x5678 as an 8-bit vertex colour, pixels 0..7 of row 14 */
++        u32 c = 0x5678, r = c & 31, g = (c >> 5) & 31, b = (c >> 10) & 31;
++        for (i = 0; i < 6; i++) { vt[24 + i].r = r << 3 | r >> 2; vt[24 + i].g = g << 3 | g >> 2; vt[24 + i].b = b << 3 | b >> 2; }
++        /* the test data goes into the native VRAM the way an upload does, plus an
++           upload that starts and ends inside a pixel pair: row 5, x 1..5 */
++        u16 *cv = (u16 *)gpulib_get_vram();
++        if (!drain()) { free(v); return 1; }
++        memcpy(cv, v, 8 * 1024 * 2);                             /* rows 0..7 of the core's VRAM */
++        split_rect(0, 0, 1024, 8, upload_part);
++        for (i = 1; i <= 5; i++) cv[5 * 1024 + i] = (u16)(0x8000 | (0x1111 * i)); /* LE in memory: host-swapped below */
++        for (i = 1; i <= 5; i++) { u16 t = cv[5 * 1024 + i]; cv[5 * 1024 + i] = (u16)((t >> 8) | (t << 8)); }
++        upload_part(1, 5, 5, 1);
++        rsxr_snapshot(&R.base, NULL);                           /* barrier */
++    } else if (!rsxr_snapshot(&R.base, (const uint16_t *)v)) { free(v); return 1; }
++    rsxr_submit(&R.base, ops, nk, vt, nk * 6);
++    free(v);
++    if (!drain()) { logf_("hwr self-test: RSX did not finish\n"); return 1; }
++    for (k = 0; k < nk; k++) {
++        int bad = 0, n = k == 4 ? 8 : 16;
++        for (i = 0; i < n; i++) {
++            int px = i * R.SX + R.SX / 2, py = (int)(((float)(10 + k) + 0.5f) * R.SY);
++            u32 got = R.tgt[py * (R.tgt_pitch / 4) + px] & 0xffffff;
++            u32 c = k == 4 ? 0x5678 : test_pat[i], r = c & 31, g = (c >> 5) & 31, b = (c >> 10) & 31;
++            /* the target holds PS1 blue in its red channel */
++            u32 want = ((b * 255 + 15) / 31) << 16 | ((g * 255 + 15) / 31) << 8 | ((r * 255 + 15) / 31);
++            int dr = (int)(got >> 16) - (int)(want >> 16), dg = (int)((got >> 8) & 255) - (int)((want >> 8) & 255),
++                db = (int)(got & 255) - (int)(want & 255);
++            if (dr * dr > 4 || dg * dg > 4 || db * db > 4) {
++                if (bad < 4) logf_("hwr self-test: %s texel %d (VRAM %04x): target got %06x, want %06x\n",
++                                   names[k], i, (unsigned)c, (unsigned)got, (unsigned)want);
++                bad++;
++            }
++            if (full && k != 0) {      /* the copy program is not drawn into the native VRAM */
++                const u8 *p = R.nat + ((10 + k) * 1024 + i) * 2;
++                u32 nat = (u32)p[0] << 8 | p[1];
++                if (nat != (c & 0x7fff)) {
++                    if (bad < 4) logf_("hwr self-test: %s texel %d: native VRAM got %04x, want %04x\n",
++                                       names[k], i, (unsigned)nat, (unsigned)(c & 0x7fff));
++                    bad++;
++                }
++            }
++        }
++        if (bad) logf_("hwr self-test (%s mode): %s: %d wrong\n", full ? "full" : "hybrid", names[k], bad);
++        bad_total += bad;
++    }
++    if (full) {     /* the partial upload: x 0, 6, 7 untouched (0), 1..5 with bit 15 kept */
++        int bad = 0;
++        for (i = 0; i < 8; i++) {
++            const u8 *p = R.nat + (5 * 1024 + i) * 2;
++            u32 got = (u32)p[0] << 8 | p[1], want = (i >= 1 && i <= 5) ? 0x8000 | (0x1111 * i) : 0;
++            if (got != want) { if (bad < 4) logf_("hwr self-test: upload x %d: native VRAM got %04x, want %04x\n", i, (unsigned)got, (unsigned)want); bad++; }
++        }
++        if (bad) logf_("hwr self-test (full mode): partial-pixel upload: %d wrong\n", bad);
++        bad_total += bad;
++    }
++    if (full) {     /* readback through the RSX: rows 11..13 (texture tests) into the core's VRAM */
++        const u8 *cv8 = (const u8 *)gpulib_get_vram();
++        int bad = 0, r;
++        mark_drawn(0, 10, 16, 15, 1);
++        full_vram_read(0, 11, 16, 3);
++        for (r = 11; r <= 13; r++)
++            for (i = 0; i < 16; i++) {
++                const u8 *p = cv8 + (r * 1024 + i) * 2;
++                u32 got = p[0] | p[1] << 8, want = test_pat[i] & 0x7fff;
++                if (got != want) { if (bad < 4) logf_("hwr self-test: readback row %d x %d: got %04x, want %04x\n", r, i, (unsigned)got, (unsigned)want); bad++; }
++            }
++        if (bad) logf_("hwr self-test (full mode): readback: %d wrong\n", bad);
++        bad_total += bad;
++    }
++    if (full && !bad_total) {
++        /* bit 15: an opaque 15-bit texture with STP texels (row 5: 0, 9111, a222, b333,
++           c444, d555, 0, 0) drawn over row 15 x 0..7, then in the same op a quad with
++           STP=0 texels (row 0) over x 3..4: the later quad must stay on top across the
++           two native draws. 0000 texels are transparent and leave the 0s there. */
++        static const u16 want[8] = { 0, 0x9111, 0xa222, 0x001f, 0x03e0, 0xd555, 0, 0 };
++        hwr_vtx bt[12]; hwr_op bo;
++        int bad = 0;
++        float qx[6] = { 0, 1, 0, 1, 0, 1 }, qy[6] = { 0, 0, 1, 0, 1, 1 };
++        memset(bt, 0, sizeof bt); memset(&bo, 0, sizeof bo);
++        for (i = 0; i < 12; i++) {
++            hwr_vtx *o = &bt[i];
++            int b = i >= 6;
++            float fx = qx[i % 6], fy = qy[i % 6];
++            o->x = b ? 3 + 2 * fx : 8 * fx; o->y = 15 + fy;
++            o->u = b ? 2 * fx : 8 * fx; o->v = fy * 0.999f;
++            o->r = o->g = o->b = 128;
++            o->tpy = b ? 0 : 5; o->mode = 3; o->raw = 1;
++            o->umin = 0; o->vmin = 0; o->umax = 255; o->vmax = 255;
++        }
++        bo.blend = HWR_BLEND_NONE; bo.prog = 3; bo.sx0 = 0; bo.sy0 = 0; bo.sx1 = 1024; bo.sy1 = 512;
++        bo.first = 0; bo.count = 12;
++        {
++            /* fix-up variants: the first two are usable (the second redraws the colour, so
++               it skips blended ops); the rest only tell from the log which step fails */
++            static const struct { int blend, alpha, depth; const char *name; } V[] = {
++                { 1, 1, 1, "blend keep + alpha test + depth equal" },
++                { 0, 1, 1, "redraw colour + alpha test + depth equal" },
++                { 1, 1, 0, "blend keep + alpha test, no depth test (diagnostic)" },
++                { 1, 0, 0, "blend keep only (diagnostic)" },
++                { 0, 0, 0, "redraw colour only (diagnostic)" },
++            };
++            int v, chosen = -1;
++            u16 *cv = (u16 *)gpulib_get_vram();
++            for (v = 0; v < (int)(sizeof V / sizeof V[0]); v++) {
++                char got_s[64]; int n = 0;
++                bad = 0;
++                for (i = 0; i < 8; i++) cv[15 * 1024 + i] = 0;      /* row 15 back to zero */
++                upload_part(0, 15, 8, 1);
++                R.bit15 = 1; R.fix_blend = V[v].blend; R.fix_alpha = V[v].alpha; R.fix_depth = V[v].depth;
++                rsxr_snapshot(&R.base, NULL);
++                rsxr_submit(&R.base, &bo, 1, bt, 12);
++                if (!drain()) return 1;
++                for (i = 0; i < 8; i++) {
++                    const u8 *p = R.nat + (15 * 1024 + i) * 2;
++                    u32 got = (u32)p[0] << 8 | p[1];
++                    if (got != want[i]) bad++;
++                    if (i >= 1 && i <= 5) n += snprintf(got_s + n, sizeof got_s - n, " %04x", (unsigned)got);
++                }
++                logf_("hwr self-test: bit 15 fix-up %s: %s (x 1..5:%s, want 9111 a222 001f 03e0 d555)\n",
++                      V[v].name, bad ? "wrong" : "OK", got_s);
++                if (!bad && chosen < 0 && v < 2) chosen = v;
++            }
++            R.bit15 = chosen >= 0;
++            if (chosen >= 0) {
++                R.fix_blend = V[chosen].blend; R.fix_alpha = 1; R.fix_depth = 1;
++                logf_("hwr self-test (full mode): bit 15 (STP/mask bit) kept in the native VRAM (%s)\n", V[chosen].name);
++            } else logf_("hwr self-test (full mode): bit 15 not kept: drawing stores it as 0, like before\n");
++        }
++    }
++    if (!bad_total) logf_("hwr self-test (%s mode): all paths match the PS1\n", full ? "full" : "hybrid");
++    return bad_total;
++}
++
++/* ---- VRAM check (debug) ---- */
++
++/* the software renderer keeps drawing into the core's VRAM as a reference */
++static int cmd_check(const uint32_t *list, const uint32_t *end)
++{
++    if (T.on) {                       /* raw words as in PS1 memory (little-endian) */
++        const uint32_t *p;
++        tr_put(1); tr_put((u32)(end - list));
++        for (p = list; p < end; p++) { u32 v = *p; tr_put(v >> 24 | (v >> 8 & 0xff00) | (v << 8 & 0xff0000) | v << 24); }
++    }
++    hwr_cmd(list, end);
++    return 0;
++}
++
++static void bmp_header(FILE *f)
++{
++    unsigned char h[54] = { 'B', 'M' };
++    u32 size = 54 + 1024 * 512 * 3, v[] = { size, 0, 54, 40, 1024, 512 };
++    int i;
++    for (i = 0; i < 6; i++) { h[2 + i * 4] = v[i]; h[3 + i * 4] = v[i] >> 8; h[4 + i * 4] = v[i] >> 16; h[5 + i * 4] = v[i] >> 24; }
++    h[26] = 1; h[28] = 24;
++    fwrite(h, 1, 54, f);
++}
++
++/* writes the native VRAM (as the RSX drew it), the core's VRAM (as the software
++   renderer drew it, when the check is on) and a difference map as BMP files, and
++   logs which 64x32 blocks differ and how */
++int hooks_dump_vram(const char *name)
++{
++    const u8 *core = (const u8 *)gpulib_get_vram();
++    static unsigned short cnt[16][16], b15[16][16];
++    static u32 first[16][16][3];
++    char path[3][600];
++    FILE *f[3];
++    unsigned char row[1024 * 3 * 3];
++    int x, y, k, total = 0, total15 = 0, num = 1;
++    if (!R.on || !R.base.full || R.dead) { logf_("vram dump: only with the RSX renderer in full mode\n"); return 0; }
++    hwr_flush();
++    rsxr_snapshot(&R.base, NULL);
++    rsx_copy(GCM_LOCATION_CELL, R.rb_off, R.rbdep_off, GCM_LOCATION_RSX, R.nat_off, 512, 0, 0, 0, 1024, 512, 0);
++    if (!drain()) return 0;
++    {
++        const char *a = (const char *)R.rb, *e = a + 1024 * 1024;
++        for (; a < e; a += 128) __asm__ volatile("dcbf 0,%0" : : "r"(a) : "memory");
++        __asm__ volatile("sync" : : : "memory");
++    }
++    mkdir(APP_DIR "/dumps", 0777);
++    {   /* numbered: <game>_<n>_rsx/_software/_diff.bmp and _gp0.bin, n = the first free number,
++           so later dumps do not overwrite earlier ones and each trace keeps its pictures */
++        struct stat st;
++        for (num = 1; num < 10000; num++) {
++            snprintf(path[0], sizeof path[0], APP_DIR "/dumps/%s_%d_rsx.bmp", name, num);
++            if (stat(path[0], &st) != 0) break;
++        }
++    }
++    snprintf(path[1], sizeof path[1], APP_DIR "/dumps/%s_%d_software.bmp", name, num);
++    snprintf(path[2], sizeof path[2], APP_DIR "/dumps/%s_%d_diff.bmp", name, num);
++    for (k = 0; k < 3; k++) { f[k] = fopen(path[k], "wb"); if (f[k]) bmp_header(f[k]); }
++    memset(cnt, 0, sizeof cnt); memset(b15, 0, sizeof b15);
++    for (y = 511; y >= 0; y--) {       /* BMP rows run bottom-up */
++        for (x = 0; x < 1024; x++) {
++            u32 n = (u32)R.rb[(y * 1024 + x) * 2] << 8 | R.rb[(y * 1024 + x) * 2 + 1];
++            u32 c = core[(y * 1024 + x) * 2] | (u32)core[(y * 1024 + x) * 2 + 1] << 8;
++            int d = 0, i;
++            unsigned char *p0 = row + x * 3, *p1 = row + 3072 + x * 3, *p2 = row + 6144 + x * 3;
++            for (i = 0; i < 3; i++) {
++                int a = (n >> (i * 5)) & 31, b = (c >> (i * 5)) & 31;
++                if (a - b > 1 || b - a > 1) d = 1;
++            }
++            /* BMP pixels are blue, green, red */
++            p0[0] = ((n >> 10) & 31) << 3; p0[1] = ((n >> 5) & 31) << 3; p0[2] = (n & 31) << 3;
++            p1[0] = ((c >> 10) & 31) << 3; p1[1] = ((c >> 5) & 31) << 3; p1[2] = (c & 31) << 3;
++            if (d) { p2[0] = 0; p2[1] = 0; p2[2] = 255; }                       /* colour differs: red */
++            else if ((n ^ c) & 0x8000) { p2[0] = 255; p2[1] = 255; p2[2] = 0; } /* only bit 15: cyan */
++            else { p2[0] = p1[0] >> 2; p2[1] = p1[1] >> 2; p2[2] = p1[2] >> 2; } /* same: dimmed */
++            if (d || ((n ^ c) & 0x8000)) {
++                int bx = x >> 6, by = y >> 5;
++                if (!cnt[by][bx] && !b15[by][bx]) { first[by][bx][0] = (u32)(x | y << 16); first[by][bx][1] = n; first[by][bx][2] = c; }
++                if (d) { cnt[by][bx]++; total++; } else { b15[by][bx]++; total15++; }
++            }
++        }
++        for (k = 0; k < 3; k++) if (f[k]) fwrite(row + k * 3072, 1, 3072, f[k]);
++    }
++    for (k = 0; k < 3; k++) if (f[k]) fclose(f[k]);
++    logf_("vram dump: %s (and _software, _diff); %d pixels differ in colour, %d only in bit 15%s\n", path[0],
++          total, total15, R.check ? "" : " (VRAM check is off: the software copy is not a reference)");
++    for (y = 0; y < 16; y++)
++        for (x = 0; x < 16; x++)
++            if (cnt[y][x] + b15[y][x] >= 16)
++                logf_("vram dump: block x %d-%d y %d-%d: %u colour, %u bit-15 differences; first at %u,%u: rsx %04x software %04x\n",
++                      x * 64, x * 64 + 63, y * 32, y * 32 + 31, cnt[y][x], b15[y][x],
++                      (unsigned)(first[y][x][0] & 0xffff), (unsigned)(first[y][x][0] >> 16),
++                      (unsigned)first[y][x][1], (unsigned)first[y][x][2]);
++    if (R.check && !T.on) {            /* and a GP0 trace of the next frame */
++        snprintf(T.path, sizeof T.path, APP_DIR "/dumps/%s_%d_gp0.bin", name, num);
++        T.armed = 1;
++        logf_("vram dump %d: the next frame's GP0 trace goes to %s\n", num, T.path);
++    } else if (R.check)
++        logf_("vram dump %d: no GP0 trace (the previous dump's trace is still being recorded)\n", num);
++    return f[0] != NULL ? num : 0;
++}
++
++/* ---- gpu_frontend_hooks ---- */
++static int present_hook(int x, int y, int w, int h, int bgr24)
++{
++    int r;
++    u64 t0 = gpulib_prof_now();
++    tr_frame(x, y, w, h);
++    r = hwr_present(x, y, w, h, bgr24);
++    /* the core shows this frame from its own VRAM: bring the area up to date */
++    if (!r && R.base.full && !R.dead && !R.check) full_vram_read(x, y, bgr24 ? (w * 3 + 1) / 2 : w, h);
++    R.t_present += gpulib_prof_now() - t0;
++    return r;
++}
++
++/* hwr_cmd with its time counted */
++static int cmd_timed(const uint32_t *list, const uint32_t *end)
++{
++    u64 t0;
++    int r;
++    if (!cfg.debug_log) return hwr_cmd(list, end);   /* timed only for the debug log */
++    t0 = gpulib_prof_now();
++    r = hwr_cmd(list, end);
++    R.t_cmd += gpulib_prof_now() - t0;
++    return r;
++}
++
++/* set by the front end while the BIOS shows its logo: the software renderer draws
++   it (the RSX renderer was GPU-bound there: under 45 fps, broken sound) */
++int hwr_boot_hold;
++
++static void start(void)
++{
++    static int tested;
++    if (!cfg.gpu_scale || R.dead || R.on || hwr_boot_hold) return;
++    if (!alloc_once()) return;
++    gpulib_set_thread_rendering(0);     /* the hooks below must run on this thread */
++    R.S = cfg.gpu_scale;
++    R.SX = R.S > HWR_MAXS ? HWR_MAXS : R.S;
++    R.SY = R.S > HWR_MAXS ? 4.5f : (float)R.S;
++    want.sx = R.SX; want.sy = R.SY; want.frames = 0;
++    R.base.snapshot = rsxr_snapshot; R.base.submit = rsxr_submit; R.base.present = rsxr_present;
++    R.cpu_waits = R.syncs_in = R.syncs_out = 0; R.sync_ticks = 0;
++    R.mask_used = R.mask_resync = R.base.mask_stencil = 0;
++    if (!tested) {
++        tested = 1;
++        R.base.full = 1;
++        R.bit15 = 0;           /* the basic tests run without it; its own test turns it on */
++        R.fast = 1;            /* programs where the texture unit decodes VRAM, if they pass */
++        R.full_ok = self_test(1) == 0;
++        if (!R.full_ok && !R.dead) {
++            logf_("hwr: the fast programs failed the self-test, trying the byte-decoding ones\n");
++            R.fast = 0;
++            R.full_ok = self_test(1) == 0;
++        }
++        if (!R.full_ok && !R.dead) {
++            logf_("hwr: full mode failed its self-test, using the hybrid renderer\n");
++            R.base.full = 0;
++            self_test(0);
++        }
++        if (R.dead) return;
++    }
++    R.base.full = R.full_ok;
++    /* start from a black target */
++    set_surface(0);
++    rsxSetScissor(rsx_ctx, 0, 0, 1024 * R.SX, (int)(512.f * R.SY + 0.5f));
++    rsxSetClearColor(rsx_ctx, 0);
++    rsxClearSurface(rsx_ctx, GCM_CLEAR_R | GCM_CLEAR_G | GCM_CLEAR_B | GCM_CLEAR_A);
++    if (R.base.full) {
++        /* the software renderer drew everything so far */
++        if (!drain()) return;
++        sync_rect(0, 0, 1024, 512, 1);
++        memset(drawn, 0, sizeof drawn);
++    }
++    hwr_attach(&R.base, gpulib_get_vram(), NULL);
++    hwr_sync_ecmds(gpulib_get_ex_regs());
++    R.check = R.base.full && cfg.vram_check;
++    gpu_frontend_hooks.cmd = R.check ? cmd_check : cmd_timed;
++    gpu_frontend_hooks.vram_written = R.base.full ? full_vram_written : hwr_vram_written;
++    gpu_frontend_hooks.vram_read = R.base.full && !R.check ? full_vram_read : NULL;
++    gpu_frontend_hooks.sync_ecmds = hwr_sync_ecmds;
++    gpu_frontend_hooks.present = present_hook;
++    R.on = 1;
++    /* the self-test ran at the first game start, maybe into another game's log */
++    logf_("hwr: self-test: full mode %s, bit 15 %s, %s programs\n", R.full_ok ? "passed" : "FAILED",
++          !R.full_ok ? "-" : R.bit15 ? "kept" : "NOT kept (failed its test)", R.fast ? "fast" : "byte-decoding");
++    if (!R.fast && (cfg.tex_filter || cfg.sprite_filter))
++        logf_("hwr: texture filters need the fast programs: nearest texels only\n");
++    logf_("hwr: GPU renderer on, %dx%s (%dx%d), %s mode\n", R.SX, R.S > HWR_MAXS ? " wide, 4.5x tall" : "", 1024 * R.SX, (int)(512.f * R.SY + 0.5f),
++          R.base.full ? (R.check ? "full, with the VRAM check (software renderer draws too)" : "full (the RSX draws everything)")
++                      : "hybrid (software renderer + RSX)");
++}
++
++static void log_stats(void)
++{
++    if (!R.on) return;
++    logf_("hwr: frames %u prims %u %s %u (max %u/frame) software fallbacks %u overflow %u cpu-waits %u%s\n",
++          hwr_stats.frames, hwr_stats.prims, R.base.full ? "barriers" : "snapshots", hwr_stats.snapshots,
++          hwr_stats.max_snaps, hwr_stats.fallbacks, hwr_stats.overflow_frames, R.cpu_waits,
++          hwr_stats.mask_checks && !R.base.full ? " (mask-check drawing: not emulated in hybrid mode)" : "");
++    logf_("hwr: upscaled draws: %u flat, %u textured polygon, %u textured sprite, %u filtered, %u VRAM copies; "
++          "texture filter %d, sprite filter %d, %s programs, scale %d\n", R.n_flat, R.n_tex, R.n_spr, R.n_filt, R.n_copy,
++          cfg.tex_filter, cfg.sprite_filter, R.fast ? "fast" : "byte-decoding", R.SX);
++    R.n_flat = R.n_tex = R.n_spr = R.n_filt = R.n_copy = 0;
++    if (hwr_stats.mask_checks) logf_("hwr: %u primitives drawn with the mask check on\n", hwr_stats.mask_checks);
++    if (R.base.full)
++        logf_("hwr: VRAM syncs: %u CPU->RSX, %u RSX->CPU, %.1f ms total\n", R.syncs_in, R.syncs_out,
++              R.sync_ticks * 1000.0 / (double)sysGetTimebaseFrequency());
++    if (cfg.debug_log) {   /* per frame since the last line (submit, copy and waits are inside the commands) */
++        static unsigned last_frames;
++        double k = 1000.0 / (double)sysGetTimebaseFrequency(), n = hwr_stats.frames - last_frames;
++        if (n < 1) n = 1;
++        logf_("hwr: ms per frame: commands %.2f (drawing ops sent %.2f, of that copying vertices %.2f, "
++              "upscaled pass %.2f, native pass %.2f), waiting for the RSX %.2f, frame end %.2f\n",
++              R.t_cmd * k / n, R.t_submit * k / n, R.t_copy * k / n, R.t_up * k / n, R.t_nat * k / n,
++              R.t_wait * k / n, R.t_present * k / n);
++        last_frames = hwr_stats.frames;
++    }
++    R.t_cmd = R.t_submit = R.t_copy = R.t_wait = R.t_present = R.t_up = R.t_nat = 0;
++}
++
++/* a notice for the screen when the full renderer could not be used, else NULL */
++const char *hooks_gpu_notice(void)
++{
++    if (R.on && !R.base.full) return "RSX full renderer failed its self-test: using the slower hybrid renderer (see the log)";
++    if (R.dead) return "RSX renderer stopped responding: using the software renderer (see the log)";
++    return NULL;
++}
++
++/* called every 10 s from the game loop */
++void hooks_log_gpu_stats(void) { log_stats(); }
++
++static void stop(void)
++{
++    if (!R.on) return;
++    log_stats();
++    memset(&gpu_frontend_hooks, 0, sizeof gpu_frontend_hooks);
++    hwr_detach();
++    if (R.base.full && !R.check)
++        full_vram_read(0, 0, 1024, 512);   /* the software renderer continues from here */
++    else
++        drain();
++    R.on = 0;
++}
++
++void hooks_init(void) {}
++void hooks_game_started(void) { start(); }
++void hooks_game_stopping(void) { stop(); }
++
++void hooks_apply_gpu_settings(void)
++{
++    if (R.on && (cfg.gpu_scale != R.S || (R.base.full && R.check != cfg.vram_check))) stop();
++    if (!R.on && cfg.gpu_scale) start();
++    if (!R.on) gpulib_set_thread_rendering(cfg.gpu_thread);
++}
++
++void hooks_draw_gpu_frame(void)
++{
++    float TW = 1024.f * HWR_MAXS, TH = (float)HWR_ROWS, SX = (float)R.SX, SY = R.SY;
++    video_set_dither(cfg.dithering, TW / SX, TH / SY);
++    video_draw_rsx_texture(R.tgt_off, 1024 * HWR_MAXS, HWR_ROWS, R.tgt_pitch,
++                           R.px * SX / TW, R.py * SY / TH, (R.px + R.pw) * SX / TW, (R.py + R.ph) * SY / TH);
++    apply_scale();
++    if (R.mask_resync && R.on && !R.dead) {
++        /* first mask check: the stencil was not kept until now; one full copy from the
++           native VRAM gives every target pixel its bit 15 (the copy ops set it) */
++        R.mask_resync = 0;
++        hwr_attach_vram(gpulib_get_vram());
++    }
++}
++
++/* the scale the picture is drawn at now (for the settings menu) */
++void hooks_gpu_scale(int *sx, float *sy) { *sx = R.on ? R.SX : 0; *sy = R.on ? R.SY : 0.f; }
++
++/* VRAM syncs so far and the timebase ticks they took (for the slow-frame log;
++   both restart when the renderer is switched on again) */
++void hwr_rsx_sync_stats(unsigned *n, uint64_t *ticks)
++{
++    *n = R.syncs_in + R.syncs_out;
++    *ticks = R.sync_ticks;
++}
+diff --git a/frontend/ps3rsx/shaders/blit.fcg b/frontend/ps3rsx/shaders/blit.fcg
+new file mode 100644
+--- /dev/null
++++ b/frontend/ps3rsx/shaders/blit.fcg
+@@ -0,0 +1,87 @@
++/* plain texture copy; filtering comes from the sampler state. DITHER: with the
++   PS1 dither pattern (dither.h). SHARP: sharp bilinear (the sampler is bilinear):
++   each source pixel stays a flat square on the screen and only the screen pixel
++   on the edge between two of them is blended, so non-integer scaling neither
++   blurs like bilinear nor gives uneven pixel sizes like nearest. CMAT: then the
++   Colour setting's matrix (columns m0..m2: one multiply-add on the whole colour,
++   see post.fcg) */
++#ifndef DITHER
++#define DITHER 0
++#endif
++#ifndef SHARP
++#define SHARP 0
++#endif
++#ifndef CMAT
++#define CMAT 0
++#endif
++#if DITHER
++#include "dither.h"
++#endif
++#if SHARP
++/* texel: the size of one source pixel in texture coordinates */
++float4 sharp(sampler2D tex, float2 uv, float2 texel)
++{
++    float2 p = uv / texel;                                   /* source pixels */
++    /* screen pixels per source pixel, from the screen-space derivatives; at least 1
++       (shrunk pictures: plain bilinear) */
++    float2 sc = max(1.0f / max(abs(ddx(p)) + abs(ddy(p)), float2(1.0f / 64.0f, 1.0f / 64.0f)), float2(1.0f, 1.0f));
++    float2 fl = floor(p), c = p - fl - 0.5f;                 /* from the pixel's centre, -0.5..0.5 */
++    float2 r = 0.5f - 0.5f / sc;                             /* the flat part, each side of the centre */
++    /* inside the flat part: the centre (one source pixel); in the last screen pixel
++       before the edge: a ramp through the bilinear sampler's blend */
++    float2 f = (c - clamp(c, -r, r)) * sc + 0.5f;
++    return tex2D(tex, (fl + f) * texel);
++}
++#endif
++
++#if CMAT
++float4 colour(float4 c, float4 m0, float4 m1, float4 m2)
++{
++    return float4(saturate(m0.xyz * c.r + m1.xyz * c.g + m2.xyz * c.b), c.a);
++}
++#if SHARP && DITHER
++half4 main(float2 uv : TEXCOORD0, float2 texel : TEXCOORD1, float2 native : TEXCOORD4,
++           float4 m0 : TEXCOORD5, float4 m1 : TEXCOORD6, float4 m2 : TEXCOORD7, uniform sampler2D tex) : COLOR
++{
++    return dither5((half4)colour(sharp(tex, uv, texel), m0, m1, m2), native);
++}
++#elif SHARP
++float4 main(float2 uv : TEXCOORD0, float2 texel : TEXCOORD1,
++            float4 m0 : TEXCOORD5, float4 m1 : TEXCOORD6, float4 m2 : TEXCOORD7, uniform sampler2D tex) : COLOR
++{
++    return colour(sharp(tex, uv, texel), m0, m1, m2);
++}
++#elif DITHER
++half4 main(float2 uv : TEXCOORD0, float2 native : TEXCOORD4,
++           float4 m0 : TEXCOORD5, float4 m1 : TEXCOORD6, float4 m2 : TEXCOORD7, uniform sampler2D tex) : COLOR
++{
++    return dither5((half4)colour(tex2D(tex, uv), m0, m1, m2), native);
++}
++#else
++float4 main(float2 uv : TEXCOORD0, float4 m0 : TEXCOORD5, float4 m1 : TEXCOORD6, float4 m2 : TEXCOORD7,
++            uniform sampler2D tex) : COLOR
++{
++    return colour(tex2D(tex, uv), m0, m1, m2);
++}
++#endif
++#elif SHARP && DITHER
++half4 main(float2 uv : TEXCOORD0, float2 texel : TEXCOORD1, float2 native : TEXCOORD4, uniform sampler2D tex) : COLOR
++{
++    return dither5((half4)sharp(tex, uv, texel), native);
++}
++#elif SHARP
++float4 main(float2 uv : TEXCOORD0, float2 texel : TEXCOORD1, uniform sampler2D tex) : COLOR
++{
++    return sharp(tex, uv, texel);
++}
++#elif DITHER
++half4 main(float2 uv : TEXCOORD0, float2 native : TEXCOORD4, uniform sampler2D tex) : COLOR
++{
++    return dither5(h4tex2D(tex, uv), native);
++}
++#else
++float4 main(float2 uv : TEXCOORD0, uniform sampler2D tex) : COLOR
++{
++    return tex2D(tex, uv);
++}
++#endif
+diff --git a/frontend/ps3rsx/shaders/fpcheck.py b/frontend/ps3rsx/shaders/fpcheck.py
+new file mode 100644
+--- /dev/null
++++ b/frontend/ps3rsx/shaders/fpcheck.py
+@@ -0,0 +1,45 @@
++#!/usr/bin/env python3
++"""Checks cgc fp40 output for a PSL1GHT cgcomp hazard: cgcomp puts the colour
++output in register 0 (H0 for a half result, R0 for a float one; R0 overlaps H0
++and H1) but does not keep temporaries off it. After the first write to oCol, any
++temporary written to H0/H1/R0 overwrites the colour, and a read of one of them
++gets the colour instead of the temporary (this gave the RSX FXAA its dark
++"cartoon" outlines). usage: fpcheck.py file.fp40 ..."""
++import re, sys
++ALIAS = ('H0', 'H1', 'R0')
++def comps(op):
++    m = re.search(r'\.([xyzw]+)', op)
++    return set(m.group(1)) if m else set('xyzw')
++def read_comps(opcode, dst, src):
++    """components of src an instruction reads (component-wise ops: only those
++    feeding the components it writes)"""
++    m = re.search(r'\.([xyzw]+)', src)
++    swz = m.group(1) if m else 'xyzw'
++    if re.match(r'(DP|TEX|TXP|TXB|TXD|TXL|NRM|RSQ|RCP|EX2|LG2|POW|COS|SIN|KIL|IF|DIV)', opcode):
++        return set(swz)
++    if len(swz) == 1:
++        return set(swz)
++    return {swz['xyzw'.index(c)] for c in comps(dst)}
++bad = 0
++for path in sys.argv[1:]:
++    written = set()
++    for n, line in enumerate(open(path), 1):
++        line = line.split('#')[0].strip().rstrip(';')
++        if not line or re.match(r'(!!|OPTION|PARAM|TEMP|OUTPUT|END\b|\{|\})', line) or line.startswith(('{', '}')):
++            continue
++        parts = line.split(None, 1)
++        if len(parts) < 2:
++            continue
++        ops = [o.strip() for o in parts[1].split(',')]
++        dst, srcs = ops[0], ops[1:]
++        if written:
++            for s in srcs:
++                r = re.match(r'-?\|?(H0|H1|R0)\b', s)
++                if r and read_comps(parts[0], dst, s) & written:
++                    print('%s:%d: reads %s after the colour output: %s' % (path, n, s, line)); bad += 1
++        if dst.startswith('oCol'):
++            written |= comps(dst)
++            continue
++        if written and re.match(r'(H0|H1|R0)\b', dst):
++            print('%s:%d: temporary %s written after the colour output: %s' % (path, n, dst, line)); bad += 1
++sys.exit(1 if bad else 0)
+diff --git a/frontend/ps3rsx/shaders/hwr.fcg b/frontend/ps3rsx/shaders/hwr.fcg
+new file mode 100644
+--- /dev/null
++++ b/frontend/ps3rsx/shaders/hwr.fcg
+@@ -0,0 +1,312 @@
++/* Hardware renderer fragment programs.
++ * Compiled once per variant: -DMODE=0 flat colour, 1 4-bit CLUT, 2 8-bit CLUT,
++ * 3 15-bit direct, 4 plain VRAM copy, 5 self copy (the pixel's own colour with
++ * bit 15 set: the fix-up for blended draws, see hwr_rsx.c); -DTWIN=1 adds the PS1
++ * texture window; -DMCHK=1 the mask check: pixels whose bit 15 is set in the
++ * native VRAM are not drawn (uv.zw = the native position).
++ *
++ * All maths is float, but the RSX evaluates parts of it at half precision (11-bit
++ * mantissa: a 15-bit colour value loses its red bits). So a VRAM halfword is kept
++ * as its two bytes and every intermediate stays an integer below 2048. */
++#ifndef MODE
++#define MODE 0
++#endif
++#ifndef TWIN
++#define TWIN 0
++#endif
++#ifndef FAST
++#define FAST 0
++#endif
++#ifndef MCHK
++#define MCHK 0
++#endif
++/* -DFILT (fast programs, MODE 1..3 only): texture filtering for the upscaled pass
++   (the native pass always samples the nearest texel): 1 bilinear, 2 sharp bilinear
++   (the TEXF_* values) */
++#ifndef FILT
++#define FILT 0
++#endif
++
++float wrapf(float a, float m) { return a - m * floor(a / m); }
++
++/* VRAM is viewed as a 512x512 A8R8G8B8 texture: each texel holds four VRAM bytes,
++   memory byte 0 in A, 1 in R, 2 in G, 3 in B (checked on the console by the
++   self-test; the host test uploads to match). 512 is a power of two, so REPEAT
++   addressing wraps coordinates at the VRAM edges like the PS1 does. VRAM
++   halfwords are big-endian here (the RSX 15-bit surface layout): high byte first,
++   so PS1 byte n is memory byte n ^ 1. */
++float4 fetch(sampler2D vram, float tx, float y)
++{
++    return tex2D(vram, (float2(tx, y) + 0.5f) * (1.0f / 512.0f));
++}
++
++/* one byte; bx = byte column 0..2047 */
++float rd8(sampler2D vram, float bx, float y)
++{
++    float q = floor(bx * 0.25f), k = bx - 4.0f * q;
++    float4 t = fetch(vram, q, y);
++    /* PS1 byte k of the texel is memory byte k ^ 1: k 0 -> R, 1 -> A, 2 -> B, 3 -> G */
++    float4 m = float4(k == 0.0f ? 1.0f : 0.0f, k == 3.0f ? 1.0f : 0.0f, k == 2.0f ? 1.0f : 0.0f, k == 1.0f ? 1.0f : 0.0f);
++    return floor(dot(t, m) * 255.0f + 0.5f);
++}
++
++/* one halfword as (low byte, high byte); hx = halfword column */
++float2 rd16(sampler2D vram, float hx, float y)
++{
++    float q = floor(hx * 0.5f), odd = hx - 2.0f * q;
++    float4 t = fetch(vram, q, y);
++    float lo = lerp(t.x, t.z, odd), hi = lerp(t.w, t.y, odd);
++    return floor(float2(lo, hi) * 255.0f + 0.5f);
++}
++
++/* 5-bit r, g, b from the two bytes of a BGR555 halfword */
++float3 rgb15(float2 c)
++{
++    float l5 = floor(c.x * (1.0f / 32.0f)), h4 = floor(c.y * 0.25f);
++    return float3(c.x - 32.0f * l5, l5 + 8.0f * (c.y - 4.0f * h4), h4 - 32.0f * floor(h4 * (1.0f / 32.0f)));
++}
++
++#if TWIN
++float bitf(float v, float b) { return wrapf(floor(v / b), 2.0f); }
++/* texel bits 3..7 selected by the mask come from the offset (offset is pre-masked) */
++float twin(float t, float m, float o)
++{
++    float r = t;
++    r += bitf(m, 1.0f)  * (bitf(o, 1.0f)  - bitf(t, 8.0f))   * 8.0f;
++    r += bitf(m, 2.0f)  * (bitf(o, 2.0f)  - bitf(t, 16.0f))  * 16.0f;
++    r += bitf(m, 4.0f)  * (bitf(o, 4.0f)  - bitf(t, 32.0f))  * 32.0f;
++    r += bitf(m, 8.0f)  * (bitf(o, 8.0f)  - bitf(t, 64.0f))  * 64.0f;
++    r += bitf(m, 16.0f) * (bitf(o, 16.0f) - bitf(t, 128.0f)) * 128.0f;
++    return r;
++}
++#endif
++
++#if FAST
++/* Fast variants: the texture unit decodes VRAM. vram16 views it as a 1024x512
++   A1R5G5B5 texture (one fetch = a halfword's 5-bit colours, already scaled, and
++   its bit 15 in alpha; red = PS1 blue, as the target wants), vram8 as a 2048x512
++   8-bit texture (CLUT indexes; PS1 byte n is memory byte n ^ 1). Per-primitive
++   values that only end up in texture coordinates (texture page, CLUT position)
++   are used unrounded: a small interpolation error stays inside the texel. The
++   byte-decoding programs below stay as the fallback if the start-up self-test
++   rejects these. */
++
++#if FILT
++#if TWIN
++float4 bitf4(float4 v, float b) { float4 q = floor(v / b); return q - 2.0f * floor(q * 0.5f); }
++float4 twin4(float4 t, float m, float o)    /* twin() for four coordinates */
++{
++    float4 r = t;
++    r += bitf(m, 1.0f)  * (bitf(o, 1.0f)  - bitf4(t, 8.0f))   * 8.0f;
++    r += bitf(m, 2.0f)  * (bitf(o, 2.0f)  - bitf4(t, 16.0f))  * 16.0f;
++    r += bitf(m, 4.0f)  * (bitf(o, 4.0f)  - bitf4(t, 32.0f))  * 32.0f;
++    r += bitf(m, 8.0f)  * (bitf(o, 8.0f)  - bitf4(t, 64.0f))  * 64.0f;
++    r += bitf(m, 16.0f) * (bitf(o, 16.0f) - bitf4(t, 128.0f)) * 128.0f;
++    return r;
++}
++#endif
++/* the texel's column (or row) as the nearest-texel code finds it, before the texture window */
++float tcentre(float c, float lo, float hi) { return clamp(c - 256.0f * floor(c * (1.0f / 256.0f)), lo, hi); }
++/* columns (rows) e + off of neighbouring texels: inside the primitive's texels (lo..hi,
++   the same as at its edge: no colour from the next texture on the page) and through
++   the texture window (m, o) */
++float4 tpos4(float e, float4 off, float lo, float hi, float m, float o)
++{
++    float4 w = floor(clamp(e + off, float4(lo, lo, lo, lo), float4(hi, hi, hi, hi)) + 0.5f);
++#if TWIN
++    w = twin4(w, m, o);
++#endif
++    return w;
++}
++#if MODE == 3
++/* the colour of texel (x, y) */
++float4 tcol(sampler2D vram16, float x, float y, float4 t1)
++{
++    return tex2D(vram16, (t1.xy + float2(x, y)) * float2(1.0f / 1024.0f, 1.0f / 512.0f));
++}
++#else
++/* the CLUT indexes of four texels (see the nearest-texel code in main) */
++float4 idx4(sampler2D vram8, float4 x, float4 y, float4 t1)
++{
++#if MODE == 1
++    float4 hu = floor(x * 0.5f), m = x - 2.0f * hu, m2 = hu - 2.0f * floor(hu * 0.5f);
++    float4 bx = (t1.x * 2.0f + hu - 2.0f * m2 + 0.5f) * (1.0f / 2048.0f);
++#else
++    float4 m2 = x - 2.0f * floor(x * 0.5f);
++    float4 bx = (t1.x * 2.0f + x - 2.0f * m2 + 0.5f) * (1.0f / 2048.0f);
++#endif
++    float4 by = (t1.y + y) * (1.0f / 512.0f);
++    float4 b = floor(float4(tex2D(vram8, float2(bx.x, by.x)).x, tex2D(vram8, float2(bx.y, by.y)).x,
++                            tex2D(vram8, float2(bx.z, by.z)).x, tex2D(vram8, float2(bx.w, by.w)).x) * 255.0f + 0.5f);
++#if MODE == 1
++    float4 hb = floor(b * (1.0f / 16.0f));
++    b = lerp(b - 16.0f * hb, hb, m);
++#endif
++    return b;
++}
++/* the colour of CLUT entry i */
++float4 pal(sampler2D vram16, float i, float4 t1)
++{
++    return tex2D(vram16, float2(t1.z + i, t1.w) * float2(1.0f / 1024.0f, 1.0f / 512.0f));
++}
++#endif
++#endif
++/* Inputs prepared by the fast vertex program (hwr.vcg with FAST): col = the
++   colour already scaled for this mode (PS1 red in .b) and bit 15 in .a; t1 = page
++   and CLUT positions + 0.5; t3.z/.w = pass weights: drop = w2 + bit15 * (w1 - w2). */
++half4 main(float4 uv : TEXCOORD0, float4 col : TEXCOORD1, float4 t1 : TEXCOORD2,
++           float4 t2 : TEXCOORD3, float4 t3 : TEXCOORD4, float4 lim : TEXCOORD5,
++           uniform sampler2D vram16, uniform sampler2D vram8) : COLOR
++{
++#if MCHK
++    if (h4tex2D(vram16, (floor(uv.zw) + 0.5f) * float2(1.0f / 1024.0f, 1.0f / 512.0f)).a > 0.5h) discard;
++#endif
++#if MODE == 0
++    /* native VRAM (t2.x = 1): the PS1 keeps the top 5 bits of each 8-bit colour (the
++       RSX would round to the nearest 5-bit value: 1-2 steps brighter fog, fades that
++       never finish). The upscaled picture keeps all 8 bits: rounded there, the fog's
++       gradients turned into coloured bands */
++    return half4(lerp(col.rgb, floor(col.rgb * (255.0f / 8.0f) + (1.0f / 64.0f)) * (1.0f / 31.0f), t2.x), col.a);
++#elif MODE == 5
++    return half4(h4tex2D(vram16, (floor(uv.zw) + 0.5f) * float2(1.0f / 1024.0f, 1.0f / 512.0f)).rgb, 1.0h);
++#elif MODE == 4
++    return h4tex2D(vram16, (floor(uv.xy) + 0.5f) * float2(1.0f / 1024.0f, 1.0f / 512.0f));
++#else
++    half4 t;
++#if FILT == 1 || FILT == 2
++    /* bilinear: the texel and its neighbours towards this pixel (across, down/up,
++       diagonal), weighted by the distance to their centres. Only texels that would
++       be drawn take part (not the transparent 0000, and of this pass); whether the
++       pixel is drawn at all, and its STP bit, come from the nearest texel as without
++       filtering: sprites keep their outlines and no dark fringes come in from the
++       transparent texels around them */
++    float2 c0 = floor(uv.xy), fr = uv.xy - c0, k = float2(1.0f / 1024.0f, 1.0f / 512.0f);
++    float2 d = float2(fr.x < 0.5f ? -1.0f : 1.0f, fr.y < 0.5f ? -1.0f : 1.0f);
++    float4 xs = tpos4(tcentre(c0.x, lim.x, lim.z), float4(0.0f, d.x, 0.0f, d.x), lim.x, lim.z,
++                      floor(t2.z + 0.5f), floor(t3.x + 0.5f));
++    float4 ys = tpos4(tcentre(c0.y, lim.y, lim.w), float4(0.0f, 0.0f, d.y, d.y), lim.y, lim.w,
++                      floor(t2.w + 0.5f), floor(t3.y + 0.5f));
++#if MODE == 3
++    float4 c00 = tcol(vram16, xs.x, ys.x, t1), c10 = tcol(vram16, xs.y, ys.y, t1);
++    float4 c01 = tcol(vram16, xs.z, ys.z, t1), c11 = tcol(vram16, xs.w, ys.w, t1);
++#else
++    float4 i4 = idx4(vram8, xs, ys, t1);
++    float4 c00 = pal(vram16, i4.x, t1), c10 = pal(vram16, i4.y, t1), c01 = pal(vram16, i4.z, t1), c11 = pal(vram16, i4.w, t1);
++#endif
++    float2 f = abs(fr - 0.5f);
++#if FILT == 2
++    /* sharp bilinear: blend only in a zone w texels wide around each texel edge, so
++       texel centres stay flat with smoothed edges between them. w: half a texel (at
++       4x 2 screen pixels: the outer pixels of a texel blend 1/4, the inner ones not;
++       a one-pixel zone was hardly visible behind the upscaling), but at least 4/3
++       screen pixels: at 2x a half-texel zone ends exactly at the pixel centres (no
++       blending at all, the same as nearest); 2/3 texel there blends each pixel 1/8,
++       halfway to bilinear. Texels per screen pixel from the screen-space derivatives;
++       up to w = 1 (minified textures: plain bilinear) */
++    float2 w = clamp((abs(ddx(uv.xy)) + abs(ddy(uv.xy))) * (4.0f / 3.0f), 0.5f, 1.0f);
++    f = clamp(0.5f - (0.5f - f) / w, 0.0f, 0.5f);
++#endif
++    float4 wt = float4((1.0f - f.x) * (1.0f - f.y), f.x * (1.0f - f.y), (1.0f - f.x) * f.y, f.x * f.y);
++    float4 one = float4(1.0f, 1.0f, 1.0f, 1.0f);
++    float4 sm = float4(dot(c00, one), dot(c10, one), dot(c01, one), dot(c11, one));
++    float4 al = float4(c00.a, c10.a, c01.a, c11.a);
++    /* drop (as in the test after this block): transparent + not this pass's */
++    float4 dr = (one - step(1.0f / 64.0f, sm)) + t3.z + al * t3.w;
++    float4 kw = wt * (one - step(0.5f, dr));
++    float4 cb = (c00 * kw.x + c10 * kw.y + c01 * kw.z + c11 * kw.w) / max(dot(kw, one), 1.0f / 64.0f);
++    t = (half4)(kw.x > 0.0f ? float4(cb.rgb, c00.a) : float4(0.0f, 0.0f, 0.0f, 0.0f));
++#else
++    float2 w = floor(uv.xy);
++    w = floor(clamp(w - 256.0f * floor(w * (1.0f / 256.0f)), lim.xy, lim.zw) + 0.5f);
++#if TWIN
++    w.x = twin(w.x, floor(t2.z + 0.5f), floor(t3.x + 0.5f));
++    w.y = twin(w.y, floor(t2.w + 0.5f), floor(t3.y + 0.5f));
++#endif
++#if MODE == 1
++    float hu = floor(w.x * 0.5f), m = w.x - 2.0f * hu, m2 = hu - 2.0f * floor(hu * 0.5f);
++    /* PS1 byte tpx*2 + hu is memory byte ^ 1 = tpx*2 + hu + 1 - 2*(hu & 1); the +1
++       comes from t1.x's +0.5 doubled, the +0.5 is the texel centre */
++    float b = floor(tex2D(vram8, float2(t1.x * 2.0f + hu - 2.0f * m2 + 0.5f, t1.y + w.y) *
++                                 float2(1.0f / 2048.0f, 1.0f / 512.0f)).x * 255.0f + 0.5f);
++    float hiN = floor(b * (1.0f / 16.0f));
++    t = h4tex2D(vram16, float2(t1.z + lerp(b - 16.0f * hiN, hiN, m), t1.w) * float2(1.0f / 1024.0f, 1.0f / 512.0f));
++#elif MODE == 2
++    float m2 = w.x - 2.0f * floor(w.x * 0.5f);
++    float b = floor(tex2D(vram8, float2(t1.x * 2.0f + w.x - 2.0f * m2 + 0.5f, t1.y + w.y) *
++                                 float2(1.0f / 2048.0f, 1.0f / 512.0f)).x * 255.0f + 0.5f);
++    t = h4tex2D(vram16, float2(t1.z + b, t1.w) * float2(1.0f / 1024.0f, 1.0f / 512.0f));
++#else
++    t = h4tex2D(vram16, (t1.xy + w) * float2(1.0f / 1024.0f, 1.0f / 512.0f));
++#endif
++#endif /* FILT */
++    /* never the transparent 0000 texel, and only this pass's texels */
++    if ((dot(t, half4(1.0h, 1.0h, 1.0h, 1.0h)) == 0.0h ? 1.0h : 0.0h) + (half)t3.z + t.a * (half)t3.w > 0.5h) discard;
++    /* modulation: 5-bit texel * vertex colour / 128, rounded down like the PS1 (raw
++       textures have colour 128); in float: the product reaches 7905 */
++#if FILT == 1 || FILT == 2
++    float3 c5 = (float3)t.rgb * 31.0f, c8 = floor(col.rgb * 128.0f + (1.0f / 64.0f));   /* blended: not 5-bit */
++#else
++    float3 c5 = floor((float3)t.rgb * 31.0f + 0.5f), c8 = floor(col.rgb * 128.0f + (1.0f / 64.0f));
++#endif
++    float3 mo = c5 * c8 * (1.0f / 128.0f);        /* t2.x: native VRAM rounds down (see MODE 0) */
++    return half4(min(lerp(mo, floor(mo), t2.x), 31.0f) * (1.0f / 31.0f), max(t.a, (half)col.a));
++#endif
++}
++#else
++float4 main(float4 uv : TEXCOORD0, float4 col : TEXCOORD1, float4 t1 : TEXCOORD2,
++            float4 t2 : TEXCOORD3, float4 t3 : TEXCOORD4, float4 lim : TEXCOORD5,
++            uniform sampler2D vram) : COLOR
++{
++#if MCHK
++    if (rd16(vram, floor(uv.z), floor(uv.w)).y > 127.5f) discard;
++#endif
++    /* alpha = the pixel's bit 15: the mask-set flag (col.a), or the texel's STP bit */
++#if MODE == 0
++    /* red and blue swapped (see hwr.h); native VRAM (t2.x = 1): the top 5 bits of each
++       colour, like the PS1; the upscaled picture all 8 */
++    return float4(lerp(col.bgr * (1.0f / 255.0f), floor(col.bgr * (1.0f / 8.0f) + (1.0f / 64.0f)) * (1.0f / 31.0f), t2.x), col.a);
++#elif MODE == 5
++    return float4(rgb15(rd16(vram, floor(uv.z), floor(uv.w))).zyx * (1.0f / 31.0f), 1.0f);
++#elif MODE == 4
++    float2 c = rd16(vram, floor(uv.x), floor(uv.y));
++    /* alpha: bit 15; one final multiply (cgcomp hazard: nothing may be computed
++       after the colour output is written, see tools/fpcheck.py) */
++    return float4(rgb15(c).zyx, floor(c.y * (1.0f / 128.0f)) * 31.0f) * (1.0f / 31.0f);
++#else
++    float u = wrapf(floor(uv.x), 256.0f), v = wrapf(floor(uv.y), 256.0f);
++    /* stay inside the texels the primitive maps: at higher resolutions edge pixels
++       would otherwise pick a neighbouring texel and show seams between polygons */
++    u = clamp(u, floor(lim.x + 0.5f), floor(lim.z + 0.5f));
++    v = clamp(v, floor(lim.y + 0.5f), floor(lim.w + 0.5f));
++#if TWIN
++    u = twin(u, floor(t2.z + 0.5f), floor(t3.x + 0.5f));
++    v = twin(v, floor(t2.w + 0.5f), floor(t3.y + 0.5f));
++#endif
++    float tpx = floor(t1.x + 0.5f);
++    float y = floor(t1.y + 0.5f) + v;
++    float2 c;
++#if MODE == 1
++    float b = rd8(vram, tpx * 2.0f + floor(u * 0.5f), y);
++    float hiN = floor(b * (1.0f / 16.0f));
++    float idx = lerp(b - 16.0f * hiN, hiN, u - 2.0f * floor(u * 0.5f));
++    c = rd16(vram, floor(t1.z + 0.5f) + idx, floor(t1.w + 0.5f));
++#elif MODE == 2
++    float b = rd8(vram, tpx * 2.0f + u, y);
++    c = rd16(vram, floor(t1.z + 0.5f) + b, floor(t1.w + 0.5f));
++#else
++    c = rd16(vram, tpx + u, y);
++#endif
++    float stp = floor(c.y * (1.0f / 128.0f));
++    /* t3.z: 0 draw all texels, 1 only STP=0 texels, 2 only STP=1 texels.
++       keep = 1 when the texel belongs to this pass and is not the transparent 0x0000 */
++    float ps = floor(t3.z + 0.5f);
++    float drop = (c.x + c.y < 0.5f ? 1.0f : 0.0f) + (ps == 1.0f ? stp : 0.0f) + (ps == 2.0f ? 1.0f - stp : 0.0f);
++    if (drop > 0.5f) discard;
++    float3 tx = rgb15(c);
++    /* modulation texel * colour / 128, rounded down like the PS1 in native VRAM (t2.x) */
++    float3 mo = tx * floor(col.rgb + (1.0f / 64.0f)) * (1.0f / 128.0f);
++    float3 o = lerp(min(lerp(mo, floor(mo), t2.x), float3(31.0f, 31.0f, 31.0f)), tx, t2.y);
++    return float4(o.zyx * (1.0f / 31.0f), max(stp, col.a));
++#endif
++}
++#endif
+diff --git a/frontend/ps3rsx/shaders/hwr.vcg b/frontend/ps3rsx/shaders/hwr.vcg
+new file mode 100644
+--- /dev/null
++++ b/frontend/ps3rsx/shaders/hwr.vcg
+@@ -0,0 +1,43 @@
++#ifndef FAST
++#define FAST 0
++#endif
++
++/* Hardware renderer vertex program: PS1 VRAM coordinates -> clip space.
++ * The render target covers all of VRAM (1024x512 native pixels, upscaled). */
++void main(float4 pos : POSITION,   /* x, y, u, v */
++          float4 col : TEXCOORD0,  /* r, g, b (0..255), depth */
++          float4 t1  : TEXCOORD1,  /* texpage x, texpage y, clut x, clut y */
++          float4 t2  : TEXCOORD2,  /* mode, raw, window mask x, window mask y */
++          float4 t3  : TEXCOORD3,  /* window offset x, window offset y, pass, mask-set flag */
++          float4 lim : TEXCOORD4,  /* umin, vmin, umax, vmax */
++          uniform float native,    /* 1 in the native VRAM pass: colours rounded like the PS1 */
++          out float4 oPos : POSITION,
++          out float4 oUv  : TEXCOORD0,
++          out float4 oCol : TEXCOORD1,
++          out float4 oT1  : TEXCOORD2,
++          out float4 oT2  : TEXCOORD3,
++          out float4 oT3  : TEXCOORD4,
++          out float4 oLim : TEXCOORD5)
++{
++    /* depth orders the primitives of one op in the native pass (see hwr_rsx.c) */
++    oPos = float4(pos.x * (1.0f / 512.0f) - 1.0f, 1.0f - pos.y * (1.0f / 256.0f), col.w, 1.0f);
++    /* .zw: the native VRAM position, for the programs that read the pixel they
++       draw over (mask check, bit-15 self copy) */
++    oUv = float4(pos.z, pos.w, pos.x, pos.y);
++#if FAST
++    /* work the fragment programs would repeat per pixel: colour scaled for the mode
++       (flat: /255, textured: /128) with PS1 red moved to .b, texel centres, and the
++       pass as weights (drop = w2 + bit15 * (w1 - w2)) */
++    float ps = floor(t3.z + 0.5f), w1 = ps == 1.0f ? 1.0f : 0.0f, w2 = ps == 2.0f ? 1.0f : 0.0f;
++    oCol = float4(col.bgr * (t2.x < 0.5f ? 1.0f / 255.0f : 1.0f / 128.0f), t3.w);
++    oT1 = t1 + 0.5f;
++    oT2 = float4(native, t2.yzw);   /* .x: round colours to 5 bits like the PS1 */
++    oT3 = float4(t3.x, t3.y, w2, w1 - w2);
++#else
++    oCol = float4(col.rgb, t3.w);
++    oT1 = t1;
++    oT2 = float4(native, t2.yzw);   /* .x: round colours to 5 bits like the PS1 */
++    oT3 = float4(t3.xyz, 0.0f);
++#endif
++    oLim = lim;
++}
+diff --git a/frontend/ps3rsx/shaders/quad.vcg b/frontend/ps3rsx/shaders/quad.vcg
+new file mode 100644
+--- /dev/null
++++ b/frontend/ps3rsx/shaders/quad.vcg
+@@ -0,0 +1,21 @@
++/* full-screen quads: position in clip space, texture coordinate, the size of one
++   source texel, and (for FXAA) the four corner sample positions half a texel away,
++   so the fragment program spends no instructions on them. native: PS1 pixel
++   position of the texture coordinate (the dithering programs; 0..1 across the
++   picture for the picture filters of post.fcg). m0..m2: the columns of the Colour
++   setting's matrix, the same at every corner */
++void main(float2 pos : POSITION, float2 uv : TEXCOORD0, float2 texel : TEXCOORD1, float2 native : TEXCOORD2,
++          float4 m0 : TEXCOORD3, float4 m1 : TEXCOORD4, float4 m2 : TEXCOORD5,
++          out float4 oPos : POSITION, out float2 oUv : TEXCOORD0, out float2 oTexel : TEXCOORD1,
++          out float4 oNwNe : TEXCOORD2, out float4 oSwSe : TEXCOORD3, out float2 oNative : TEXCOORD4,
++          out float4 oM0 : TEXCOORD5, out float4 oM1 : TEXCOORD6, out float4 oM2 : TEXCOORD7)
++{
++    float2 h = 0.5f * texel;
++    oPos = float4(pos, 0.0f, 1.0f);
++    oUv = uv;
++    oTexel = texel;
++    oNwNe = float4(uv.x - h.x, uv.y - h.y, uv.x + h.x, uv.y - h.y);
++    oSwSe = float4(uv.x - h.x, uv.y + h.y, uv.x + h.x, uv.y + h.y);
++    oNative = native;
++    oM0 = m0; oM1 = m1; oM2 = m2;
++}

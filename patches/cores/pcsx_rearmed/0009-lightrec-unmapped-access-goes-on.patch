@@ -1,0 +1,97 @@
+Subject: lightrec: an access to unmapped memory no longer ends the emulator
+
+Upstream: not sent yet
+Source: another_pcsx_rearmed_for_ps3 by fendimaharsi0-sketch, commit 2b51d163
+(without its counters for a debug screen in misc.c, which we don't have).
+Lightrec is LGPL 2.1 or later; the three lines in PCSX-ReARMed's
+libpcsxcore/lightrec/plugin.c are in a file with no licence header of its own.
+
+lightrec_rw() treated a load or store at an address with no memory map as a
+segmentation fault: it set LIGHTREC_EXIT_SEGFAULT and the plugin called
+exit(1), which on a PS3 leaves a frozen picture. A game reads through a
+stale pointer after it has loaded a level; the interpreter reads all ones
+there and goes on. Lightrec now does the same: a load returns all ones, a
+store is dropped, and the instruction is tagged as hardware I/O so that it
+keeps going through this function.
+
+The plugin also writes to the log before the exit that remains for the
+other causes (stderr goes nowhere on the PS3).
+
+Not measured on a PS3 yet.
+---
+diff --git a/deps/lightrec/lightrec.c b/deps/lightrec/lightrec.c
+index 1f4ce42..355c1e3 100644
+--- a/deps/lightrec/lightrec.c
++++ b/deps/lightrec/lightrec.c
+@@ -115,16 +115,6 @@ static const struct lightrec_mem_map_ops lightrec_default_ops = {
+ 	.swu = lightrec_default_swu,
+ };
+ 
+-static void __segfault_cb(struct lightrec_state *state, u32 addr,
+-			  const struct block *block)
+-{
+-	lightrec_set_exit_flags(state, LIGHTREC_EXIT_SEGFAULT);
+-	pr_err("Segmentation fault in recompiled code: invalid "
+-	       "load/store at address "PC_FMT"\n", addr);
+-	if (block)
+-		pr_err("Was executing block "PC_FMT"\n", block->pc);
+-}
+-
+ static void lightrec_swl(struct lightrec_state *state,
+ 			 const struct lightrec_mem_map_ops *ops,
+ 			 u32 opcode, void *host, u32 addr, u32 data)
+@@ -278,8 +268,37 @@ u32 lightrec_rw(struct lightrec_state *state, union code op, u32 base,
+ 
+ 	map = lightrec_get_map(state, &host, addr);
+ 	if (!map) {
+-		__segfault_cb(state, addr, block);
+-		return 0;
++		/* Nothing is mapped there. Do what the interpreter does (a
++		 * PS1 would raise a bus error, which games never expect):
++		 * a load reads all ones, a store is dropped, and the
++		 * emulation goes on. Stopping here (LIGHTREC_EXIT_SEGFAULT)
++		 * makes the front end call exit(), which leaves a console
++		 * with a frozen picture; a game reads through a stale
++		 * pointer after it has loaded a level. */
++		pr_debug("Access to unmapped memory at "PC_FMT" in block "
++			 PC_FMT"\n", addr, block ? block->pc : state->curr_pc);
++
++		if (flags && !LIGHTREC_FLAGS_GET_IO_MODE(*flags))
++			*flags |= LIGHTREC_IO_MODE(LIGHTREC_IO_HW);
++
++		switch (op.i.op) {
++		case OP_LB:
++		case OP_LH:
++		case OP_LW:
++		case OP_LWL:
++		case OP_LWR:
++		case OP_META_LWU:
++			return 0xffffffff;
++		case OP_LBU:
++			return 0xff;
++		case OP_LHU:
++			return 0xffff;
++		case OP_LWC2:
++			lightrec_mtc2(state, op.i.rt, 0xffffffff);
++			return 0;
++		default:
++			return 0;
++		}
+ 	}
+ 
+ 	if (flags)
+diff --git a/libpcsxcore/lightrec/plugin.c b/libpcsxcore/lightrec/plugin.c
+index 286f510..1fab672 100644
+--- a/libpcsxcore/lightrec/plugin.c
++++ b/libpcsxcore/lightrec/plugin.c
+@@ -617,6 +617,10 @@ static void lightrec_plugin_execute_internal(bool block_only)
+ 		if (flags & LIGHTREC_EXIT_SEGFAULT) {
+ 			fprintf(stderr, "Exiting at cycle 0x%08x\n",
+ 				psxRegs.cycle);
++			/* stderr goes nowhere on some hosts (the PS3): say
++			 * it in the log too */
++			SysPrintf("lightrec: cannot go on at pc %08x (cycle %08x), exiting\n",
++				  psxRegs.pc, psxRegs.cycle);
+ 			if (lightrec_debug)
+ 				print_for_big_ass_debugger();
+ 			exit(1);

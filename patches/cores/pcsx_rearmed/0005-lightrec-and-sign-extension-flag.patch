@@ -1,0 +1,38 @@
+Subject: lightrec: AND marked a zero-extended result as sign-extended
+
+Upstream: not sent yet
+Source: another_pcsx_rearmed_for_ps3 by fendimaharsi0-sketch, commit 9239e7ff
+(its port of a fix in PSXonPS3 0.4 by Calyps0man). Lightrec is LGPL 2.1 or later.
+
+The recompiler tracks whether a host register holds a 32-bit value sign-
+or zero-extended to 64 bits. For AND it took "rs sign-extended and rt
+zero-extended" as proof of a sign-extended result. That is wrong when bit
+31 is set in both: the result is zero-extended only. A later 64-bit compare
+with a sign-extended copy of the same value then failed, and a branch went
+the wrong way (in a game, a menu drew no text). The result is sign-extended
+when one operand is both sign- and zero-extended, or both are sign-extended.
+
+Only 64-bit hosts are affected. Not measured on a PS3 yet.
+---
+diff --git a/deps/lightrec/emitter.c b/deps/lightrec/emitter.c
+index 6855f46..9293c7a 100644
+--- a/deps/lightrec/emitter.c
++++ b/deps/lightrec/emitter.c
+@@ -780,9 +780,14 @@ static void rec_special_AND(struct lightrec_cstate *state,
+ 	/* Z(rd) = Z(rs) | Z(rt) */
+ 	flags_rd = REG_ZEXT & (flags_rs | flags_rt);
+ 
+-	/* E(rd) = (E(rt) & Z(rt)) | (E(rs) & Z(rs)) | (E(rs) & E(rt)) */
+-	if (((flags_rs & REG_EXT) && (flags_rt & REG_ZEXT)) ||
+-	    ((flags_rt & REG_EXT) && (flags_rs & REG_ZEXT)) ||
++	/* E(rd) = (E(rt) & Z(rt)) | (E(rs) & Z(rs)) | (E(rs) & E(rt))
++	 * A register that is both zero- and sign-extended has bit 31 clear,
++	 * so the AND has too. The test was E(rs) & Z(rt): a sign-extended
++	 * 0x80000000 ANDed with a zero-extended 0x80080100 gave a zero-extended
++	 * 0x80000000 marked as sign-extended, and a BNE against a sign-extended
++	 * 0x80000000 was taken on a 64-bit host. */
++	if (((flags_rt & REG_EXT) && (flags_rt & REG_ZEXT)) ||
++	    ((flags_rs & REG_EXT) && (flags_rs & REG_ZEXT)) ||
+ 	    (REG_EXT & flags_rs & flags_rt))
+ 		flags_rd |= REG_EXT;
+ 
