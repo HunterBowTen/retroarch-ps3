@@ -1,0 +1,191 @@
+Subject: one entry that cannot be read no longer hides its folder
+
+Upstream: not sent (ManaGunZ's copy of Estwald's libntfs_ext; neither takes patches for it)
+Source: RetroRSX.
+
+Opening a folder reads every entry of it first (ntfs_readdir_filler). For
+each entry the library converted the name to UTF-8, looked that name up again
+in the same folder and opened the file found, only to see whether it is
+hidden. When any of that failed for one entry, opening the folder failed: the
+folder could not be listed at all, though its other entries were sound and
+could be reached by their paths. Reading the entries one by one
+(ntfs_dirnext_r) looked each name up once more for its size and date, and a
+name that could not be found ended the listing there.
+
+Now an entry is opened by the number of its file record, which the folder's
+index gives beside the name, in both places. An entry that cannot be read is
+left out and the rest of the folder is listed:
+- a name no path can spell: a path separator or a NUL in it, or UTF-16 that
+  is not valid (half of a surrogate pair);
+- a file record that cannot be opened (not in use, another file's by now,
+  damaged).
+ntfs_dir_skip_hook, when set, is told about each entry left out: the number
+of its file record, its name as UTF-16 code units and an errno value.
+src/usb-drives writes them to the log.
+
+Why: on an NTFS drive written by a Mac one folder showed "Directory Not
+Found" on the PS3 while the folders in it opened by their full paths. In the
+drive tests an entry whose file record is not in use, or with a slash or a
+NUL in its name, made the unpatched library fail the folder in this way; a
+name with half of a surrogate pair crashed it (ntfsUnicodeToLocal's fallback
+writes through a wild pointer, and is no longer called here); a name with a
+colon ended the listing at that entry.
+
+The names converted here were also never freed for the entries the listing
+hides (hidden and system files); they are now.
+---
+diff --git a/MGZ/lib/libntfs_ext/include/ntfs.h b/MGZ/lib/libntfs_ext/include/ntfs.h
+index ad99e11..e1825a4 100644
+--- a/MGZ/lib/libntfs_ext/include/ntfs.h
++++ b/MGZ/lib/libntfs_ext/include/ntfs.h
+@@ -212,6 +212,12 @@ int ps3ntfs_dirreset(DIR_ITER *dirState);
+ int ps3ntfs_dirnext(DIR_ITER *dirState, char *filename, struct stat *filestat);
+ int ps3ntfs_dirclose(DIR_ITER *dirState);
+ 
++/* A listing leaves out an entry it cannot read (a name no path can spell, a file
++ * record that cannot be opened) and lists the rest of the folder. When set, this is
++ * called for each entry left out: the number of its file record, its name as UTF-16
++ * code units and an errno value (EILSEQ for the name). */
++extern void (*ntfs_dir_skip_hook)(uint64_t mft_no, const uint16_t *name, int name_len, int err);
++
+ // map file functions to libc open, fopen, ...
+ void NTFS_init_system_io(void);
+ void NTFS_deinit_system_io(void);
+diff --git a/MGZ/lib/libntfs_ext/source/ntfsdir.c b/MGZ/lib/libntfs_ext/source/ntfsdir.c
+index 7e32f53..1f69a4a 100644
+--- a/MGZ/lib/libntfs_ext/source/ntfsdir.c
++++ b/MGZ/lib/libntfs_ext/source/ntfsdir.c
+@@ -376,6 +376,26 @@ int ntfs_statvfs_r (struct _reent *r, const char *path, struct statvfs *buf)
+     return 0;
+ }
+ 
++/* Told about each entry a listing leaves out (see ntfs.h) */
++void (*ntfs_dir_skip_hook)(uint64_t mft_no, const uint16_t *name, int name_len, int err) = NULL;
++
++/**
++ * PRIVATE: Leaves an entry out of the listing: the folder's other entries are still listed
++ */
++static int ntfs_readdir_skip (const ntfschar *name, int name_len, const MFT_REF mref, int err)
++{
++    if (ntfs_dir_skip_hook) {
++        uint16_t units[NTFS_MAX_NAME_LEN];
++        int i;
++        if (name_len > NTFS_MAX_NAME_LEN)
++            name_len = NTFS_MAX_NAME_LEN;
++        for (i = 0; i < name_len; i++)
++            units[i] = le16_to_cpu(name[i]);
++        ntfs_dir_skip_hook(MREF(mref), units, name_len, err ? err : EIO);
++    }
++    return 0;
++}
++
+ /**
+  * PRIVATE: Callback for directory walking
+  */
+@@ -385,6 +405,7 @@ int ntfs_readdir_filler (DIR_ITER *dirState, const ntfschar *name, const int nam
+     ntfs_dir_state *dir = STATE(dirState);
+     ntfs_dir_entry *entry = NULL;
+     char *entry_name = NULL;
++    int i;
+ 
+     // Sanity check
+     if (!dir || !dir->vd) {
+@@ -400,29 +421,45 @@ int ntfs_readdir_filler (DIR_ITER *dirState, const ntfschar *name, const int nam
+     // Preliminary check that this entry can be enumerated (as described by the volume descriptor)
+     if (MREF(mref) == FILE_root || MREF(mref) >= FILE_first_user || dir->vd->showSystemFiles) {
+ 
+-        // Convert the entry name to our current local
+-        if (ntfsUnicodeToLocal(name, name_len, &entry_name, 0) < 0) {
+-            return -1;
++        // A name no path can spell (a path separator or a NUL in it) is left out
++        if (name_len <= 0)
++            return ntfs_readdir_skip(name, 0, mref, EILSEQ);
++        for (i = 0; i < name_len; i++) {
++            if (name[i] == const_cpu_to_le16('\0') || name[i] == const_cpu_to_le16(PATH_SEP))
++                return ntfs_readdir_skip(name, name_len, mref, EILSEQ);
++        }
++
++        // Convert the entry name to our current local; one that cannot be converted
++        // (half of a surrogate pair) is left out
++        if (ntfs_ucstombs(name, name_len, &entry_name, 0) < 0 || !entry_name) {
++            free(entry_name);
++            return ntfs_readdir_skip(name, name_len, mref, EILSEQ);
+         }
+ 
+         if(dir->first && dir->first->mref == FILE_root &&
+            MREF(mref) == FILE_root && strcmp(entry_name, "..") == 0)
+         {
++            free(entry_name);
+             return 0;
+         }
+ 
+         // If this is not the parent or self directory reference
+         if ((strcmp(entry_name, ".") != 0) && (strcmp(entry_name, "..") != 0)) {
+ 
+-            // Open the entry
+-            ntfs_inode *ni = ntfs_pathname_to_inode(dir->vd->vol, dir->ni, entry_name);
+-            if (!ni)
+-                return -1;
++            // Open the entry by its file record, not by looking its name up again;
++            // one whose record cannot be opened is left out
++            ntfs_inode *ni = ntfs_inode_open(dir->vd->vol, mref);
++            if (!ni) {
++                int err = errno;
++                free(entry_name);
++                return ntfs_readdir_skip(name, name_len, mref, err);
++            }
+ 
+             // Double check that this entry can be emuerated (as described by the volume descriptor)
+             if (((ni->flags & FILE_ATTR_HIDDEN) && !dir->vd->showHiddenFiles) ||
+                 ((ni->flags & FILE_ATTR_SYSTEM) && !dir->vd->showSystemFiles)) {
+                 ntfs_inode_close(ni);
++                free(entry_name);
+                 return 0;
+             }
+ 
+@@ -433,8 +470,10 @@ int ntfs_readdir_filler (DIR_ITER *dirState, const ntfschar *name, const int nam
+ 
+         // Allocate a new directory entry
+         entry = (ntfs_dir_entry *) ntfs_alloc(sizeof(ntfs_dir_entry));
+-        if (!entry)
++        if (!entry) {
++            free(entry_name);
+             return -1;
++        }
+ 
+         // Setup the entry
+         entry->name = entry_name;
+@@ -610,20 +649,21 @@ int ntfs_dirnext_r (struct _reent *r, DIR_ITER *dirState, char *filename, struct
+         }
+         else
+         {
+-            ni = ntfsOpenEntry(dir->vd, filename);
+-            if (ni) {
+-                if(ntfsStat(dir->vd, ni, filestat)) {
+-                    r->_errno = errno;
+-                    ntfsUnlock(dir->vd);
+-                    return -1;
++            // The entry by its file record, not by looking its name up again; a link
++            // is what it points to, when that can be found
++            ni = ntfs_inode_open(dir->vd->vol, dir->current->mref);
++            if (ni && (ni->flags & FILE_ATTR_REPARSE_POINT)) {
++                ntfs_inode *target = ntfsOpenEntry(dir->vd, filename);
++                if (target) {
++                    ntfs_inode_close(ni);
++                    ni = target;
+                 }
+-                ntfsCloseEntry(dir->vd, ni);
+-            } else {
+-               
+-                r->_errno = errno;
+-                ntfsUnlock(dir->vd);
+-                return -1;
+             }
++            // An entry that cannot be read is still named: the listing goes on
++            if (!ni || ntfsStat(dir->vd, ni, filestat))
++                memset(filestat, 0, sizeof(struct stat));
++            if (ni)
++                ntfsCloseEntry(dir->vd, ni);
+         }
+     }
+ 

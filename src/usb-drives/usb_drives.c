@@ -251,6 +251,70 @@ static bool usb_stat_path(struct usb_vol *v, const char *rest,
    return true;
 }
 
+/* ---- entries a listing leaves out ----
+ *
+ * libntfs_ext (with our patch) lists a folder without the entries it cannot
+ * read and tells usb_ntfs_skipped about each. They go to the log, so a log
+ * says which entry of a drive it was: the number of its file record and its
+ * name in UTF-16 code units. Each entry is logged once, three of a folder at
+ * most with a count of the rest: menus open the same folder again and again. */
+#define USB_SKIP_LINES 3
+#define USB_SKIP_KNOWN 32
+#define USB_SKIP_UNITS 24
+
+static const struct usb_vol *usb_skip_vol;   /* the folder being opened */
+static const char *usb_skip_rest;
+static int usb_skip_new;            /* entries of it not logged before */
+static u64 usb_skip_known[USB_SKIP_KNOWN];
+static unsigned usb_skip_at;
+
+static void usb_ntfs_skipped(uint64_t mft_no, const uint16_t *name,
+      int name_len, int err)
+{
+   char hex[USB_SKIP_UNITS * 5 + 8];
+   int i;
+   size_t n = 0;
+   /* a file record's number is never 0 here: that is the volume's own $MFT */
+   for (i = 0; i < USB_SKIP_KNOWN; i++)
+      if (usb_skip_known[i] == mft_no)
+         return;
+   usb_skip_known[usb_skip_at++ % USB_SKIP_KNOWN] = mft_no;
+   if (++usb_skip_new > USB_SKIP_LINES)
+      return;
+   hex[0] = '\0';
+   for (i = 0; i < name_len && i < USB_SKIP_UNITS; i++)
+      n += snprintf(hex + n, sizeof(hex) - n, "%s%04x", i ? " " : "",
+            (unsigned)name[i]);
+   if (name_len > USB_SKIP_UNITS)
+      snprintf(hex + n, sizeof(hex) - n, " ...");
+   usb_say("NTFS: skipped an entry (file record %llu, %s, error %d), "
+         "name %s, in %.*s%s", (unsigned long long)mft_no,
+         err == EILSEQ ? "its name cannot be used in a path"
+                       : "its file record cannot be opened",
+         err, hex, usb_skip_vol ? (int)usb_skip_vol->root_len : 0,
+         usb_skip_vol ? usb_skip_vol->info.root : "",
+         usb_skip_rest && *usb_skip_rest ? usb_skip_rest : "/");
+}
+
+static DIR_ITER *usb_ntfs_diropen(const struct usb_vol *v, const char *rest)
+{
+   char native[USB_NAME_MAX];
+   DIR_ITER *dir;
+   usb_ntfs_path(v, rest, native, sizeof(native));
+   usb_skip_vol       = v;
+   usb_skip_rest      = rest;
+   usb_skip_new       = 0;
+   ntfs_dir_skip_hook = usb_ntfs_skipped;
+   dir                = ps3ntfs_diropen(native);
+   if (usb_skip_new > USB_SKIP_LINES)
+      usb_say("NTFS: skipped %d more entries in %.*s%s",
+            usb_skip_new - USB_SKIP_LINES, (int)v->root_len, v->info.root,
+            *rest ? rest : "/");
+   usb_skip_vol  = NULL;
+   usb_skip_rest = NULL;
+   return dir;
+}
+
 /* Opens a directory on a drive; returns its slot, or -1 */
 static int usb_dir_open(struct usb_vol *v, const char *rest)
 {
@@ -264,11 +328,7 @@ static int usb_dir_open(struct usb_vol *v, const char *rest)
    if (v->exfat)
       d->fat = usb_exfat_opendir(v->info.port, rest);
    else
-   {
-      char native[USB_NAME_MAX];
-      usb_ntfs_path(v, rest, native, sizeof(native));
-      d->ntfs = ps3ntfs_diropen(native);
-   }
+      d->ntfs = usb_ntfs_diropen(v, rest);
    if (!d->fat && !d->ntfs)
       return -1;
    d->used = true;
@@ -337,11 +397,7 @@ static void usb_dir_rewind(int slot)
    if (d->vol->exfat)
       d->fat = usb_exfat_opendir(d->vol->info.port, d->path);
    else
-   {
-      char native[USB_NAME_MAX];
-      usb_ntfs_path(d->vol, d->path, native, sizeof(native));
-      d->ntfs = ps3ntfs_diropen(native);
-   }
+      d->ntfs = usb_ntfs_diropen(d->vol, d->path);
    if (!d->fat && !d->ntfs)
       d->dead = true;
 }
@@ -1136,6 +1192,8 @@ static void usb_probe(int port)
          snprintf(v->info.label, sizeof(v->info.label), "%s", name ? name : "");
          v->info.port = port;
          v->root_len  = strlen(v->info.root) - 1;
+         /* another drive: its file records have their own numbers */
+         memset(usb_skip_known, 0, sizeof(usb_skip_known));
          usb_say("%s mounted (USB %d, NTFS, \"%s\")", v->info.root, port,
                v->info.label);
          mounted++;

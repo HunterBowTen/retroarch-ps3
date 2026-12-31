@@ -636,6 +636,73 @@ static void rewind_a_folder(void) {
     CHECK(first == 150 && second == 150);
 }
 
+// One entry a listing cannot read must not hide its folder: the rest is listed, the entry is left out and the
+// log says which one it was. Unpatched, libntfs_ext failed to open each of these folders (or crashed, for half
+// of a surrogate pair).
+static void ntfs_entry_it_cannot_read_is_left_out(void) {
+    int found;
+    plug(0, "ntfs-odd.img");
+    // a file record that is not in use
+    CHECK(count_entries("/ntfs0a:/odd/record", "ok2.txt", 0, &found) == 2 && found);
+    CHECK(logged("NTFS: skipped an entry (file record "));
+    CHECK(logged(", its file record cannot be opened, error 2), name 0067 006f 006e 0065, in /ntfs0a:/odd/record"));
+    // names no path can spell: three lines and a count of the rest
+    g_log[0] = '\0';
+    CHECK(count_entries("/ntfs0a:/odd/names", "ok1.txt", 0, &found) == 2 && found);
+    CHECK(logged(", its name cannot be used in a path, error 84), name 0061 002f 0062, in /ntfs0a:/odd/names"));
+    CHECK(logged("), name 0061 0000 0062, in /ntfs0a:/odd/names"));
+    CHECK(logged("NTFS: skipped 2 more entries in /ntfs0a:/odd/names"));
+    CHECK(same_file("/ntfs0a:/odd/names/ok2.txt", "b.txt"));
+    // said once: menus open a folder many times
+    g_log[0] = '\0';
+    CHECK(count_entries("/ntfs0a:/odd/names", NULL, 0, &found) == 2);
+    CHECK(count_entries("/ntfs0a:/odd/record", NULL, 0, &found) == 2);
+    CHECK(!logged("skipped"));
+    // the sysFs-shaped calls list the same
+    {
+        s32 fd = -1;
+        sysFSDirent e;
+        u64 got = 0;
+        int n = 0;
+        CHECK(ps3_usb_fs_opendir("/ntfs0a:/odd/record", &fd) == 0);
+        while (ps3_usb_fs_readdir(fd, &e, &got) == 0 && got) n++;
+        ps3_usb_fs_closedir(fd);
+        CHECK(n == 2);
+    }
+}
+
+// A colon in a name: unpatched, the listing ended at that entry (here the folder's first, so it read as empty)
+// and no path with the name opened.
+static void ntfs_colon_in_a_name(void) {
+    int found;
+    struct stat st;
+    plug(0, "ntfs-odd.img");
+    CHECK(count_entries("/ntfs0a:/odd/colon", "a:b", 0, &found) == 3 && found);
+    CHECK(count_entries("/ntfs0a:/odd/colon", "ok2.txt", 0, &found) == 3 && found);
+    CHECK(t_stat("/ntfs0a:/odd/colon/a:b", &st) == 0 && S_ISREG(st.st_mode) && st.st_size == 16 + 1024);
+    CHECK(same_file("/ntfs0a:/odd/colon/a:b", "test.nes"));
+    CHECK(!logged("skipped"));
+}
+
+// Unusual names that were never a problem stay listed, with nothing in the log
+static void ntfs_unusual_names_list(void) {
+    static char longest[3 * 255 + 1];
+    int found;
+    for (int i = 0; i < 255; i++) memcpy(longest + 3 * i, "日", 3);
+    plug(0, "ntfs-odd.img");
+    CHECK(count_entries("/ntfs0a:/odd/fine", "Read", 0, &found) == 10 && found);
+    CHECK(count_entries("/ntfs0a:/odd/fine", "READ", 0, &found) == 10 && found);
+    CHECK(count_entries("/ntfs0a:/odd/fine", "dot.", 0, &found) == 10 && found);
+    CHECK(count_entries("/ntfs0a:/odd/fine", "s ", 0, &found) == 10 && found);
+    CHECK(count_entries("/ntfs0a:/odd/fine", ".DS_Store", 0, &found) == 10 && found);
+    CHECK(count_entries("/ntfs0a:/odd/fine", "._ok1.txt", 0, &found) == 10 && found);
+    CHECK(count_entries("/ntfs0a:/odd/fine", "😀", 0, &found) == 10 && found);
+    CHECK(count_entries("/ntfs0a:/odd/fine", longest, 0, &found) == 10 && found);
+    CHECK(same_file("/ntfs0a:/odd/fine/😀", "a.txt"));
+    CHECK(count_entries("/ntfs0a:/odd", "fine", 1, &found) == 4 && found);
+    CHECK(!logged("skipped"));
+}
+
 static const struct {
     const char* name;
     void (*run)(void);
@@ -650,6 +717,7 @@ static const struct {
     T(ntfs_sysfs_calls), T(exfat_sysfs_calls), T(ntfs_pulled_out_while_reading), T(exfat_pulled_out_while_reading),
     T(ntfs_drive_failing_mid_read), T(exfat_drive_failing_mid_read), T(open_file_limit), T(unmount_and_scan_again),
     T(ntfs_replugged), T(exfat_replugged), T(ntfs_plugged_in_later), T(exfat_plugged_in_later), T(rewind_a_folder),
+    T(ntfs_entry_it_cannot_read_is_left_out), T(ntfs_colon_in_a_name), T(ntfs_unusual_names_list),
 #undef T
 };
 

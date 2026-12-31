@@ -1,0 +1,37 @@
+Subject: a colon in a file's name is part of the name
+
+Upstream: not sent (ManaGunZ's copy of Estwald's libntfs_ext; neither takes patches for it)
+Source: RetroRSX.
+
+ntfsRealPath takes the device's name off a path ("ntfs0:/folder/file" gives
+"/folder/file") by cutting at the first colon, and refused any path with a
+second colon. NTFS itself allows a colon in a name when the drive is written
+outside Windows: a Mac stores one for a slash typed in the Finder. Such a file
+was listed but no path to it opened (EINVAL).
+
+Now only a colon before the first path separator ends the device's name; a
+later one stays in the path.
+---
+diff --git a/MGZ/lib/libntfs_ext/source/ntfsinternal.c b/MGZ/lib/libntfs_ext/source/ntfsinternal.c
+index ac2fecc..d051218 100644
+--- a/MGZ/lib/libntfs_ext/source/ntfsinternal.c
++++ b/MGZ/lib/libntfs_ext/source/ntfsinternal.c
+@@ -828,12 +828,12 @@ const char *ntfsRealPath (const char *path)
+     if (!path)
+         return NULL;
+ 
+-    // Move the path pointer to the start of the actual path
+-    if (strchr(path, ':') != NULL) {
+-        path = strchr(path, ':') + 1;
+-    }
+-    if (strchr(path, ':') != NULL) {
+-        return NULL;
++    // Move the path pointer to the start of the actual path: past the device's
++    // name ("ntfs0:"), which has no separator in it. A colon further on belongs
++    // to a file's name.
++    const char *colon = strchr(path, ':');
++    if (colon != NULL && memchr(path, PATH_SEP, colon - path) == NULL) {
++        path = colon + 1;
+     }
+ 
+     return path;
