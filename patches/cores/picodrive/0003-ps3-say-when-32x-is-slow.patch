@@ -1,0 +1,36 @@
+Subject: Tell the player when 32X runs without the recompiler (PS3)
+
+Upstream: not sent yet
+
+Without executable memory (HEN, firmware without Cobra, RPCS3) the SH2
+recompiler stays off and a 32X game runs at about half speed. The log said so;
+the screen did not. Show a message once when that happens.
+---
+diff --git a/platform/libretro/libretro.c b/platform/libretro/libretro.c
+--- a/platform/libretro/libretro.c
++++ b/platform/libretro/libretro.c
+@@ -87,6 +87,8 @@
+ static uint64_t page_table[2] = {0, 0};
+ /* No executable memory: the recompiler must stay off. */
+ static int ps3_no_drc = 0;
++/* The player was told once. */
++static int ps3_no_drc_told = 0;
+ 
+ static int ps3_is_hen(void)
+ {
+@@ -562,6 +564,15 @@
+          log_cb(RETRO_LOG_WARN, "SH2 recompiler: no executable memory (%08x), using the interpreter\n",
+                (unsigned)rc);
+    }
++   /* Say it on the screen once: the game runs, at about half speed, and nothing else tells why. */
++   if (ps3_no_drc && !ps3_no_drc_told && environ_cb)
++   {
++      static struct retro_message ps3_msg;
++      ps3_msg.msg    = "32X runs slowly here: its fast mode needs Cobra custom firmware";
++      ps3_msg.frames = 600;
++      environ_cb(RETRO_ENVIRONMENT_SET_MESSAGE, &ps3_msg);
++      ps3_no_drc_told = 1;
++   }
+ #endif
+    return mem;
+ }

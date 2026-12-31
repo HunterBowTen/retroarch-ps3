@@ -45,8 +45,9 @@ with the dynamic recompiler. Check **Quick Menu → Core Options → System → 
 Recompiler**, restart the content and compare. If a title crashes, try disabling
 it and report both results. The speed on HEN is not measured yet.
 
-32X games need Cobra's PS3MAPI (HEN has it too; speed there not measured yet) for full speed: a game ran at 60 FPS with PicoDrive's
-recompiler and 30 without. Check **Quick Menu → Core Options → Performance → Dynamic
+32X games need Cobra's PS3MAPI for full speed: a game ran at 60 FPS with PicoDrive's
+recompiler and 30 without. On HEN the recompiler stays off, and a message on the screen says so when the game
+starts. On Cobra, check **Quick Menu → Core Options → Performance → Dynamic
 Recompilers**, then restart the game.
 
 For Quake II, check 320×240 and threaded video. Quake II runs at 53–60 FPS,

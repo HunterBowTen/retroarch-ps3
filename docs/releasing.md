@@ -25,6 +25,10 @@ Nothing from a local build goes into a release.
 5. Run the workflow on `master` with **Publish the release** ticked, as it is by
    default. When the run finishes, the release is public, marked as the latest, and
    the tag `v<VERSION>` is on the commit the workflow built.
+6. Post the version on PSX-Place by hand: the site blocks scripts, so the workflow can't. On the
+   [RetroRSX resource](https://www.psx-place.com/resources/retrorsx.1961/), open **Post an update**, tick
+   **Release a new version**, enter the version and the full package, and paste the release notes as the
+   update message. Then use **Edit** below the overview if its text names the old version or lacks a new feature.
 
 There are no drafts: the last job makes the release, already public. Don't merge changes to
 `.github/workflows` while a run builds: GitHub then refuses the release (HTTP 403) and

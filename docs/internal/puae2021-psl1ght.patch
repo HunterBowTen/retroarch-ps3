@@ -1,0 +1,50 @@
+Subject: Build PUAE 2021 (branch 2.6.1) for PSL1GHT
+
+Upstream: not sent yet
+
+For the 2.6.1 branch only, on top of patches/cores/libretro-uae. Kept in docs/internal: not applied by
+scripts/build.sh yet: it takes patches by repository, and these hunks are not for master.
+
+- akiko.c declares key_t again unless __PS3__ is set; PSL1GHT sets __PSL1GHT__, and newlib has key_t.
+- The CPU emulation picks md-ppc-gcc for any PowerPC. Its flag code is 32-bit PowerPC
+  assembly (cmpi without the L operand) that the 64-bit assembler rejects: use the portable C code.
+---
+diff --git a/retrodep/machdep/m68k.h b/retrodep/machdep/m68k.h
+index 175ce4c..82d526d 100644
+--- a/retrodep/machdep/m68k.h
++++ b/retrodep/machdep/m68k.h
+@@ -2,7 +2,7 @@
+ #include "../../sources/src/md-amd64-gcc/m68k.h"
+ #elif defined (__i386__)
+ #include "../../sources/src/md-i386-gcc/m68k.h"
+-#elif defined(__powerpc__) && !defined(WIIU) && !defined(__PS3__)
++#elif defined(__powerpc__) && !defined(WIIU) && !defined(__PS3__) && !defined(__PSL1GHT__)
+ #include "../../sources/src/md-ppc-gcc/m68k.h"
+ #else
+ #include "../../sources/src/md-generic/m68k.h"
+diff --git a/retrodep/machdep/m68kops.h b/retrodep/machdep/m68kops.h
+index c9dfce9..aed47a3 100644
+--- a/retrodep/machdep/m68kops.h
++++ b/retrodep/machdep/m68kops.h
+@@ -2,7 +2,7 @@
+ #include "../../sources/src/md-generic/m68kops.h"
+ #elif defined (__i386__)
+ #include "../../sources/src/md-i386-gcc/m68kops.h"
+-#elif defined(__powerpc__) && !defined(WIIU) && !defined(__PS3__)
++#elif defined(__powerpc__) && !defined(WIIU) && !defined(__PS3__) && !defined(__PSL1GHT__)
+ #include "../../sources/src/md-ppc-gcc/m68kops.h"
+ #else
+ #include <retro_endianness.h>
+diff --git a/sources/src/akiko.c b/sources/src/akiko.c
+index 1d150bd..463bac5 100644
+--- a/sources/src/akiko.c
++++ b/sources/src/akiko.c
+@@ -34,7 +34,7 @@
+ #define PAGE_READONLY           0x02
+ #endif
+ #define MAX_SHMID 256
+-#if !defined(WIIU) && !defined(__SWITCH__) && !defined(VITA) && !defined(__PS3__) && !defined(__HAIKU__)
++#if !defined(WIIU) && !defined(__SWITCH__) && !defined(VITA) && !defined(__PS3__) && !defined(__PSL1GHT__) && !defined(__HAIKU__)
+ typedef int key_t;
+ #endif
+ /* One shmid data structure for each shared memory segment in the system. */
