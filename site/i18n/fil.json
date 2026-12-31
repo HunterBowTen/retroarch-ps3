@@ -1,0 +1,135 @@
+{
+  "page_title": "RetroRSX: RetroArch sa PS3, may box art, GameCube at Nintendo 64",
+  "description": "Ang RetroRSX ay fork ng RetroArch para sa PlayStation 3: 47 core ng emulator, mula NES hanggang Nintendo 64 at GameCube, naka-set up na para gumana agad sa unang bukas. Kopyahin ang mga laro mo sa USB drive at magkakaroon ng sariling listahan ang bawat system, at nada-download ang box art habang nag-i-scroll ka.",
+  "needs": "Para sa PS3 na may custom firmware (CFW) o HEN.",
+  "hero_alt": "Ang XMB menu ng RetroRSX sa PS3: Load Core, Load Content, PS3 Net Server, Playlists",
+  "features_lead": "Lahat ng kayang gawin ng RetroArch sa PS3, naka-set up na para gumana agad sa unang bukas: ang mga laro mo sa listahan kada system, kasama ang mga cover, at mga core na tumatakbo nang full speed.",
+  "highlights": [
+    {
+      "title": "Mga laro mo, nakaayos kada system",
+      "text": "Kopyahin ang mga laro sa ROMS folder ng USB drive at magkakaroon ng sariling listahan sa menu ang bawat system. I-browse ang mga ito sa modernong Ozone menu, o lumipat sa XMB na parang sa PS3 nang hindi umaalis sa laro mo.",
+      "alt": "Ang Ozone menu: ang Main Menu katabi ng mga listahan ng laro ng PlayStation, Super Nintendo, Mega Drive at Game Boy"
+    },
+    {
+      "title": "Box art habang nagba-browse",
+      "text": "Dina-download ang mga cover at title screen habang nag-i-scroll ka sa listahan. Walang kailangang i-set up, at walang kailangang kopyahin nang mano-mano sa drive.",
+      "alt": "Listahan ng mga laro ng isang system sa XMB menu, kasama ang cover ng laro at ang title screen nito"
+    },
+    {
+      "title": "Ang itsura ng lumang TV",
+      "text": "May CRT filter na dino-drawing ng graphics chip ng PS3 na nagdadagdag ng scanlines o CRT mask, at pinupuno ng mga bezel ang mga itim na gilid gamit ang artwork ng console. Sa totoong CRT na TV, mas kaunti ang flicker dahil sa mas steady na 480i na picture.",
+      "alt": "Isang laro ng NES sa loob ng NES artwork, naka-CRT filter"
+    }
+  ],
+  "more": [
+    {
+      "title": "47 core:",
+      "text": "mga console, handheld, arcade machine, computer at game engine, lahat kasama sa buong package."
+    },
+    {
+      "title": "GameCube:",
+      "text": "nagsisimula ang mga disc mula mismo sa listahan ng laro ng RetroRSX, at umaabot sa full speed ang mas magagaang laro."
+    },
+    {
+      "title": "Nintendo 64:",
+      "text": "may sarili itong core na built in na. Wala nang ibang kailangang i-install."
+    },
+    {
+      "title": "PlayStation nang full speed:",
+      "text": "gumaganang recompiler, at DualShock sa parehong port mula sa simula."
+    },
+    {
+      "title": "Dreamcast:",
+      "text": "experimental na core na may recompiler. Kailangan nito ang sarili mong BIOS."
+    },
+    {
+      "title": "DOS gamit ang controller:",
+      "text": "dahil sa recompiler, maraming beses na mas mabilis ang mga laro, at hindi na kailangan ng keyboard."
+    },
+    {
+      "title": "Mga NTFS at exFAT na drive:",
+      "text": "mga laro sa malalaking USB drive, pati mga file na lampas 4 GB."
+    },
+    {
+      "title": "Mga laro sa network:",
+      "text": "maglaro mula sa ps3netsrv share sa computer sa bahay."
+    },
+    {
+      "title": "Save states at rewind:",
+      "text": "mag-save kahit saan, mag-rewind, at ituloy kung saan ka huminto."
+    },
+    {
+      "title": "Online:",
+      "text": "Netplay, RetroAchievements, at mga core, BIOS file at wika na mada-download mula sa menu."
+    },
+    {
+      "title": "Katabi ng RetroArch:",
+      "text": "nai-install ito katabi ng opisyal na bersyon, may sariling mga core, settings at save."
+    },
+    {
+      "title": "Mga luma mong save:",
+      "text": "kinukuha ang mga in-game save mula sa RetroArch PSX CE kapag nagsimula ka ng laro."
+    }
+  ],
+  "screenshots": [
+    "May bezel para sa bawat isa sa 15 system, dina-download sa unang gamit",
+    "Ang CRT filter: naka-off, scanlines at CRT mask",
+    "Isang laro ng NES na may CRT filter",
+    "Mr.Boom, ang libreng laro sa buong package, para sa hanggang 8 player",
+    "Ang Quake II engine sa PS3",
+    "Mga test pattern ng PlayStation nang full speed"
+  ],
+  "packages": {
+    "full": {
+      "title": "Buong package",
+      "text": "Ang menu at lahat ng core, handa nang laruin. Inirerekomenda."
+    },
+    "portable": {
+      "title": "Portable na package",
+      "text": "Menu lang. I-download ang mga core na gusto mo mula sa Online Updater."
+    }
+  },
+  "video_play_label": "I-play ang overview ng RetroRSX 0.4.0",
+  "video_link_label": "Panoorin ang overview ng RetroRSX 0.4.0 sa YouTube",
+  "ui": {
+    "download": "I-download",
+    "download_named": "I-download ang {name}",
+    "no_release": "Wala pang release",
+    "first_release_html": "Makikita ang unang bersyon sa <a href=\"{releases}\">Releases page</a>.",
+    "version": "Bersyon {version}",
+    "version_released": "Bersyon {version}, inilabas noong {date}",
+    "all_releases": "Lahat ng release",
+    "psx_place": "RetroRSX sa PSX-Place",
+    "size": "Laki",
+    "new_in": "Bago sa {version}",
+    "every_change": "Lahat ng pagbabago sa bersyong ito",
+    "no_notes": "Walang notes para sa bersyong ito.",
+    "release_on_github": "Ang release na ito sa GitHub",
+    "new": "Bago",
+    "see_releases": "Tingnan ang mga release",
+    "watch_video": "Panoorin ang video",
+    "see_features": "Tingnan ang kaya nitong gawin",
+    "free": "Libre at open source.",
+    "what_you_get": "Ano ang makukuha mo",
+    "and_more": "At marami pang iba",
+    "screenshots": "Mga screenshot",
+    "languages": "Mga wika",
+    "footer_license_html": "Free software sa ilalim ng <a href=\"{license}\">GNU GPL v3</a>; may kanya-kanyang lisensya ang bawat core. <a href=\"{repo}\">Source sa GitHub</a> · <a href=\"{credits}\">Credits</a>",
+    "footer_legal": "Walang kasamang BIOS file at walang kasamang laro, maliban sa libreng Mr.Boom. Independent na build ito, walang kaugnayan sa libretro o sa Sony Interactive Entertainment. Ang RetroArch ay trademark ng libretro."
+  },
+  "months": [
+    "Enero",
+    "Pebrero",
+    "Marso",
+    "Abril",
+    "Mayo",
+    "Hunyo",
+    "Hulyo",
+    "Agosto",
+    "Setyembre",
+    "Oktubre",
+    "Nobyembre",
+    "Disyembre"
+  ],
+  "date": "{month} {day}, {year}"
+}

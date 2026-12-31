@@ -1,0 +1,135 @@
+{
+  "page_title": "RetroRSX：PS3 版 RetroArch 模擬器，附遊戲封面，支援 GameCube 與 Nintendo 64",
+  "description": "RetroRSX 是專為 PlayStation 3 打造的 RetroArch 模擬器分支：47 個核心，從 NES 到 Nintendo 64 與 GameCube，第一次啟動就能直接使用。把遊戲複製到隨身碟，每個平台都會有自己的遊戲清單，封面會在你瀏覽時自動下載。",
+  "needs": "適用於裝有自製韌體（CFW）或 HEN 的 PS3。",
+  "hero_alt": "PS3 上 RetroRSX 的 XMB 選單：Load Core、Load Content、PS3 Net Server、Playlists",
+  "features_lead": "RetroArch 在 PS3 上能做的一切，第一次啟動就能直接使用：遊戲依平台分成清單，附上封面，核心全速執行。",
+  "highlights": [
+    {
+      "title": "你的遊戲，依平台分類",
+      "text": "把遊戲複製到隨身碟的 ROMS 資料夾，選單裡每個平台都會有自己的清單。可以用現代風格的 Ozone 選單瀏覽，也能隨時切換成 PS3 風格的 XMB，不必離開遊戲。",
+      "alt": "Ozone 選單：Main Menu 旁邊是 PlayStation、Super Nintendo、Mega Drive 和 Game Boy 的遊戲清單"
+    },
+    {
+      "title": "邊瀏覽邊下載封面",
+      "text": "瀏覽清單時，封面和標題畫面會自動下載。不需要任何設定，也不必手動把檔案複製到隨身碟。",
+      "alt": "XMB 選單中某個平台的遊戲清單，顯示遊戲的封面和標題畫面"
+    },
+    {
+      "title": "老電視的畫面",
+      "text": "由 PS3 繪圖晶片繪製的 CRT 濾鏡可以加上掃描線或 CRT 蔭罩，外框則用主機的圖樣填滿兩側的黑邊。接上真正的映像管電視時，更穩定的 480i 畫面閃爍更少。",
+      "alt": "一款 NES 遊戲，四周是 NES 圖樣外框，並套用了 CRT 濾鏡"
+    }
+  ],
+  "more": [
+    {
+      "title": "47 個核心：",
+      "text": "家用主機、掌機、大型電玩、電腦和遊戲引擎，完整版裡通通都有。"
+    },
+    {
+      "title": "GameCube：",
+      "text": "光碟遊戲直接從 RetroRSX 自己的遊戲清單啟動，較輕量的遊戲可以全速執行。"
+    },
+    {
+      "title": "Nintendo 64：",
+      "text": "內建專屬核心，不必再安裝其他東西。"
+    },
+    {
+      "title": "PlayStation 全速執行：",
+      "text": "動態重編譯器可正常運作，兩個手把連接埠一開始就設為 DualShock。"
+    },
+    {
+      "title": "Dreamcast：",
+      "text": "搭載動態重編譯器的實驗性核心，需要自備 BIOS。"
+    },
+    {
+      "title": "用手把玩 DOS：",
+      "text": "動態重編譯器讓遊戲快上好幾倍，而且不需要鍵盤。"
+    },
+    {
+      "title": "NTFS 與 exFAT 硬碟：",
+      "text": "遊戲可以放在大容量 USB 硬碟上，超過 4 GB 的檔案也沒問題。"
+    },
+    {
+      "title": "透過網路玩遊戲：",
+      "text": "直接執行家中電腦上 ps3netsrv 分享的遊戲。"
+    },
+    {
+      "title": "即時存檔與倒轉：",
+      "text": "隨時存檔、倒著玩，還能從上次離開的地方繼續。"
+    },
+    {
+      "title": "線上功能：",
+      "text": "Netplay、RetroAchievements，核心、BIOS 檔案和語言都能從選單下載。"
+    },
+    {
+      "title": "與 RetroArch 並存：",
+      "text": "可以和官方版本同時安裝，核心、設定和存檔各自獨立。"
+    },
+    {
+      "title": "你的舊存檔：",
+      "text": "啟動遊戲時會自動匯入 RetroArch PSX CE 的遊戲內存檔。"
+    }
+  ],
+  "screenshots": [
+    "15 個平台各有專屬外框，第一次使用時下載",
+    "CRT 濾鏡：關閉、掃描線和 CRT 蔭罩",
+    "套用 CRT 濾鏡的 NES 遊戲",
+    "Mr.Boom，完整版附贈的免費遊戲，最多 8 人同樂",
+    "在 PS3 上執行的 Quake II 引擎",
+    "全速執行的 PlayStation 測試圖"
+  ],
+  "packages": {
+    "full": {
+      "title": "完整版",
+      "text": "選單加上全部核心，裝好就能玩。建議選這個。"
+    },
+    "portable": {
+      "title": "可攜版",
+      "text": "只有選單。需要的核心可以從 Online Updater 下載。"
+    }
+  },
+  "video_play_label": "播放 RetroRSX 0.4.0 介紹影片",
+  "video_link_label": "在 YouTube 上觀看 RetroRSX 0.4.0 介紹影片",
+  "ui": {
+    "download": "下載",
+    "download_named": "下載 {name}",
+    "no_release": "尚未發布任何版本",
+    "first_release_html": "第一個版本將發布在 <a href=\"{releases}\">Releases 頁面</a>。",
+    "version": "版本 {version}",
+    "version_released": "版本 {version}，{date} 發布",
+    "all_releases": "所有版本",
+    "psx_place": "PSX-Place 上的 RetroRSX",
+    "size": "大小",
+    "new_in": "{version} 的新功能",
+    "every_change": "此版本的所有變更",
+    "no_notes": "此版本沒有說明。",
+    "release_on_github": "在 GitHub 上查看此版本",
+    "new": "新",
+    "see_releases": "查看發布版本",
+    "watch_video": "觀看影片",
+    "see_features": "看看有哪些功能",
+    "free": "免費且開放原始碼。",
+    "what_you_get": "功能特色",
+    "and_more": "還有更多",
+    "screenshots": "螢幕截圖",
+    "languages": "語言",
+    "footer_license_html": "以 <a href=\"{license}\">GNU GPL v3</a> 授權的自由軟體；各核心沿用各自的授權條款。<a href=\"{repo}\">GitHub 上的原始碼</a> · <a href=\"{credits}\">致謝</a>",
+    "footer_legal": "不附帶任何 BIOS 檔案和遊戲，免費的 Mr.Boom 除外。本專案為獨立建置的版本，與 libretro 及 Sony Interactive Entertainment 無關。RetroArch 是 libretro 的商標。"
+  },
+  "months": [
+    "1月",
+    "2月",
+    "3月",
+    "4月",
+    "5月",
+    "6月",
+    "7月",
+    "8月",
+    "9月",
+    "10月",
+    "11月",
+    "12月"
+  ],
+  "date": "{year}年{month}{day}日"
+}

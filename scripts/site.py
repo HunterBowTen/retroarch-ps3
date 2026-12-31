@@ -9,6 +9,7 @@ The page is written INTO the output folder, beside the files the menu downloads
 """
 import argparse
 import datetime
+import hashlib
 import html
 import json
 import os
@@ -90,12 +91,199 @@ VIDEO_PLAY_LABEL = "Play the RetroRSX 0.4.0 overview"
 VIDEO_LINK_LABEL = "Watch the RetroRSX 0.4.0 overview on YouTube"
 VIDEO_POSTER = "site/video-poster.jpg"
 ICON = "assets/ICON0.PNG"
-# The last one proves to Google Search Console that the site is ours: it must stay on the site.
-STATIC = ("style.css", "lightbox.js", "video.js", "favicon.png", "google13741abffe978e4e.html")
+# The google file proves to Google Search Console that the site is ours: it must stay on the site.
+# indexnow-key.txt is the IndexNow key (public by design): the pages workflow sends it to Bing, Yandex,
+# Naver and Seznam with the page's address after a deploy, and they read this file to check it.
+STATIC = ("style.css", "lightbox.js", "video.js", "favicon.png", "google13741abffe978e4e.html",
+          "indexnow-key.txt")
+# What search engines and AI assistants read about the app (schema.org's SoftwareApplication).
+APP_CATEGORY = "GameApplication"
+APP_SYSTEM = "PlayStation 3 with custom firmware (CFW) or HEN"
+APP_LICENSE = "https://www.gnu.org/licenses/gpl-3.0.html"
+# The page's languages: its folder on the site (English is the root), what search engines read
+# (hreflang) and the language's name in itself. Every language but English has site/i18n/<folder>.json,
+# the page's texts, and site/i18n/<folder>.html, the README's SECTIONS; docs/releasing.md says how
+# to add one or to translate a text that changed.
+LANGUAGES = (
+    ("en", "en", "English"), ("uk", "uk", "Українська"), ("de", "de", "Deutsch"), ("fr", "fr", "Français"),
+    ("es", "es", "Español"), ("it", "it", "Italiano"), ("pt-pt", "pt-PT", "Português (Portugal)"),
+    ("pt-br", "pt-BR", "Português (Brasil)"), ("pl", "pl", "Polski"), ("cs", "cs", "Čeština"),
+    ("nl", "nl", "Nederlands"), ("ru", "ru", "Русский"), ("ja", "ja", "日本語"), ("ko", "ko", "한국어"),
+    ("zh-hans", "zh-Hans", "简体中文"), ("zh-hant", "zh-Hant", "繁體中文"), ("vi", "vi", "Tiếng Việt"),
+    ("fil", "fil", "Filipino"), ("id", "id", "Bahasa Indonesia"),
+)
+I18N_DIR = os.path.join(TEMPLATE_DIR, "i18n")
+# The page's own words, in English. A name that ends in _html holds tags; {names} are filled in.
+UI = {
+    "download": "Download",
+    "download_named": "Download {name}",
+    "no_release": "No release yet",
+    "first_release_html": 'The first version will be on the <a href="{releases}">Releases page</a>.',
+    "version": "Version {version}",
+    "version_released": "Version {version}, released {date}",
+    "all_releases": "All releases",
+    "psx_place": "RetroRSX on PSX-Place",
+    "size": "Size",
+    "new_in": "New in {version}",
+    "every_change": "Every change in this version",
+    "no_notes": "No notes for this version.",
+    "release_on_github": "This release on GitHub",
+    "new": "New",
+    "see_releases": "See the releases",
+    "watch_video": "Watch the video",
+    "see_features": "See what it does",
+    "free": "Free and open source.",
+    "what_you_get": "What you get",
+    "and_more": "And more",
+    "screenshots": "Screenshots",
+    "languages": "Languages",
+    "footer_license_html": 'Free software under the <a href="{license}">GNU GPL v3</a>; each core keeps its own licence. '
+                           '<a href="{repo}">Source on GitHub</a> · <a href="{credits}">Credits</a>',
+    "footer_legal": "It comes with no BIOS files and no games, apart from the free Mr.Boom. An independent build, "
+                    "not affiliated with libretro or Sony Interactive Entertainment. RetroArch is a trademark of libretro.",
+}
+MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+          "November", "December")
+DATE = "{day} {month} {year}"
 
 
 class Error(Exception):
     pass
+
+
+_t = {}  # the texts of the page being written: english_texts(), or a language's load_texts()
+
+
+def english_texts(description):
+    """Every text of the page, in the shape of site/i18n/<folder>.json."""
+    return {
+        "page_title": PAGE_TITLE,
+        "description": description,
+        "needs": NEEDS,
+        "hero_alt": HERO_SHOT[1],
+        "features_lead": FEATURES_LEAD,
+        "highlights": [{"title": title, "text": text, "alt": alt} for _, title, text, alt in HIGHLIGHTS],
+        "more": [{"title": title, "text": text} for title, text in MORE],
+        "screenshots": [caption for _, caption in SCREENSHOTS],
+        "packages": {kind: {"title": title, "text": text} for kind, title, text in PACKAGES},
+        "video_play_label": VIDEO_PLAY_LABEL,
+        "video_link_label": VIDEO_LINK_LABEL,
+        "ui": dict(UI),
+        "months": list(MONTHS),
+        "date": DATE,
+    }
+
+
+def marks(text):
+    """A text's {names} and tags: a translation has the same ones."""
+    return sorted(re.findall(r"\{\w+\}|<[^>]+>", text))
+
+
+def same_shape(english, other, where, problems):
+    if isinstance(english, str):
+        if not isinstance(other, str) or not other.strip():
+            problems.append(f"{where}: empty or not a text")
+        elif marks(english) != marks(other):
+            problems.append(f"{where}: its {{names}} or tags differ from the English ones")
+    elif isinstance(english, list):
+        if not isinstance(other, list) or len(other) != len(english):
+            problems.append(f"{where}: needs {len(english)} items")
+        else:
+            for i, item in enumerate(english):
+                same_shape(item, other[i], f"{where}[{i}]", problems)
+    else:
+        if not isinstance(other, dict):
+            problems.append(f"{where}: missing")
+            return
+        for key, value in english.items():
+            same_shape(value, other.get(key), f"{where}.{key}" if where else key, problems)
+        for key in other:
+            if key not in english:
+                problems.append(f"{where}.{key}: not in the English texts")
+
+
+def load_texts(folder, english):
+    path = os.path.join(I18N_DIR, folder + ".json")
+    try:
+        with open(path, encoding="utf-8") as f:
+            texts = json.load(f)
+    except (OSError, ValueError) as e:
+        raise Error(f"{os.path.relpath(path, ROOT)}: {e}")
+    problems = []
+    same_shape(english, texts, "", problems)
+    # The number of cores is in the README, in CORES and in every language's first "more" line.
+    number = re.match(r"\d+", CORES)
+    if number and not problems and number.group(0) not in texts["more"][0]["title"]:
+        problems.append(f"more[0].title: does not say {number.group(0)} (cores)")
+    if problems:
+        raise Error(f"{os.path.relpath(path, ROOT)}: " + "; ".join(problems[:8]))
+    return texts
+
+
+def ui(key, **values):
+    """One of the page's own words in the page's language, ready for HTML."""
+    text = _t["ui"][key]
+    if not key.endswith("_html"):
+        text = esc(text)
+    for name, value in values.items():
+        text = text.replace("{%s}" % name, esc(value))
+    return text
+
+
+def local_date(iso):
+    """A release's day as the page's language writes it: 31 December 2026."""
+    if not re.match(r"\d{4}-\d{2}-\d{2}", iso or ""):
+        return ""
+    year, month, day = int(iso[:4]), int(iso[5:7]), int(iso[8:10])
+    return (_t["date"].replace("{day}", str(day)).replace("{month}", _t["months"][month - 1])
+            .replace("{year}", str(year)))
+
+
+def readme_source(markdown):
+    """A mark of the English text of SECTIONS (without LEFT_OUT): it changes when a translation is out of date."""
+    kept, keep, skip = [], False, False
+    for line in markdown.splitlines():
+        if line.startswith("## "):
+            keep, skip = line[3:].strip() in SECTIONS, False
+        elif line.startswith("### "):
+            skip = line[4:].strip().lower() == LEFT_OUT.lower()
+        if keep and not skip and line.strip():
+            # A link to a release's file names the version: a new release is not a new text.
+            kept.append(re.sub(r"/releases/[^)\s]*", "/releases/", " ".join(line.split())))
+    return hashlib.sha256("\n".join(kept).encode("utf-8")).hexdigest()[:16]
+
+
+def load_sections(folder, source):
+    """A language's copy of the README's SECTIONS, or None when the README changed since it was translated."""
+    path = os.path.join(I18N_DIR, folder + ".html")
+    try:
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+    except OSError as e:
+        raise Error(f"{os.path.relpath(path, ROOT)}: {e}")
+    m = re.match(r"\s*<!--.*?\bsource (\w+).*?-->", text, re.S)
+    if not m:
+        raise Error(f"{os.path.relpath(path, ROOT)}: its first line must say which README it was translated from")
+    starts = [h.start() for h in re.finditer(r'(?:<div class="markdown-heading"[^>]*>\s*)?<h2\b', text)]
+    if len(starts) != len(SECTIONS):
+        raise Error(f"{os.path.relpath(path, ROOT)}: needs {len(SECTIONS)} sections (h2), has {len(starts)}")
+    if m.group(1) != source:
+        return None
+    return [text[a:b].strip() for a, b in zip(starts, starts[1:] + [len(text)])]
+
+
+def current_downloads(fragment, info):
+    """A translated section links to the packages of the release it was written for: point them at this one."""
+    def latest(m):
+        pkg = ((info or {}).get("packages") or {}).get(m.group(1).lower())
+        return f'href="{esc(pkg["url"])}"' if pkg else m.group(0)
+
+    return re.sub(r'href="https://github\.com/[^"]*/releases/[^"]*-(\w+)\.pkg"', latest, fragment)
+
+
+def in_folder(page):
+    """A language's page is one folder down: its own files (style, scripts, pictures) are one up."""
+    return re.sub(r'\b(src|href)="(?!#|/|[a-z][a-z0-9+.-]*:)([^"]*)"', r'\1="../\2"', page, flags=re.I)
 
 
 def copied():
@@ -171,6 +359,7 @@ def release_info(release):
         "tag": tag,
         "version": tag[1:] if tag[:1] in ("v", "V") else tag,
         "date": human_date(str(release.get("published_at") or "")),
+        "published": str(release.get("published_at") or ""),
         "url": str(release.get("html_url") or ""),
         "packages": {k: p for k, p in packages.items() if p["url"]},
     }
@@ -195,9 +384,14 @@ def readme_description(markdown):
 def sitemap(url, release):
     day = str((release or {}).get("published_at") or "")[:10]
     lastmod = f"<lastmod>{esc(day)}</lastmod>" if re.fullmatch(r"\d{4}-\d{2}-\d{2}", day) else ""
+    pages = [(hreflang, url + ("" if folder == "en" else folder + "/")) for folder, hreflang, _ in LANGUAGES]
+    # Every language's page names all the others, as search engines ask (hreflang).
+    others = "".join(f'<xhtml:link rel="alternate" hreflang="{esc(h)}" href="{esc(u)}"/>' for h, u in pages)
+    others += f'<xhtml:link rel="alternate" hreflang="x-default" href="{esc(url)}"/>'
     return ('<?xml version="1.0" encoding="UTF-8"?>\n'
-            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-            f"<url><loc>{esc(url)}</loc>{lastmod}</url>\n"
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
+            'xmlns:xhtml="http://www.w3.org/1999/xhtml">\n'
+            + "".join(f"<url><loc>{esc(u)}</loc>{lastmod}{others}</url>\n" for _, u in pages) +
             "</urlset>\n")
 
 
@@ -325,38 +519,40 @@ def links_line(info, repo):
     releases = f"{repo_url(repo)}/releases"
     parts = []
     if info:
-        when = f", released {esc(info['date'])}" if info["date"] else ""
-        parts.append(f"Version {esc(info['version'])}{when}")
-    parts.append(f'<a href="{esc(releases)}">All releases</a>')
-    parts.append(f'<a href="{esc(PSX_PLACE)}">RetroRSX on PSX-Place</a>')
+        when = local_date(info["published"])
+        parts.append(ui("version_released", version=info["version"], date=when) if when
+                     else ui("version", version=info["version"]))
+    parts.append(f'<a href="{esc(releases)}">{ui("all_releases")}</a>')
+    parts.append(f'<a href="{esc(PSX_PLACE)}">{ui("psx_place")}</a>')
     return '<p class="links">' + " · ".join(parts) + "</p>"
 
 
 def download_block(info, repo):
     releases = f"{repo_url(repo)}/releases"
-    needs = f'<p class="needs">{esc(NEEDS)}</p>'
+    needs = f'<p class="needs">{esc(_t["needs"])}</p>'
     if info is None:
         return ('<div class="download none">\n'
-                '  <p class="button disabled">No release yet</p>\n'
-                f'  <p>The first version will be on the <a href="{esc(releases)}">Releases page</a>.</p>\n'
+                f'  <p class="button disabled">{ui("no_release")}</p>\n'
+                f'  <p>{ui("first_release_html", releases=releases)}</p>\n'
                 f"  {needs}\n  {links_line(info, repo)}\n</div>")
     if not info["packages"]:
         return ('<div class="download">\n'
-                f'  <a class="button" href="{esc(info["url"] or releases)}">Download {esc(info["tag"])}</a>\n'
+                f'  <a class="button" href="{esc(info["url"] or releases)}">{ui("download_named", name=info["tag"])}</a>\n'
                 f"  {needs}\n  {links_line(info, repo)}\n</div>")
     cards = []
-    for kind, title, text in PACKAGES:
+    for kind, *_ in PACKAGES:
         pkg = info["packages"].get(kind)
         if not pkg:
             continue
+        words = _t["packages"][kind]
         facts = []
         if pkg["size"]:
-            facts.append(f'<dt>Size</dt><dd>{esc(pkg["size"])}</dd>')
+            facts.append(f'<dt>{ui("size")}</dt><dd>{esc(pkg["size"])}</dd>')
         if pkg["sha256"]:
             facts.append(f'<dt>SHA-256</dt><dd><code class="sha">{esc(pkg["sha256"])}</code></dd>')
         button = "button" if not cards else "button ghost"
-        cards.append(f'<article class="package">\n<h3>{esc(title)}</h3>\n<p>{esc(text)}</p>\n'
-                     f'<a class="{button}" href="{esc(pkg["url"])}">Download {esc(pkg["name"])}</a>\n'
+        cards.append(f'<article class="package">\n<h3>{esc(words["title"])}</h3>\n<p>{esc(words["text"])}</p>\n'
+                     f'<a class="{button}" href="{esc(pkg["url"])}">{ui("download_named", name=pkg["name"])}</a>\n'
                      f'<dl class="facts">{"".join(facts)}</dl>\n</article>')
     return ('<div class="download">\n<div class="packages">\n' + "\n".join(cards) + "\n</div>\n"
             f"  {needs}\n  {links_line(info, repo)}\n</div>")
@@ -370,66 +566,97 @@ def split_lead(notes_html):
     return m.group(1).strip(), (notes_html or "")[m.end():]
 
 
-def whats_new_block(info, notes_html, repo, copies=None):
+def whats_new_block(info, notes_html, repo, copies=None, english=True):
     if info is None:
         return ""
     lead, rest = split_lead(prepare_fragment(notes_html or "", repo, ids=False, copies=copies))
     rest = rest.strip()
-    lead = f'<p class="lead">{lead}</p>\n' if lead else ""
+    # The notes are written in English: in another language's page they are marked as English.
+    lang = "" if english else ' lang="en"'
+    lead = f'<p class="lead"{lang}>{lead}</p>\n' if lead else ""
     if rest:
-        rest = ('<details>\n<summary>Every change in this version</summary>\n'
-                f'<div class="markdown-body">\n{rest}\n</div>\n</details>\n')
+        rest = (f'<details>\n<summary>{ui("every_change")}</summary>\n'
+                f'<div class="markdown-body"{lang}>\n{rest}\n</div>\n</details>\n')
     if not lead and not rest:
-        lead = "<p>No notes for this version.</p>\n"
-    more = f'<p class="more"><a href="{esc(info["url"])}">This release on GitHub</a></p>\n' if info["url"] else ""
-    return (f'<section id="whats-new" class="card">\n<h2>New in {esc(info["version"])}</h2>\n'
+        lead = f'<p>{ui("no_notes")}</p>\n'
+    more = f'<p class="more"><a href="{esc(info["url"])}">{ui("release_on_github")}</a></p>\n' if info["url"] else ""
+    return (f'<section id="whats-new" class="card">\n<h2>{ui("new_in", version=info["version"])}</h2>\n'
             f"{lead}{rest}{more}</section>")
 
 
 def cta_block(info, repo):
     releases = f"{repo_url(repo)}/releases"
     if info is None:
-        target, label = releases, "See the releases"
+        target, label = releases, ui("see_releases")
     else:
         full = info["packages"].get("full") or next(iter(info["packages"].values()), None)
         target = (full or {}).get("url") or info["url"] or releases
-        label = f"Download {info['version']}"
+        label = ui("download_named", name=info["version"])
     if VIDEO_ID:
-        second = '<a class="button ghost" href="#video">Watch the video</a>'
+        second = f'<a class="button ghost" href="#video">{ui("watch_video")}</a>'
     else:
-        second = '<a class="button ghost" href="#features">See what it does</a>'
+        second = f'<a class="button ghost" href="#features">{ui("see_features")}</a>'
     return ('<p class="cta">'
-            f'<a class="button" href="{esc(target)}">{esc(label)}</a>'
+            f'<a class="button" href="{esc(target)}">{label}</a>'
             f'{second}</p>\n'
-            f'<p class="fine">Free and open source. {esc(NEEDS)}</p>')
+            f'<p class="fine">{ui("free")} {esc(_t["needs"])}</p>')
 
 
 def hero_shot_block(url):
     """The right half of the top of the page: the video, or the screenshot when there is no video."""
     if VIDEO_ID:
         return f'<div class="hero-shot" id="video">\n{video_block(url)}\n</div>'
-    return '<div class="hero-shot">' + image(HERO_SHOT[0], HERO_SHOT[1], lazy=False) + "</div>"
+    return '<div class="hero-shot">' + image(HERO_SHOT[0], _t["hero_alt"], lazy=False) + "</div>"
 
 
 def badge_block(info):
     if info is None:
         return ""
-    return f'<a class="badge" href="#whats-new"><span>New</span> Version {esc(info["version"])}</a>'
+    return f'<a class="badge" href="#whats-new"><span>{ui("new")}</span> {ui("version", version=info["version"])}</a>'
 
 
 def features_block():
     rows = []
-    for path, title, text, alt in HIGHLIGHTS:
-        rows.append('<article class="feature">\n' + image(path, alt) +
-                    f'\n<div>\n<h3>{esc(title)}</h3>\n<p>{esc(text)}</p>\n</div>\n</article>')
-    more = "\n".join(f"<li><strong>{esc(t)}</strong> {esc(d)}</li>" for t, d in MORE)
-    return ('<section id="features">\n<h2>What you get</h2>\n'
-            f'<p class="lead">{esc(FEATURES_LEAD)}</p>\n' + "\n".join(rows) +
-            f'\n<h3 class="more-title">And more</h3>\n<ul class="more-list">\n{more}\n</ul>\n</section>')
+    for (path, *_), words in zip(HIGHLIGHTS, _t["highlights"]):
+        rows.append('<article class="feature">\n' + image(path, words["alt"]) +
+                    f'\n<div>\n<h3>{esc(words["title"])}</h3>\n<p>{esc(words["text"])}</p>\n</div>\n</article>')
+    more = "\n".join(f'<li><strong>{esc(m["title"])}</strong> {esc(m["text"])}</li>' for m in _t["more"])
+    return (f'<section id="features">\n<h2>{ui("what_you_get")}</h2>\n'
+            f'<p class="lead">{esc(_t["features_lead"])}</p>\n' + "\n".join(rows) +
+            f'\n<h3 class="more-title">{ui("and_more")}</h3>\n<ul class="more-list">\n{more}\n</ul>\n</section>')
+
+
+def json_ld(data):
+    data = {k: v for k, v in data.items() if v}
+    return json.dumps(data, ensure_ascii=False, indent=2).replace("<", "\\u003c")
+
+
+def app_schema(description, url, info, release, repo, hreflang="en", page_url=None):
+    """The app itself, for search engines and AI assistants: what it is, its version and where to get it."""
+    info = info or {"version": "", "packages": {}}
+    full = info["packages"].get("full") or next(iter(info["packages"].values()), None)
+    return json_ld({
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": TITLE,
+        "description": description,
+        "inLanguage": hreflang,
+        "url": page_url or url,
+        "image": url + "img/" + os.path.basename(HERO_SHOT[0]),
+        "applicationCategory": APP_CATEGORY,
+        "operatingSystem": APP_SYSTEM,
+        "softwareVersion": info["version"],
+        "datePublished": str((release or {}).get("published_at") or ""),
+        "downloadUrl": (full or {}).get("url", ""),
+        "license": APP_LICENSE,
+        "isAccessibleForFree": True,
+        "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+        "sameAs": [repo_url(repo), PSX_PLACE],
+    })
 
 
 def video_schema(poster_url, embed_url):
-    data = {
+    return json_ld({
         "@context": "https://schema.org",
         "@type": "VideoObject",
         "name": VIDEO_TITLE,
@@ -438,68 +665,120 @@ def video_schema(poster_url, embed_url):
         "uploadDate": VIDEO_UPLOADED,
         "duration": VIDEO_DURATION,
         "embedUrl": embed_url,
-    }
-    data = {k: v for k, v in data.items() if v}
-    return json.dumps(data, ensure_ascii=False, indent=2).replace("<", "\\u003c")
+    })
 
 
 def video_block(url):
     poster = f"img/{os.path.basename(VIDEO_POSTER)}"
     watch_url = f"https://youtu.be/{VIDEO_ID}"
     embed_url = f"https://www.youtube-nocookie.com/embed/{VIDEO_ID}"
+    play, link = _t["video_play_label"], _t["video_link_label"]
     return (f'<a class="video" href="{esc(watch_url)}" data-embed="{esc(embed_url)}" '
-            f'data-title="{esc(VIDEO_TITLE or VIDEO_PLAY_LABEL)}">'
-            f'<img src="{esc(poster)}" alt="{esc(VIDEO_PLAY_LABEL)}" width="1280" height="720">'
+            f'data-title="{esc(VIDEO_TITLE or play)}">'
+            f'<img src="{esc(poster)}" alt="{esc(play)}" width="1280" height="720">'
             '<span class="play" aria-hidden="true"></span></a>\n'
-            f'<p class="more"><a href="{esc(watch_url)}">{esc(VIDEO_LINK_LABEL)}</a></p>\n'
+            f'<p class="more"><a href="{esc(watch_url)}">{esc(link)}</a></p>\n'
             f'<script type="application/ld+json">\n{video_schema(url + poster, embed_url)}\n</script>\n'
             '<script src="video.js" defer></script>')
 
 
 def screenshots_block():
     items = [f"<figure>{image(path, caption)}<figcaption>{esc(caption)}</figcaption></figure>"
-             for path, caption in SCREENSHOTS]
-    return ('<section id="screenshots">\n<h2>Screenshots</h2>\n<div class="shots">\n' + "\n".join(items)
+             for (path, _), caption in zip(SCREENSHOTS, _t["screenshots"])]
+    return (f'<section id="screenshots">\n<h2>{ui("screenshots")}</h2>\n<div class="shots">\n' + "\n".join(items)
             + "\n</div>\n</section>")
 
 
-def readme_block(readme_html, repo, copies):
-    parts = []
-    for section in readme_sections(readme_html).values():
-        section = strip_section(heading_ids(section), LEFT_OUT)
-        parts.append(f'<section class="readme">\n{prepare_fragment(section, repo, ids=False, copies=copies)}\n</section>')
-    return "\n".join(parts)
+def readme_block(readme_html, repo, copies, translated=None):
+    """The README's SECTIONS: as GitHub rendered them, or a language's own copy of them (load_sections)."""
+    if translated is not None:
+        return "\n".join(f'<section class="readme">\n{prepare_fragment(section, repo, ids=False, copies=copies)}\n</section>'
+                         for section in translated)
+    return "\n".join(f'<section class="readme">\n{prepare_fragment(section, repo, ids=False, copies=copies)}\n</section>'
+                     for section in english_sections(readme_html))
+
+
+def english_sections(readme_html):
+    """What a language translates: each of SECTIONS without LEFT_OUT, its headings named as on the page."""
+    return [strip_section(heading_ids(section), LEFT_OUT) for section in readme_sections(readme_html).values()]
+
+
+def languages_block(folder):
+    """The list of the page's languages, in the footer. Addresses are written from the root of the site."""
+    links = []
+    for other, hreflang, name in LANGUAGES:
+        current = ' aria-current="true"' if other == folder else ""
+        href = "./" if other == "en" else other + "/"
+        links.append(f'<a href="{esc(href)}" lang="{esc(hreflang)}" hreflang="{esc(hreflang)}"{current}>{esc(name)}</a>')
+    return f'<nav class="langs" id="languages" aria-label="{ui("languages")}">\n' + "\n".join(links) + "\n</nav>"
+
+
+def alternates_block(url):
+    links = [f'<link rel="alternate" hreflang="{esc(hreflang)}" href="{esc(url + ("" if folder == "en" else folder + "/"))}">'
+             for folder, hreflang, _ in LANGUAGES]
+    links.append(f'<link rel="alternate" hreflang="x-default" href="{esc(url)}">')
+    return "\n".join(links)
 
 
 def build(readme_md, readme_html, release, notes_html, out_dir, repo=REPO):
+    """Writes the page in every language into out_dir and returns the English one."""
+    global _t
     description = readme_description(readme_md)
     if not description:
         raise Error("README has no description")
     copies = set(copied())
-    body = readme_block(readme_html, repo, copies)
     info = release_info(release) if release else None
     url = site_url(repo)
+    english = english_texts(description)
+    source = readme_source(readme_md)
 
     with open(os.path.join(TEMPLATE_DIR, "index.html"), encoding="utf-8") as f:
         template = string.Template(f.read())
-    page = template.substitute(
-        title=esc(TITLE),
-        page_title=esc(PAGE_TITLE),
-        description=esc(description),
-        site_url=esc(url),
-        og_image=esc(url + "img/" + os.path.basename(HERO_SHOT[0])),
-        repo_url=esc(repo_url(repo)),
-        license_url=esc(f"{repo_url(repo)}/blob/{BRANCH}/LICENSE"),
-        credits_url=esc(f"{repo_url(repo)}/blob/{BRANCH}/docs/credits.md"),
-        badge=badge_block(info),
-        cta=cta_block(info, repo),
-        hero_shot=hero_shot_block(url),
-        features=features_block(),
-        download=download_block(info, repo),
-        whats_new=whats_new_block(info, notes_html, repo, copies),
-        screenshots=screenshots_block(),
-        readme=body,
-    )
+    pages, stale = {}, []
+    for folder, hreflang, _ in LANGUAGES:
+        is_english = folder == "en"
+        translated = None
+        if is_english:
+            _t = english
+        else:
+            _t = load_texts(folder, english)
+            translated = load_sections(folder, source)
+            if translated is None:  # the README moved on: English is right, an old translation may not be
+                stale.append(folder)
+        page_url = url if is_english else f"{url}{folder}/"
+        if translated is not None:
+            translated = [current_downloads(section, info) for section in translated]
+        body = readme_block(readme_html, repo, copies, translated)
+        if not is_english and translated is None:
+            body = body.replace('<section class="readme">', '<section class="readme" lang="en">')
+        page = template.substitute(
+            lang=esc(hreflang),
+            title=esc(TITLE),
+            page_title=esc(_t["page_title"]),
+            description=esc(_t["description"]),
+            site_url=esc(page_url),
+            alternates=alternates_block(url),
+            og_image=esc(url + "img/" + os.path.basename(HERO_SHOT[0])),
+            app_schema=app_schema(_t["description"], url, info, release, repo, hreflang, page_url),
+            badge=badge_block(info),
+            cta=cta_block(info, repo),
+            hero_shot=hero_shot_block(url),
+            features=features_block(),
+            download_title=ui("download"),
+            download=download_block(info, repo),
+            whats_new=whats_new_block(info, notes_html, repo, copies, english=is_english),
+            screenshots=screenshots_block(),
+            readme=body,
+            footer_license=ui("footer_license_html", license=f"{repo_url(repo)}/blob/{BRANCH}/LICENSE",
+                              repo=repo_url(repo), credits=f"{repo_url(repo)}/blob/{BRANCH}/docs/credits.md"),
+            footer_legal=ui("footer_legal"),
+            languages=languages_block(folder),
+        )
+        pages[folder] = page if is_english else in_folder(page)
+    _t = english
+    if stale:
+        print(f"site.py: the README's sections changed since they were translated, so these languages show them "
+              f"in English: {' '.join(stale)} (docs/releasing.md, The landing page)", file=sys.stderr)
 
     names = {}
     for path in sorted(copies):
@@ -517,9 +796,28 @@ def build(readme_md, readme_html, release, notes_html, out_dir, repo=REPO):
         shutil.copyfile(os.path.join(TEMPLATE_DIR, name), os.path.join(out_dir, name))
     with open(os.path.join(out_dir, "sitemap.xml"), "w", encoding="utf-8") as f:
         f.write(sitemap(url, release))
-    with open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8") as f:
-        f.write(page)
-    return page
+    for folder, page in pages.items():
+        where = out_dir if folder == "en" else os.path.join(out_dir, folder)
+        os.makedirs(where, exist_ok=True)
+        with open(os.path.join(where, "index.html"), "w", encoding="utf-8") as f:
+            f.write(page)
+    return pages["en"]
+
+
+def check_languages(readme_md):
+    """Says, for each language, whether its texts are complete and its README sections up to date."""
+    english, source, failed = english_texts(readme_description(readme_md)), readme_source(readme_md), False
+    for folder, _, name in LANGUAGES[1:]:
+        try:
+            load_texts(folder, english)
+            current = load_sections(folder, source) is not None
+            print(f"{folder}: OK" if current else
+                  f"{folder}: texts OK; the README's sections changed since they were translated (source {source})")
+            failed = failed or not current
+        except Error as e:
+            print(f"{folder}: {e}")
+            failed = True
+    return 1 if failed else 0
 
 
 def read(path):
@@ -536,7 +834,11 @@ def main(argv=None):
     p.add_argument("--notes-html", default=None, help="the release notes rendered by GitHub")
     p.add_argument("--out", default=os.path.join(ROOT, "build", "site"))
     p.add_argument("--repo", default=REPO)
+    p.add_argument("--check", action="store_true",
+                   help="only check the languages in site/i18n against the English texts and the README")
     args = p.parse_args(argv)
+    if args.check:
+        return check_languages(read(args.readme))
     notes = args.notes_html
     if notes is None and args.release == p.get_default("release"):
         notes = os.path.join(TESTDATA, "notes.html")

@@ -117,6 +117,30 @@ site. So every deploy carries both:
 - The release workflow's downloads job adds the page too, still with the release before; the pages workflow
   replaces it a few minutes after the release is public.
 
+The page is written in 19 languages, the ones PKG Manager has: English at the root and each other language in
+its own folder (`/de/`, `/pt-br/`…), with a list of them in the footer. `LANGUAGES` in `scripts/site.py` names
+them. A language is two files in [site/i18n/](../site/i18n/): `<folder>.json`, the page's texts in the shape
+`english_texts()` gives, and `<folder>.html`, the README's **Play your first game** (without its notes) and
+**Guides** as HTML. RetroRSX's menu names stay in English in every language, as the menu shows them.
+
+```sh
+python3 -I scripts/site.py --check               # each language: complete, and translated from this README?
+```
+
+- After a change to a text at the top of `scripts/site.py`, translate it in every `<folder>.json`: the tests
+  fail when a language lacks a text, a `{name}` or a tag, or does not state the number of cores.
+- After a change to those two README sections, translate it in every `<folder>.html` and put the new `source`
+  mark that `--check` prints into its first line. Until then the page shows those sections in English in the
+  other languages, and says so in the build's output: an old translation may be wrong, English is not.
+- The release notes are shown in English in every language.
+
+For search engines, the page carries a `sitemap.xml` that pairs every language with the others (`hreflang`),
+Google Search Console's file and a description of the app and of the video in schema.org's terms. After a
+deploy the pages workflow sends the addresses of every language's page to
+[IndexNow](https://www.indexnow.org/), which tells Bing, Yandex, Naver and Seznam at once; `site/indexnow-key.txt`
+is the key they read back from the site, and it is public. A `robots.txt` here would do nothing: crawlers read
+it only at the root of `hunterbowten.github.io`.
+
 Both workflows share one concurrency group, so a deploy never copies the downloads while another replaces them.
 GitHub keeps one waiting run per group: don't push a change to the page while a release run is waiting to start,
 or GitHub cancels the one that waited.

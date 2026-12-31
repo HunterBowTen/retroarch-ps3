@@ -1,0 +1,135 @@
+{
+  "page_title": "RetroRSX: RetroArch untuk PS3, dengan GameCube dan Nintendo 64",
+  "description": "RetroRSX adalah fork RetroArch untuk PlayStation 3: emulator dengan 47 core, dari NES sampai Nintendo 64 dan GameCube, yang siap dipakai sejak pertama kali dijalankan. Salin game ke flashdisk, lalu setiap sistem mendapat daftarnya sendiri, dengan sampul yang diunduh saat Anda menggulir.",
+  "needs": "Untuk PS3 dengan custom firmware (CFW) atau HEN.",
+  "hero_alt": "Menu XMB RetroRSX di PS3: Load Core, Load Content, PS3 Net Server, Playlists",
+  "features_lead": "Semua yang bisa dilakukan RetroArch di PS3, siap dipakai sejak pertama kali dijalankan: game Anda dalam daftar per sistem, lengkap dengan sampulnya, dan core yang berjalan dengan kecepatan penuh.",
+  "highlights": [
+    {
+      "title": "Game Anda, tertata per sistem",
+      "text": "Salin game ke folder ROMS di flashdisk, lalu setiap sistem mendapat daftarnya sendiri di menu. Jelajahi lewat menu Ozone yang modern, atau beralih ke XMB bergaya PS3 tanpa keluar dari game.",
+      "alt": "Menu Ozone: Main Menu di samping daftar game PlayStation, Super Nintendo, Mega Drive, dan Game Boy"
+    },
+    {
+      "title": "Sampul muncul saat Anda menjelajah",
+      "text": "Sampul dan layar judul diunduh selagi Anda menggulir daftar. Tidak ada yang perlu diatur, dan tidak ada yang perlu disalin ke flashdisk secara manual.",
+      "alt": "Daftar game sebuah sistem di menu XMB, dengan sampul dan layar judul sebuah game"
+    },
+    {
+      "title": "Tampilan TV zaman dulu",
+      "text": "Filter CRT yang digambar oleh chip grafis PS3 menambahkan scanline atau mask CRT, dan bezel mengisi bilah hitam dengan gambar konsolnya. Di TV tabung sungguhan, gambar 480i yang lebih stabil tidak terlalu berkedip.",
+      "alt": "Game NES di dalam bezel bergambar NES, ditampilkan dengan filter CRT"
+    }
+  ],
+  "more": [
+    {
+      "title": "47 core:",
+      "text": "konsol, handheld, mesin arcade, komputer, dan game engine, semuanya ada di paket lengkap."
+    },
+    {
+      "title": "GameCube:",
+      "text": "game disc dijalankan langsung dari daftar game RetroRSX, dan game yang ringan berjalan dengan kecepatan penuh."
+    },
+    {
+      "title": "Nintendo 64:",
+      "text": "punya core sendiri yang sudah terpasang. Tidak perlu memasang apa pun lagi."
+    },
+    {
+      "title": "PlayStation dengan kecepatan penuh:",
+      "text": "recompiler yang berfungsi, dan DualShock di kedua port sejak awal."
+    },
+    {
+      "title": "Dreamcast:",
+      "text": "core eksperimental dengan recompiler. Perlu BIOS milik Anda sendiri."
+    },
+    {
+      "title": "DOS dengan controller:",
+      "text": "recompiler membuat game berkali-kali lebih cepat, dan tidak perlu keyboard."
+    },
+    {
+      "title": "Drive NTFS dan exFAT:",
+      "text": "game di drive USB berkapasitas besar, termasuk file di atas 4 GB."
+    },
+    {
+      "title": "Game lewat jaringan:",
+      "text": "mainkan dari folder berbagi ps3netsrv di komputer rumah."
+    },
+    {
+      "title": "Save state dan rewind:",
+      "text": "simpan di mana saja, putar mundur permainan, dan lanjutkan dari tempat terakhir."
+    },
+    {
+      "title": "Online:",
+      "text": "Netplay, RetroAchievements, serta core, file BIOS, dan bahasa yang diunduh dari menu."
+    },
+    {
+      "title": "Berdampingan dengan RetroArch:",
+      "text": "terpasang di samping versi resmi, dengan core, pengaturan, dan save sendiri."
+    },
+    {
+      "title": "Save lama Anda:",
+      "text": "save dalam game dari RetroArch PSX CE otomatis diambil saat Anda memulai game."
+    }
+  ],
+  "screenshots": [
+    "Bezel untuk masing-masing dari 15 sistem, diunduh saat pertama kali dipakai",
+    "Filter CRT: mati, scanline, dan mask CRT",
+    "Game NES dengan filter CRT",
+    "Mr.Boom, game gratis di paket lengkap, untuk hingga 8 pemain",
+    "Engine Quake II di PS3",
+    "Pola uji PlayStation dengan kecepatan penuh"
+  ],
+  "packages": {
+    "full": {
+      "title": "Paket lengkap",
+      "text": "Menu dan semua core, siap dimainkan. Direkomendasikan."
+    },
+    "portable": {
+      "title": "Paket portabel",
+      "text": "Hanya menu. Unduh core yang Anda inginkan dari Online Updater."
+    }
+  },
+  "video_play_label": "Putar video ikhtisar RetroRSX 0.4.0",
+  "video_link_label": "Tonton video ikhtisar RetroRSX 0.4.0 di YouTube",
+  "ui": {
+    "download": "Unduh",
+    "download_named": "Unduh {name}",
+    "no_release": "Belum ada rilis",
+    "first_release_html": "Versi pertama akan tersedia di <a href=\"{releases}\">halaman Releases</a>.",
+    "version": "Versi {version}",
+    "version_released": "Versi {version}, dirilis {date}",
+    "all_releases": "Semua rilis",
+    "psx_place": "RetroRSX di PSX-Place",
+    "size": "Ukuran",
+    "new_in": "Yang baru di {version}",
+    "every_change": "Semua perubahan di versi ini",
+    "no_notes": "Tidak ada catatan untuk versi ini.",
+    "release_on_github": "Rilis ini di GitHub",
+    "new": "Baru",
+    "see_releases": "Lihat daftar rilis",
+    "watch_video": "Tonton videonya",
+    "see_features": "Lihat fiturnya",
+    "free": "Gratis dan open source.",
+    "what_you_get": "Yang Anda dapatkan",
+    "and_more": "Dan masih banyak lagi",
+    "screenshots": "Tangkapan layar",
+    "languages": "Bahasa",
+    "footer_license_html": "Perangkat lunak bebas di bawah <a href=\"{license}\">GNU GPL v3</a>; setiap core tetap memakai lisensinya sendiri. <a href=\"{repo}\">Kode sumber di GitHub</a> · <a href=\"{credits}\">Kredit</a>",
+    "footer_legal": "Tidak menyertakan file BIOS maupun game, kecuali Mr.Boom yang gratis. Build independen, tidak berafiliasi dengan libretro atau Sony Interactive Entertainment. RetroArch adalah merek dagang libretro."
+  },
+  "months": [
+    "Januari",
+    "Februari",
+    "Maret",
+    "April",
+    "Mei",
+    "Juni",
+    "Juli",
+    "Agustus",
+    "September",
+    "Oktober",
+    "November",
+    "Desember"
+  ],
+  "date": "{day} {month} {year}"
+}

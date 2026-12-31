@@ -1,0 +1,135 @@
+{
+  "page_title": "RetroRSX: RetroArch per PS3 con copertine, GameCube e Nintendo 64",
+  "description": "RetroRSX è un fork dell'emulatore RetroArch per PlayStation 3: 47 core, dal NES al Nintendo 64 e al GameCube, pronti a funzionare fin dal primo avvio. Copia i tuoi giochi su una chiavetta USB e ogni sistema avrà la sua lista, con le copertine scaricate mentre la scorri.",
+  "needs": "Per PS3 con firmware personalizzato (CFW) o HEN.",
+  "hero_alt": "Il menu XMB di RetroRSX su una PS3: Load Core, Load Content, PS3 Net Server, Playlists",
+  "features_lead": "Tutto quello che RetroArch sa fare su una PS3, pronto a funzionare fin dal primo avvio: i tuoi giochi in una lista per ogni sistema, con le loro copertine, e core che girano a piena velocità.",
+  "highlights": [
+    {
+      "title": "I tuoi giochi, ordinati per sistema",
+      "text": "Copia i giochi in una cartella ROMS su una chiavetta USB e ogni sistema avrà la sua lista nel menu. Sfogliale nel moderno menu Ozone, oppure passa all'XMB in stile PS3 senza uscire dal gioco.",
+      "alt": "Il menu Ozone: il menu principale accanto alle liste dei giochi PlayStation, Super Nintendo, Mega Drive e Game Boy"
+    },
+    {
+      "title": "Le copertine mentre sfogli",
+      "text": "Copertine e schermate del titolo vengono scaricate mentre scorri una lista. Niente da configurare e niente da copiare a mano sulla chiavetta.",
+      "alt": "La lista dei giochi di un sistema nel menu XMB, con la copertina di un gioco e la sua schermata del titolo"
+    },
+    {
+      "title": "L'immagine di una vecchia TV",
+      "text": "Un filtro CRT disegnato dal chip grafico della PS3 aggiunge le scanline o una maschera CRT, e le cornici riempiono le bande nere con la grafica della console. Su un vero televisore a tubo catodico, un'immagine 480i più stabile sfarfalla meno.",
+      "alt": "Un gioco NES dentro una cornice con la grafica del NES, disegnato con il filtro CRT"
+    }
+  ],
+  "more": [
+    {
+      "title": "47 core:",
+      "text": "console, portatili, cabinati arcade, computer e motori di gioco, tutti nel pacchetto completo."
+    },
+    {
+      "title": "GameCube:",
+      "text": "i dischi si avviano dalla lista dei giochi di RetroRSX, e i giochi più leggeri raggiungono la piena velocità."
+    },
+    {
+      "title": "Nintendo 64:",
+      "text": "un core tutto suo, già integrato. Nient'altro da installare."
+    },
+    {
+      "title": "PlayStation a piena velocità:",
+      "text": "un ricompilatore funzionante e un DualShock su entrambe le porte fin dall'inizio."
+    },
+    {
+      "title": "Dreamcast:",
+      "text": "un core sperimentale con ricompilatore. Serve il tuo BIOS."
+    },
+    {
+      "title": "DOS con il controller:",
+      "text": "un ricompilatore rende i giochi molte volte più veloci, e la tastiera non serve."
+    },
+    {
+      "title": "Dischi NTFS ed exFAT:",
+      "text": "giochi su dischi USB capienti, compresi i file oltre i 4 GB."
+    },
+    {
+      "title": "Giochi in rete:",
+      "text": "gioca da una condivisione ps3netsrv su un computer di casa."
+    },
+    {
+      "title": "Stati salvati e riavvolgimento:",
+      "text": "salva in qualsiasi punto, torna indietro nel gioco e riprendi da dove eri rimasto."
+    },
+    {
+      "title": "Online:",
+      "text": "Netplay, RetroAchievements, e core, file BIOS e lingue da scaricare dal menu."
+    },
+    {
+      "title": "Accanto a RetroArch:",
+      "text": "si installa a fianco della versione ufficiale, con core, impostazioni e salvataggi propri."
+    },
+    {
+      "title": "I tuoi vecchi salvataggi:",
+      "text": "i salvataggi di gioco di RetroArch PSX CE vengono recuperati all'avvio di un gioco."
+    }
+  ],
+  "screenshots": [
+    "Una cornice per ognuno dei 15 sistemi, scaricata al primo utilizzo",
+    "Il filtro CRT: disattivato, scanline e maschera CRT",
+    "Un gioco NES con il filtro CRT",
+    "Mr.Boom, il gioco gratuito del pacchetto completo, fino a 8 giocatori",
+    "Il motore di Quake II su una PS3",
+    "Schermate di test PlayStation a piena velocità"
+  ],
+  "packages": {
+    "full": {
+      "title": "Pacchetto completo",
+      "text": "Il menu e tutti i core, pronti per giocare. Consigliato."
+    },
+    "portable": {
+      "title": "Pacchetto portatile",
+      "text": "Solo il menu. Scarica i core che vuoi da Online Updater."
+    }
+  },
+  "video_play_label": "Riproduci la panoramica di RetroRSX 0.4.0",
+  "video_link_label": "Guarda la panoramica di RetroRSX 0.4.0 su YouTube",
+  "ui": {
+    "download": "Scarica",
+    "download_named": "Scarica {name}",
+    "no_release": "Ancora nessuna versione",
+    "first_release_html": "La prima versione sarà disponibile nella <a href=\"{releases}\">pagina delle versioni</a>.",
+    "version": "Versione {version}",
+    "version_released": "Versione {version}, pubblicata il {date}",
+    "all_releases": "Tutte le versioni",
+    "psx_place": "RetroRSX su PSX-Place",
+    "size": "Dimensione",
+    "new_in": "Novità della versione {version}",
+    "every_change": "Tutte le modifiche di questa versione",
+    "no_notes": "Nessuna nota per questa versione.",
+    "release_on_github": "Questa versione su GitHub",
+    "new": "Novità",
+    "see_releases": "Vedi le versioni",
+    "watch_video": "Guarda il video",
+    "see_features": "Scopri cosa fa",
+    "free": "Gratuito e open source.",
+    "what_you_get": "Cosa trovi",
+    "and_more": "E inoltre",
+    "screenshots": "Schermate",
+    "languages": "Lingue",
+    "footer_license_html": "Software libero con licenza <a href=\"{license}\">GNU GPL v3</a>; ogni core mantiene la propria licenza. <a href=\"{repo}\">Codice sorgente su GitHub</a> · <a href=\"{credits}\">Riconoscimenti</a>",
+    "footer_legal": "Non include file BIOS né giochi, a parte il gioco gratuito Mr.Boom. Una versione indipendente, non affiliata a libretro né a Sony Interactive Entertainment. RetroArch è un marchio di libretro."
+  },
+  "months": [
+    "gennaio",
+    "febbraio",
+    "marzo",
+    "aprile",
+    "maggio",
+    "giugno",
+    "luglio",
+    "agosto",
+    "settembre",
+    "ottobre",
+    "novembre",
+    "dicembre"
+  ],
+  "date": "{day} {month} {year}"
+}

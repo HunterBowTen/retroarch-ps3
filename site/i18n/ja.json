@@ -1,0 +1,135 @@
+{
+  "page_title": "RetroRSX: PS3用RetroArch、GameCubeとNintendo 64対応",
+  "description": "RetroRSXは、PlayStation 3向けのRetroArchフォークです。ファミコン (NES) からNintendo 64、GameCubeまで47個のコアを収録し、初回起動からそのまま使えるエミュレーターです。ゲームをUSBドライブにコピーするだけで機種ごとのリストができ、スクロールに合わせてパッケージ画像もダウンロードされます。",
+  "needs": "カスタムファームウェア (CFW) またはHENを導入したPS3が必要です。",
+  "hero_alt": "PS3で表示したRetroRSXのXMBメニュー: Load Core、Load Content、PS3 Net Server、Playlists",
+  "features_lead": "PS3のRetroArchでできることを、初回起動からそのまま使えるように整えました。ゲームは機種ごとのリストにパッケージ画像つきで並び、コアはフルスピードで動きます。",
+  "highlights": [
+    {
+      "title": "ゲームを機種ごとに整理",
+      "text": "USBドライブのROMSフォルダーにゲームをコピーすると、メニューに機種ごとのリストができます。モダンなOzoneメニューで眺めるのも、PS3らしいXMBに切り替えるのも、ゲームを終了せずにできます。",
+      "alt": "Ozoneメニュー: メインメニューの横にPlayStation、スーパーファミコン、メガドライブ、ゲームボーイのゲームリストが並んでいる"
+    },
+    {
+      "title": "スクロールするだけでパッケージ画像",
+      "text": "リストをスクロールしている間に、パッケージ画像とタイトル画面がダウンロードされます。設定は不要で、ドライブに手動でコピーするものもありません。",
+      "alt": "XMBメニューの機種別ゲームリスト。ゲームのパッケージ画像とタイトル画面が表示されている"
+    },
+    {
+      "title": "ブラウン管テレビの映像",
+      "text": "PS3のグラフィックチップで描画するCRTフィルターが、走査線やCRTマスクを加えます。ベゼルは左右の黒帯をゲーム機のアートワークで埋めます。本物のブラウン管テレビでは、より安定した480i映像でちらつきが減ります。",
+      "alt": "NESのアートワークに囲まれ、CRTフィルターで描画されたNESのゲーム"
+    }
+  ],
+  "more": [
+    {
+      "title": "47個のコア:",
+      "text": "据え置き機、携帯機、アーケード、パソコン、ゲームエンジン。すべてフルパッケージに入っています。"
+    },
+    {
+      "title": "ゲームキューブ:",
+      "text": "ディスクはRetroRSXのゲームリストから起動でき、軽めのゲームはフルスピードで動きます。"
+    },
+    {
+      "title": "Nintendo 64:",
+      "text": "専用のコアを内蔵。ほかに何もインストールする必要はありません。"
+    },
+    {
+      "title": "PlayStationをフルスピードで:",
+      "text": "リコンパイラーが動作し、最初から両方のポートでDualShockが使えます。"
+    },
+    {
+      "title": "Dreamcast:",
+      "text": "リコンパイラーを備えた実験的なコアです。BIOSはご自身で用意してください。"
+    },
+    {
+      "title": "コントローラーでDOS:",
+      "text": "リコンパイラーでゲームが何倍も速くなり、キーボードも不要です。"
+    },
+    {
+      "title": "NTFSとexFATのドライブ:",
+      "text": "大容量のUSBドライブからゲームを遊べます。4 GBを超えるファイルにも対応。"
+    },
+    {
+      "title": "ネットワーク経由でゲーム:",
+      "text": "自宅のパソコンのps3netsrv共有からそのまま遊べます。"
+    },
+    {
+      "title": "ステートセーブと巻き戻し:",
+      "text": "どこでもセーブ、巻き戻し、前回の続きから再開。"
+    },
+    {
+      "title": "オンライン:",
+      "text": "Netplay、RetroAchievementsに対応。コア、BIOSファイル、言語もメニューからダウンロードできます。"
+    },
+    {
+      "title": "RetroArchと共存:",
+      "text": "公式版とは別にインストールされ、コア、設定、セーブデータも独立しています。"
+    },
+    {
+      "title": "これまでのセーブデータ:",
+      "text": "RetroArch PSX CEのゲーム内セーブは、ゲームを起動すると自動で引き継がれます。"
+    }
+  ],
+  "screenshots": [
+    "15機種それぞれのベゼル。初回使用時にダウンロードされます",
+    "CRTフィルター: オフ、走査線、CRTマスク",
+    "CRTフィルターをかけたNESのゲーム",
+    "フルパッケージに入っている無料ゲームMr.Boom。最大8人で遊べます",
+    "PS3で動くQuake IIエンジン",
+    "フルスピードで動くPlayStationのテストパターン"
+  ],
+  "packages": {
+    "full": {
+      "title": "フルパッケージ",
+      "text": "メニューとすべてのコア入りで、すぐに遊べます。おすすめ。"
+    },
+    "portable": {
+      "title": "ポータブルパッケージ",
+      "text": "メニューのみ。必要なコアはOnline Updaterからダウンロードします。"
+    }
+  },
+  "video_play_label": "RetroRSX 0.4.0の紹介動画を再生",
+  "video_link_label": "RetroRSX 0.4.0の紹介動画をYouTubeで見る",
+  "ui": {
+    "download": "ダウンロード",
+    "download_named": "{name}をダウンロード",
+    "no_release": "まだリリースはありません",
+    "first_release_html": "最初のバージョンは<a href=\"{releases}\">リリースページ</a>で公開されます。",
+    "version": "バージョン {version}",
+    "version_released": "バージョン {version}、{date}リリース",
+    "all_releases": "すべてのリリース",
+    "psx_place": "PSX-PlaceのRetroRSX",
+    "size": "サイズ",
+    "new_in": "{version}の新機能",
+    "every_change": "このバージョンのすべての変更点",
+    "no_notes": "このバージョンのリリースノートはありません。",
+    "release_on_github": "GitHubでこのリリースを見る",
+    "new": "新着",
+    "see_releases": "リリースを見る",
+    "watch_video": "動画を見る",
+    "see_features": "機能を見る",
+    "free": "無料のオープンソースです。",
+    "what_you_get": "主な機能",
+    "and_more": "さらに",
+    "screenshots": "スクリーンショット",
+    "languages": "言語",
+    "footer_license_html": "<a href=\"{license}\">GNU GPL v3</a>で公開されているフリーソフトウェアです。各コアにはそれぞれのライセンスが適用されます。<a href=\"{repo}\">GitHubのソースコード</a> · <a href=\"{credits}\">クレジット</a>",
+    "footer_legal": "無料のMr.Boomを除き、BIOSファイルやゲームは含まれていません。独自のビルドであり、libretroおよびSony Interactive Entertainmentとは関係ありません。RetroArchはlibretroの商標です。"
+  },
+  "months": [
+    "1月",
+    "2月",
+    "3月",
+    "4月",
+    "5月",
+    "6月",
+    "7月",
+    "8月",
+    "9月",
+    "10月",
+    "11月",
+    "12月"
+  ],
+  "date": "{year}年{month}{day}日"
+}

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="${lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,6 +8,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0d0a1c">
 <link rel="canonical" href="${site_url}">
+${alternates}
 <link rel="icon" type="image/png" sizes="192x192" href="favicon.png">
 <link rel="apple-touch-icon" href="favicon.png">
 <link rel="stylesheet" href="style.css">
@@ -20,6 +21,9 @@
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="720">
 <meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+${app_schema}
+</script>
 </head>
 <body>
 <main>
@@ -38,7 +42,7 @@ ${features}
 
 
 <section id="download" class="card">
-<h2>Download</h2>
+<h2>${download_title}</h2>
 ${download}
 </section>
 
@@ -50,8 +54,9 @@ ${readme}
 </main>
 
 <footer>
-  <p>Free software under the <a href="${license_url}">GNU GPL v3</a>; each core keeps its own licence. <a href="${repo_url}">Source on GitHub</a> · <a href="${credits_url}">Credits</a></p>
-  <p>It comes with no BIOS files and no games, apart from the free Mr.Boom. An independent build, not affiliated with libretro or Sony Interactive Entertainment. RetroArch is a trademark of libretro.</p>
+  <p>${footer_license}</p>
+  <p>${footer_legal}</p>
+  ${languages}
 </footer>
 </body>
 </html>

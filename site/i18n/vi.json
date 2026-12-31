@@ -1,0 +1,135 @@
+{
+  "page_title": "RetroRSX: RetroArch cho PS3, có ảnh bìa, GameCube và Nintendo 64",
+  "description": "RetroRSX là một bản fork của RetroArch dành cho PlayStation 3: trình giả lập với 47 core, từ NES đến Nintendo 64 và GameCube, được thiết lập sẵn để chạy ngay từ lần mở đầu tiên. Chép game vào ổ USB là mỗi hệ máy có danh sách riêng, ảnh bìa được tải về khi bạn cuộn.",
+  "needs": "Dành cho PS3 chạy firmware tùy chỉnh (CFW) hoặc HEN.",
+  "hero_alt": "Menu XMB của RetroRSX trên PS3: Load Core, Load Content, PS3 Net Server, Playlists",
+  "features_lead": "Mọi thứ RetroArch làm được trên PS3, thiết lập sẵn để chạy ngay từ lần mở đầu tiên: game xếp thành danh sách theo từng hệ máy, có ảnh bìa, và các core chạy đủ tốc độ.",
+  "highlights": [
+    {
+      "title": "Game của bạn, xếp theo hệ máy",
+      "text": "Chép game vào thư mục ROMS trên ổ USB, mỗi hệ máy sẽ có danh sách riêng trong menu. Duyệt game bằng menu Ozone hiện đại, hoặc chuyển sang XMB kiểu PS3 mà không cần thoát game.",
+      "alt": "Menu Ozone: Main Menu bên cạnh danh sách game PlayStation, Super Nintendo, Mega Drive và Game Boy"
+    },
+    {
+      "title": "Ảnh bìa hiện ra khi bạn duyệt",
+      "text": "Ảnh bìa và màn hình tiêu đề được tải về trong lúc bạn cuộn danh sách. Không cần thiết lập gì, cũng không phải tự chép gì vào ổ.",
+      "alt": "Danh sách game của một hệ máy trong menu XMB, kèm ảnh bìa và màn hình tiêu đề của game"
+    },
+    {
+      "title": "Hình ảnh như TV đời cũ",
+      "text": "Bộ lọc CRT do chip đồ họa của PS3 vẽ sẽ thêm các đường quét hoặc mặt nạ CRT, còn viền máy lấp hai dải đen bằng hình ảnh của chính hệ máy đó. Trên TV bóng đèn hình thật, hình 480i ổn định hơn nên ít nhấp nháy hơn.",
+      "alt": "Một game NES nằm trong khung hình NES, hiển thị với bộ lọc CRT"
+    }
+  ],
+  "more": [
+    {
+      "title": "47 core:",
+      "text": "máy console, máy cầm tay, máy thùng, máy tính và game engine, tất cả có sẵn trong gói đầy đủ."
+    },
+    {
+      "title": "GameCube:",
+      "text": "đĩa game mở ngay từ danh sách game của RetroRSX, các game nhẹ chạy đủ tốc độ."
+    },
+    {
+      "title": "Nintendo 64:",
+      "text": "có core riêng, tích hợp sẵn. Không cần cài thêm gì."
+    },
+    {
+      "title": "PlayStation đủ tốc độ:",
+      "text": "recompiler hoạt động tốt, và DualShock ở cả hai cổng ngay từ đầu."
+    },
+    {
+      "title": "Dreamcast:",
+      "text": "core thử nghiệm có recompiler. Bạn cần tự chuẩn bị BIOS."
+    },
+    {
+      "title": "DOS bằng tay cầm:",
+      "text": "recompiler giúp game chạy nhanh hơn nhiều lần, không cần bàn phím."
+    },
+    {
+      "title": "Ổ NTFS và exFAT:",
+      "text": "chơi game từ ổ USB dung lượng lớn, kể cả file trên 4 GB."
+    },
+    {
+      "title": "Game qua mạng:",
+      "text": "chơi từ thư mục chia sẻ ps3netsrv trên máy tính ở nhà."
+    },
+    {
+      "title": "Save state và tua lại:",
+      "text": "lưu ở bất cứ đâu, tua ngược, và chơi tiếp từ chỗ đang dở."
+    },
+    {
+      "title": "Trực tuyến:",
+      "text": "Netplay, RetroAchievements, cùng core, file BIOS và ngôn ngữ tải ngay trong menu."
+    },
+    {
+      "title": "Song song với RetroArch:",
+      "text": "cài bên cạnh bản chính thức, với core, thiết lập và file save riêng."
+    },
+    {
+      "title": "File save cũ của bạn:",
+      "text": "save trong game từ RetroArch PSX CE được nhận lại khi bạn mở game."
+    }
+  ],
+  "screenshots": [
+    "Viền máy riêng cho từng hệ trong 15 hệ máy, tải về ở lần dùng đầu tiên",
+    "Bộ lọc CRT: tắt, đường quét và mặt nạ CRT",
+    "Một game NES với bộ lọc CRT",
+    "Mr.Boom, game miễn phí trong gói đầy đủ, cho tối đa 8 người chơi",
+    "Engine Quake II trên PS3",
+    "Mẫu thử PlayStation chạy đủ tốc độ"
+  ],
+  "packages": {
+    "full": {
+      "title": "Gói đầy đủ",
+      "text": "Menu và toàn bộ core, sẵn sàng để chơi. Nên dùng."
+    },
+    "portable": {
+      "title": "Gói gọn nhẹ",
+      "text": "Chỉ có menu. Tải những core bạn cần từ Online Updater."
+    }
+  },
+  "video_play_label": "Phát video giới thiệu RetroRSX 0.4.0",
+  "video_link_label": "Xem video giới thiệu RetroRSX 0.4.0 trên YouTube",
+  "ui": {
+    "download": "Tải về",
+    "download_named": "Tải {name}",
+    "no_release": "Chưa có bản phát hành",
+    "first_release_html": "Phiên bản đầu tiên sẽ có trên <a href=\"{releases}\">trang Releases</a>.",
+    "version": "Phiên bản {version}",
+    "version_released": "Phiên bản {version}, phát hành ngày {date}",
+    "all_releases": "Tất cả bản phát hành",
+    "psx_place": "RetroRSX trên PSX-Place",
+    "size": "Dung lượng",
+    "new_in": "Có gì mới trong {version}",
+    "every_change": "Mọi thay đổi trong phiên bản này",
+    "no_notes": "Phiên bản này chưa có ghi chú.",
+    "release_on_github": "Bản phát hành này trên GitHub",
+    "new": "Mới",
+    "see_releases": "Xem các bản phát hành",
+    "watch_video": "Xem video",
+    "see_features": "Xem các tính năng",
+    "free": "Miễn phí và mã nguồn mở.",
+    "what_you_get": "Bạn có gì",
+    "and_more": "Và còn nữa",
+    "screenshots": "Ảnh chụp màn hình",
+    "languages": "Ngôn ngữ",
+    "footer_license_html": "Phần mềm tự do theo giấy phép <a href=\"{license}\">GNU GPL v3</a>; mỗi core giữ giấy phép riêng. <a href=\"{repo}\">Mã nguồn trên GitHub</a> · <a href=\"{credits}\">Ghi công</a>",
+    "footer_legal": "Không kèm file BIOS hay game nào, ngoài game miễn phí Mr.Boom. Đây là bản dựng độc lập, không liên kết với libretro hay Sony Interactive Entertainment. RetroArch là nhãn hiệu của libretro."
+  },
+  "months": [
+    "tháng 1",
+    "tháng 2",
+    "tháng 3",
+    "tháng 4",
+    "tháng 5",
+    "tháng 6",
+    "tháng 7",
+    "tháng 8",
+    "tháng 9",
+    "tháng 10",
+    "tháng 11",
+    "tháng 12"
+  ],
+  "date": "{day} {month}, {year}"
+}

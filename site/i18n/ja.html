@@ -1,0 +1,34 @@
+<!-- The README's sections "Play your first game" and "Guides", translated from source 3d76dabc8de1d48b -->
+<div class="markdown-heading"><h2 id="play-your-first-game" class="heading-element">最初のゲームを遊ぶ</h2></div>
+<p>自作ソフトのパッケージをインストールできるPS3が必要です。カスタムファームウェア (CFW) とHENのどちらにも対応しています。</p>
+<ul>
+<li>
+<strong>フルパッケージ</strong> (約250 MB) には、47個のコアすべてとMr.Boomが入っています。</li>
+<li>
+<strong><a href="https://github.com/HunterBowTen/retroarch-ps3/releases/latest/download/retrorsx-0.4.0-portable.pkg">ポータブルパッケージ</a></strong> (約10 MB) はメニューのみです。<a href="docs/online.md#core-downloader">コアは必要なときにダウンロード</a>できます。</li>
+</ul>
+<p>アップデートの前に、<a href="docs/updating.md#back-up-first">セーブデータをバックアップ</a>してください。</p>
+<ol>
+<li>フルパッケージをFAT32のUSBドライブのルートにコピーし、PS3に接続します。</li>
+<li>XMBで <strong>Game → Package Manager → Install Package Files → Standard</strong> を開き、パッケージを選びます。</li>
+<li>XMBの <strong>Game</strong> の列から <strong>RetroRSX</strong> を起動し、<strong>Load Core → Mr.Boom (Bomberman)</strong>、続けて <strong>Start Core</strong> を選びます。</li>
+<li><strong>L3 + R3</strong> を同時に押すと、Quick Menuが開きます。</li>
+</ol>
+<p>自分のゲームを追加するには、ドライブの<a href="docs/usb-drives.md#folder-layout">機種ごとのフォルダー</a>にコピーします
+(例: <code>ROMS/nes/Example.nes</code>)。次に
+<strong>Settings → Playlists → Manage Playlists → Refresh All Playlists</strong> を選びます。
+それ以降は、機種のリストの先頭にある <strong>Refresh Playlist</strong> で、その機種の新しいゲームが追加されます。
+機種によっては<a href="docs/bios.md">BIOSファイル</a>も必要です。</p>
+
+<div class="markdown-heading"><h2 id="guides" class="heading-element">ガイド</h2></div>
+<ul>
+<li>
+<a href="docs/installing.md">インストールとファイルの場所</a> · <a href="docs/usb-drives.md">USBドライブ</a> · <a href="docs/ps3netsrv.md">PS3 Net Server</a> · <a href="docs/nintendo-64.md">Nintendo 64</a> · <a href="docs/updating.md">アップデートとバックアップ</a>
+</li>
+<li>
+<a href="docs/playing-games.md">操作とセーブ</a> · <a href="docs/configuring.md">設定</a> · <a href="docs/online.md">Netplayとダウンロード</a> · <a href="docs/troubleshooting.md">トラブルシューティング</a>
+</li>
+<li>
+<a href="CONTRIBUTING.md">開発に参加する</a> · <a href="docs/building.md">ソースからビルド</a> · <a href="docs/patches.md">PS3向けパッチ</a> · <a href="docs/ps3-test-checklist.md">テストチェックリスト</a> · <a href="docs/releasing.md">リリース手順</a>
+</li>
+</ul>

@@ -1,0 +1,135 @@
+{
+  "page_title": "RetroRSX: RetroArch für PS3 mit Covern, GameCube und Nintendo 64",
+  "description": "RetroRSX ist ein Fork von RetroArch für die PlayStation 3: 47 Cores, vom NES bis zum Nintendo 64 und zum GameCube, fertig eingerichtet ab dem ersten Start. Kopiere deine Spiele auf ein USB-Laufwerk, und jedes System bekommt seine eigene Liste. Die Cover werden beim Scrollen geladen.",
+  "needs": "Für eine PS3 mit Custom Firmware (CFW) oder HEN.",
+  "hero_alt": "Das XMB-Menü von RetroRSX auf einer PS3: Load Core, Load Content, PS3 Net Server, Playlists",
+  "features_lead": "Alles, was RetroArch auf der PS3 kann, fertig eingerichtet ab dem ersten Start: deine Spiele in einer Liste pro System, mit Covern, und Cores, die in voller Geschwindigkeit laufen.",
+  "highlights": [
+    {
+      "title": "Deine Spiele, nach System sortiert",
+      "text": "Kopiere deine Spiele in einen ROMS-Ordner auf einem USB-Laufwerk, und jedes System bekommt im Menü seine eigene Liste. Stöbere im modernen Ozone-Menü oder wechsle zum XMB im PS3-Stil, ohne dein Spiel zu verlassen.",
+      "alt": "Das Ozone-Menü: das Main Menu neben den Spielelisten für PlayStation, Super Nintendo, Mega Drive und Game Boy"
+    },
+    {
+      "title": "Cover beim Stöbern",
+      "text": "Cover und Titelbilder werden geladen, während du durch eine Liste scrollst. Du musst nichts einrichten und nichts von Hand aufs Laufwerk kopieren.",
+      "alt": "Die Spieleliste eines Systems im XMB-Menü, mit dem Cover und dem Titelbild eines Spiels"
+    },
+    {
+      "title": "Das Bild eines alten Fernsehers",
+      "text": "Ein CRT-Filter, den der Grafikchip der PS3 berechnet, legt Scanlines oder eine CRT-Maske übers Bild, und Bezels füllen die schwarzen Balken mit dem Design der Konsole. Auf einem echten Röhrenfernseher flimmert ein ruhigeres 480i-Bild weniger.",
+      "alt": "Ein NES-Spiel im NES-Design, dargestellt mit dem CRT-Filter"
+    }
+  ],
+  "more": [
+    {
+      "title": "47 Cores:",
+      "text": "Konsolen, Handhelds, Arcade-Automaten, Computer und Spiele-Engines, alle im vollständigen Paket."
+    },
+    {
+      "title": "GameCube:",
+      "text": "Discs starten direkt aus der Spieleliste von RetroRSX, und anspruchslosere Spiele laufen in voller Geschwindigkeit."
+    },
+    {
+      "title": "Nintendo 64:",
+      "text": "ein eigener Core, schon eingebaut. Du musst nichts weiter installieren."
+    },
+    {
+      "title": "PlayStation in voller Geschwindigkeit:",
+      "text": "ein funktionierender Recompiler und von Anfang an ein DualShock an beiden Anschlüssen."
+    },
+    {
+      "title": "Dreamcast:",
+      "text": "ein experimenteller Core mit Recompiler. Er braucht dein eigenes BIOS."
+    },
+    {
+      "title": "DOS mit dem Controller:",
+      "text": "ein Recompiler macht Spiele um ein Vielfaches schneller, und eine Tastatur brauchst du nicht."
+    },
+    {
+      "title": "NTFS- und exFAT-Laufwerke:",
+      "text": "Spiele auf großen USB-Laufwerken, auch Dateien über 4 GB."
+    },
+    {
+      "title": "Spiele übers Netzwerk:",
+      "text": "spiele von einer ps3netsrv-Freigabe auf einem Computer bei dir zu Hause."
+    },
+    {
+      "title": "Savestates und Zurückspulen:",
+      "text": "speichere überall, spule zurück und mach dort weiter, wo du aufgehört hast."
+    },
+    {
+      "title": "Online:",
+      "text": "Netplay, RetroAchievements sowie Cores, BIOS-Dateien und Sprachen direkt aus dem Menü laden."
+    },
+    {
+      "title": "Neben RetroArch:",
+      "text": "wird neben der offiziellen Version installiert, mit eigenen Cores, Einstellungen und Spielständen."
+    },
+    {
+      "title": "Deine alten Spielstände:",
+      "text": "Spielstände aus RetroArch PSX CE werden übernommen, sobald du ein Spiel startest."
+    }
+  ],
+  "screenshots": [
+    "Ein Bezel für jedes der 15 Systeme, beim ersten Gebrauch geladen",
+    "Der CRT-Filter: aus, Scanlines und CRT-Maske",
+    "Ein NES-Spiel mit dem CRT-Filter",
+    "Mr.Boom, das kostenlose Spiel im vollständigen Paket, für bis zu 8 Spieler",
+    "Die Quake II-Engine auf einer PS3",
+    "PlayStation-Testbilder in voller Geschwindigkeit"
+  ],
+  "packages": {
+    "full": {
+      "title": "Vollständiges Paket",
+      "text": "Das Menü und alle Cores, sofort spielbereit. Empfohlen."
+    },
+    "portable": {
+      "title": "Portables Paket",
+      "text": "Nur das Menü. Lade die Cores, die du möchtest, über Online Updater."
+    }
+  },
+  "video_play_label": "Den Überblick über RetroRSX 0.4.0 abspielen",
+  "video_link_label": "Den Überblick über RetroRSX 0.4.0 auf YouTube ansehen",
+  "ui": {
+    "download": "Download",
+    "download_named": "{name} herunterladen",
+    "no_release": "Noch keine Version",
+    "first_release_html": "Die erste Version erscheint auf der <a href=\"{releases}\">Releases-Seite</a>.",
+    "version": "Version {version}",
+    "version_released": "Version {version}, veröffentlicht am {date}",
+    "all_releases": "Alle Versionen",
+    "psx_place": "RetroRSX auf PSX-Place",
+    "size": "Größe",
+    "new_in": "Neu in {version}",
+    "every_change": "Alle Änderungen in dieser Version",
+    "no_notes": "Keine Hinweise zu dieser Version.",
+    "release_on_github": "Diese Version auf GitHub",
+    "new": "Neu",
+    "see_releases": "Zu den Versionen",
+    "watch_video": "Video ansehen",
+    "see_features": "Sieh dir an, was es kann",
+    "free": "Kostenlos und Open Source.",
+    "what_you_get": "Das bekommst du",
+    "and_more": "Und noch mehr",
+    "screenshots": "Screenshots",
+    "languages": "Sprachen",
+    "footer_license_html": "Freie Software unter der <a href=\"{license}\">GNU GPL v3</a>; jeder Core behält seine eigene Lizenz. <a href=\"{repo}\">Quellcode auf GitHub</a> · <a href=\"{credits}\">Danksagungen</a>",
+    "footer_legal": "Enthält keine BIOS-Dateien und keine Spiele, abgesehen vom kostenlosen Mr.Boom. Ein unabhängiger Build, nicht verbunden mit libretro oder Sony Interactive Entertainment. RetroArch ist eine Marke von libretro."
+  },
+  "months": [
+    "Januar",
+    "Februar",
+    "März",
+    "April",
+    "Mai",
+    "Juni",
+    "Juli",
+    "August",
+    "September",
+    "Oktober",
+    "November",
+    "Dezember"
+  ],
+  "date": "{day}. {month} {year}"
+}

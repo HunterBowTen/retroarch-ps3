@@ -1,0 +1,135 @@
+{
+  "page_title": "RetroRSX: RetroArch na PS3 z okładkami, GameCube i Nintendo 64",
+  "description": "RetroRSX to fork RetroArch na PlayStation 3: 47 rdzeni, od NES po Nintendo 64 i GameCube, a wszystko działa od pierwszego uruchomienia. Skopiuj gry na dysk USB, a każdy system dostanie własną listę z okładkami pobieranymi podczas przewijania.",
+  "needs": "Na PS3 z niestandardowym oprogramowaniem (CFW) lub HEN.",
+  "hero_alt": "Menu XMB w RetroRSX na PS3: Load Core, Load Content, PS3 Net Server, Playlists",
+  "features_lead": "Wszystko, co RetroArch potrafi na PS3, i działa od pierwszego uruchomienia: gry na listach według systemów, z okładkami, i rdzenie działające z pełną prędkością.",
+  "highlights": [
+    {
+      "title": "Twoje gry, posortowane według systemów",
+      "text": "Skopiuj gry do folderu ROMS na dysku USB, a każdy system dostanie w menu własną listę. Przeglądaj je w nowoczesnym menu Ozone albo przełącz się na XMB w stylu PS3 bez wychodzenia z gry.",
+      "alt": "Menu Ozone: Main Menu obok list gier na PlayStation, Super Nintendo, Mega Drive i Game Boy"
+    },
+    {
+      "title": "Okładki pojawiają się same",
+      "text": "Okładki i ekrany tytułowe pobierają się, gdy przewijasz listę. Niczego nie trzeba ustawiać ani ręcznie kopiować na dysk.",
+      "alt": "Lista gier jednego systemu w menu XMB, z okładką gry i jej ekranem tytułowym"
+    },
+    {
+      "title": "Obraz jak ze starego telewizora",
+      "text": "Filtr CRT rysowany przez układ graficzny PS3 dodaje linie skanowania albo maskę CRT, a ramki wypełniają czarne pasy grafiką konsoli. Na prawdziwym telewizorze kineskopowym stabilniejszy obraz 480i mniej migocze.",
+      "alt": "Gra na NES w ramce z grafiką NES, z filtrem CRT"
+    }
+  ],
+  "more": [
+    {
+      "title": "47 rdzeni:",
+      "text": "konsole, konsole przenośne, automaty arcade, komputery i silniki gier, wszystko w pełnym pakiecie."
+    },
+    {
+      "title": "GameCube:",
+      "text": "płyty uruchamiasz z listy gier RetroRSX, a lżejsze gry działają z pełną prędkością."
+    },
+    {
+      "title": "Nintendo 64:",
+      "text": "własny, wbudowany rdzeń. Niczego więcej nie trzeba instalować."
+    },
+    {
+      "title": "PlayStation z pełną prędkością:",
+      "text": "działający rekompilator i DualShock w obu portach od samego początku."
+    },
+    {
+      "title": "Dreamcast:",
+      "text": "eksperymentalny rdzeń z rekompilatorem. Wymaga twojego własnego BIOS-u."
+    },
+    {
+      "title": "DOS na padzie:",
+      "text": "dzięki rekompilatorowi gry działają wielokrotnie szybciej, a klawiatura nie jest potrzebna."
+    },
+    {
+      "title": "Dyski NTFS i exFAT:",
+      "text": "gry na dużych dyskach USB, także pliki powyżej 4 GB."
+    },
+    {
+      "title": "Gry przez sieć:",
+      "text": "graj z udziału ps3netsrv na domowym komputerze."
+    },
+    {
+      "title": "Zapis stanu i cofanie:",
+      "text": "zapisuj w dowolnym momencie, cofaj rozgrywkę i wracaj tam, gdzie skończyłeś."
+    },
+    {
+      "title": "Online:",
+      "text": "Netplay, RetroAchievements oraz rdzenie, pliki BIOS i języki pobierane prosto z menu."
+    },
+    {
+      "title": "Obok RetroArch:",
+      "text": "instaluje się obok oficjalnej wersji, z własnymi rdzeniami, ustawieniami i zapisami."
+    },
+    {
+      "title": "Twoje stare zapisy:",
+      "text": "zapisy gier z RetroArch PSX CE są wczytywane, gdy uruchamiasz grę."
+    }
+  ],
+  "screenshots": [
+    "Ramka dla każdego z 15 systemów, pobierana przy pierwszym użyciu",
+    "Filtr CRT: wyłączony, linie skanowania i maska CRT",
+    "Gra na NES z filtrem CRT",
+    "Mr.Boom, darmowa gra z pełnego pakietu, nawet dla 8 graczy",
+    "Silnik Quake II na PS3",
+    "Obrazy testowe PlayStation z pełną prędkością"
+  ],
+  "packages": {
+    "full": {
+      "title": "Pełny pakiet",
+      "text": "Menu i wszystkie rdzenie, gotowe do gry. Polecamy."
+    },
+    "portable": {
+      "title": "Pakiet przenośny",
+      "text": "Samo menu. Potrzebne rdzenie pobierzesz przez Online Updater."
+    }
+  },
+  "video_play_label": "Odtwórz przegląd RetroRSX 0.4.0",
+  "video_link_label": "Obejrzyj przegląd RetroRSX 0.4.0 na YouTube",
+  "ui": {
+    "download": "Pobierz",
+    "download_named": "Pobierz {name}",
+    "no_release": "Nie ma jeszcze żadnego wydania",
+    "first_release_html": "Pierwsza wersja pojawi się na <a href=\"{releases}\">stronie wydań</a>.",
+    "version": "Wersja {version}",
+    "version_released": "Wersja {version}, wydana {date}",
+    "all_releases": "Wszystkie wydania",
+    "psx_place": "RetroRSX na PSX-Place",
+    "size": "Rozmiar",
+    "new_in": "Co nowego w {version}",
+    "every_change": "Wszystkie zmiany w tej wersji",
+    "no_notes": "Brak informacji o tej wersji.",
+    "release_on_github": "To wydanie na GitHub",
+    "new": "Nowość",
+    "see_releases": "Zobacz wydania",
+    "watch_video": "Obejrzyj wideo",
+    "see_features": "Zobacz, co potrafi",
+    "free": "Za darmo, z otwartym kodem źródłowym.",
+    "what_you_get": "Co dostajesz",
+    "and_more": "I nie tylko",
+    "screenshots": "Zrzuty ekranu",
+    "languages": "Języki",
+    "footer_license_html": "Wolne oprogramowanie na licencji <a href=\"{license}\">GNU GPL v3</a>; każdy rdzeń ma własną licencję. <a href=\"{repo}\">Kod źródłowy na GitHub</a> · <a href=\"{credits}\">Podziękowania</a>",
+    "footer_legal": "W zestawie nie ma plików BIOS ani gier, poza darmową Mr.Boom. To niezależna kompilacja, niepowiązana z libretro ani Sony Interactive Entertainment. RetroArch jest znakiem towarowym libretro."
+  },
+  "months": [
+    "stycznia",
+    "lutego",
+    "marca",
+    "kwietnia",
+    "maja",
+    "czerwca",
+    "lipca",
+    "sierpnia",
+    "września",
+    "października",
+    "listopada",
+    "grudnia"
+  ],
+  "date": "{day} {month} {year}"
+}

@@ -1,0 +1,135 @@
+{
+  "page_title": "RetroRSX: PS3용 RetroArch, GameCube와 Nintendo 64 지원",
+  "description": "RetroRSX는 PlayStation 3용 RetroArch 포크입니다. NES부터 Nintendo 64, GameCube까지 47개의 코어를 담았고, 처음 실행할 때부터 바로 쓸 수 있는 에뮬레이터입니다. 게임을 USB 드라이브에 복사하면 기종별 목록이 만들어지고, 스크롤하는 동안 박스 아트도 내려받습니다.",
+  "needs": "커스텀 펌웨어(CFW) 또는 HEN이 설치된 PS3가 필요합니다.",
+  "hero_alt": "PS3에서 본 RetroRSX의 XMB 메뉴: Load Core, Load Content, PS3 Net Server, Playlists",
+  "features_lead": "PS3에서 RetroArch로 할 수 있는 모든 것을 처음 실행할 때부터 바로 쓸 수 있게 준비했습니다. 게임은 기종별 목록에 커버와 함께 정리되고, 코어는 제 속도로 돌아갑니다.",
+  "highlights": [
+    {
+      "title": "기종별로 정리되는 내 게임",
+      "text": "USB 드라이브의 ROMS 폴더에 게임을 복사하면 메뉴에 기종별 목록이 생깁니다. 현대적인 Ozone 메뉴로 둘러보거나, 게임을 끄지 않고 PS3 스타일의 XMB로 바꿀 수 있어요.",
+      "alt": "Ozone 메뉴: 메인 메뉴 옆에 PlayStation, Super Nintendo, Mega Drive, Game Boy 게임 목록이 있는 화면"
+    },
+    {
+      "title": "둘러보는 동안 채워지는 박스 아트",
+      "text": "목록을 스크롤하는 동안 커버와 타이틀 화면을 내려받습니다. 따로 설정할 것도, 드라이브에 직접 복사할 것도 없어요.",
+      "alt": "XMB 메뉴의 기종별 게임 목록. 게임 커버와 타이틀 화면이 함께 보인다"
+    },
+    {
+      "title": "옛날 TV의 화면 그대로",
+      "text": "PS3의 그래픽 칩으로 그리는 CRT 필터가 스캔라인이나 CRT 마스크를 더하고, 베젤은 양옆의 검은 여백을 게임기 아트워크로 채워 줍니다. 실제 브라운관 TV에서는 더 안정적인 480i 화면으로 깜빡임이 줄어듭니다.",
+      "alt": "NES 아트워크 안에서 CRT 필터로 그린 NES 게임"
+    }
+  ],
+  "more": [
+    {
+      "title": "47개의 코어:",
+      "text": "거치형 게임기, 휴대용 게임기, 아케이드, 컴퓨터, 게임 엔진까지 모두 풀 패키지에 들어 있습니다."
+    },
+    {
+      "title": "GameCube:",
+      "text": "디스크를 RetroRSX의 게임 목록에서 바로 실행하고, 가벼운 게임은 제 속도로 돌아갑니다."
+    },
+    {
+      "title": "Nintendo 64:",
+      "text": "전용 코어가 내장되어 있어요. 따로 설치할 것이 없습니다."
+    },
+    {
+      "title": "제 속도로 즐기는 PlayStation:",
+      "text": "리컴파일러가 동작하고, 처음부터 두 포트 모두 DualShock으로 설정되어 있습니다."
+    },
+    {
+      "title": "Dreamcast:",
+      "text": "리컴파일러를 갖춘 실험적인 코어입니다. BIOS는 직접 준비해야 합니다."
+    },
+    {
+      "title": "컨트롤러로 즐기는 DOS:",
+      "text": "리컴파일러 덕분에 게임이 몇 배나 빨라지고, 키보드도 필요 없습니다."
+    },
+    {
+      "title": "NTFS와 exFAT 드라이브:",
+      "text": "대용량 USB 드라이브의 게임도, 4 GB가 넘는 파일도 문제없습니다."
+    },
+    {
+      "title": "네트워크로 게임하기:",
+      "text": "집에 있는 컴퓨터의 ps3netsrv 공유 폴더에서 바로 플레이하세요."
+    },
+    {
+      "title": "상태 저장과 되감기:",
+      "text": "어디서든 저장하고, 뒤로 되감고, 하던 곳에서 이어서 플레이하세요."
+    },
+    {
+      "title": "온라인:",
+      "text": "Netplay와 RetroAchievements를 지원하고, 코어와 BIOS 파일, 언어를 메뉴에서 내려받을 수 있습니다."
+    },
+    {
+      "title": "RetroArch와 함께:",
+      "text": "공식 버전과 나란히 설치되며, 코어와 설정, 세이브를 따로 씁니다."
+    },
+    {
+      "title": "기존 세이브:",
+      "text": "RetroArch PSX CE의 게임 내 세이브는 게임을 시작할 때 자동으로 가져옵니다."
+    }
+  ],
+  "screenshots": [
+    "15개 기종 각각의 베젤. 처음 사용할 때 내려받습니다",
+    "CRT 필터: 끔, 스캔라인, CRT 마스크",
+    "CRT 필터를 적용한 NES 게임",
+    "풀 패키지에 들어 있는 무료 게임 Mr.Boom. 최대 8명까지 즐길 수 있습니다",
+    "PS3에서 돌아가는 Quake II 엔진",
+    "제 속도로 돌아가는 PlayStation 테스트 패턴"
+  ],
+  "packages": {
+    "full": {
+      "title": "풀 패키지",
+      "text": "메뉴와 모든 코어가 들어 있어 바로 플레이할 수 있습니다. 추천."
+    },
+    "portable": {
+      "title": "포터블 패키지",
+      "text": "메뉴만 들어 있습니다. 필요한 코어는 Online Updater에서 내려받으세요."
+    }
+  },
+  "video_play_label": "RetroRSX 0.4.0 소개 영상 재생",
+  "video_link_label": "YouTube에서 RetroRSX 0.4.0 소개 영상 보기",
+  "ui": {
+    "download": "다운로드",
+    "download_named": "{name} 다운로드",
+    "no_release": "아직 릴리스가 없습니다",
+    "first_release_html": "첫 버전은 <a href=\"{releases}\">릴리스 페이지</a>에 올라올 예정입니다.",
+    "version": "버전 {version}",
+    "version_released": "버전 {version}, {date} 출시",
+    "all_releases": "모든 릴리스",
+    "psx_place": "PSX-Place의 RetroRSX",
+    "size": "크기",
+    "new_in": "{version}의 새로운 기능",
+    "every_change": "이 버전의 모든 변경 사항",
+    "no_notes": "이 버전의 릴리스 노트가 없습니다.",
+    "release_on_github": "GitHub에서 이 릴리스 보기",
+    "new": "신규",
+    "see_releases": "릴리스 보기",
+    "watch_video": "영상 보기",
+    "see_features": "기능 살펴보기",
+    "free": "무료 오픈 소스입니다.",
+    "what_you_get": "주요 기능",
+    "and_more": "그 밖에도",
+    "screenshots": "스크린샷",
+    "languages": "언어",
+    "footer_license_html": "<a href=\"{license}\">GNU GPL v3</a>에 따라 배포되는 자유 소프트웨어이며, 각 코어는 고유의 라이선스를 따릅니다. <a href=\"{repo}\">GitHub의 소스 코드</a> · <a href=\"{credits}\">크레딧</a>",
+    "footer_legal": "무료 게임 Mr.Boom 외에는 BIOS 파일이나 게임이 들어 있지 않습니다. 독립적으로 만든 빌드이며, libretro 및 Sony Interactive Entertainment와는 관련이 없습니다. RetroArch는 libretro의 상표입니다."
+  },
+  "months": [
+    "1월",
+    "2월",
+    "3월",
+    "4월",
+    "5월",
+    "6월",
+    "7월",
+    "8월",
+    "9월",
+    "10월",
+    "11월",
+    "12월"
+  ],
+  "date": "{year}년 {month} {day}일"
+}

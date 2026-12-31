@@ -1,0 +1,135 @@
+{
+  "page_title": "RetroRSX: RetroArch pro PS3 – obaly her, GameCube a Nintendo 64",
+  "description": "RetroRSX je fork emulátoru RetroArch pro PlayStation 3: 47 jader, od NES po Nintendo 64 a GameCube, nastavených tak, aby vše fungovalo od prvního spuštění. Zkopírujte hry na USB disk a každý systém dostane vlastní seznam s obaly, které se stahují při procházení.",
+  "needs": "Pro PS3 s custom firmwarem (CFW) nebo HEN.",
+  "hero_alt": "Menu XMB v RetroRSX na PS3: Load Core, Load Content, PS3 Net Server, Playlists",
+  "features_lead": "Všechno, co RetroArch na PS3 umí, nastavené tak, aby to fungovalo od prvního spuštění: hry v seznamech podle systému, s obaly, a jádra, která běží plnou rychlostí.",
+  "highlights": [
+    {
+      "title": "Vaše hry seřazené podle systému",
+      "text": "Zkopírujte hry do složky ROMS na USB disku a každý systém dostane v menu vlastní seznam. Procházejte je v moderním menu Ozone, nebo přepněte na XMB ve stylu PS3, aniž byste opustili hru.",
+      "alt": "Menu Ozone: Main Menu vedle seznamů her pro PlayStation, Super Nintendo, Mega Drive a Game Boy"
+    },
+    {
+      "title": "Obaly her při procházení",
+      "text": "Obaly a úvodní obrazovky se stahují, zatímco procházíte seznam. Nic nemusíte nastavovat ani ručně kopírovat na disk.",
+      "alt": "Seznam her jednoho systému v menu XMB s obalem hry a její úvodní obrazovkou"
+    },
+    {
+      "title": "Obraz jako na staré televizi",
+      "text": "CRT filtr, který vykresluje grafický čip PS3, přidá řádkování nebo CRT masku a rámečky vyplní černé pruhy grafikou konzole. Na skutečné CRT televizi stabilnější obraz 480i méně bliká.",
+      "alt": "Hra pro NES v rámečku s grafikou NES, vykreslená s CRT filtrem"
+    }
+  ],
+  "more": [
+    {
+      "title": "47 jader:",
+      "text": "konzole, handheldy, arkádové automaty, počítače a herní enginy, vše v plném balíčku."
+    },
+    {
+      "title": "GameCube:",
+      "text": "disky se spouštějí z vlastního seznamu her v RetroRSX a méně náročné hry běží plnou rychlostí."
+    },
+    {
+      "title": "Nintendo 64:",
+      "text": "vlastní jádro, už vestavěné. Nic dalšího instalovat nemusíte."
+    },
+    {
+      "title": "PlayStation plnou rychlostí:",
+      "text": "funkční rekompilátor a DualShock v obou portech hned od začátku."
+    },
+    {
+      "title": "Dreamcast:",
+      "text": "experimentální jádro s rekompilátorem. Potřebuje váš vlastní BIOS."
+    },
+    {
+      "title": "DOS s ovladačem:",
+      "text": "rekompilátor hry mnohonásobně zrychlí a klávesnice není potřeba."
+    },
+    {
+      "title": "Disky NTFS a exFAT:",
+      "text": "hry na velkých USB discích, včetně souborů větších než 4 GB."
+    },
+    {
+      "title": "Hry po síti:",
+      "text": "hrajte ze sdílené složky ps3netsrv na domácím počítači."
+    },
+    {
+      "title": "Uložené stavy a přetáčení:",
+      "text": "ukládejte kdekoli, vracejte hru zpět a pokračujte tam, kde jste skončili."
+    },
+    {
+      "title": "Online:",
+      "text": "Netplay, RetroAchievements a také jádra, soubory BIOS a jazyky ke stažení přímo z menu."
+    },
+    {
+      "title": "Vedle RetroArch:",
+      "text": "nainstaluje se vedle oficiální verze, s vlastními jádry, nastavením a uloženými pozicemi."
+    },
+    {
+      "title": "Vaše staré uložené pozice:",
+      "text": "uložené pozice z RetroArch PSX CE se převezmou, jakmile spustíte hru."
+    }
+  ],
+  "screenshots": [
+    "Rámeček pro každý z 15 systémů, stažený při prvním použití",
+    "CRT filtr: vypnutý, řádkování a CRT maska",
+    "Hra pro NES s CRT filtrem",
+    "Mr.Boom, bezplatná hra v plném balíčku, až pro 8 hráčů",
+    "Engine Quake II na PS3",
+    "Testovací obrazce PlayStation plnou rychlostí"
+  ],
+  "packages": {
+    "full": {
+      "title": "Plný balíček",
+      "text": "Menu a všechna jádra, připravené ke hraní. Doporučujeme."
+    },
+    "portable": {
+      "title": "Přenosný balíček",
+      "text": "Jen menu. Jádra, která chcete, si stáhnete přes Online Updater."
+    }
+  },
+  "video_play_label": "Přehrát představení RetroRSX 0.4.0",
+  "video_link_label": "Podívat se na představení RetroRSX 0.4.0 na YouTube",
+  "ui": {
+    "download": "Stáhnout",
+    "download_named": "Stáhnout {name}",
+    "no_release": "Zatím žádné vydání",
+    "first_release_html": "První verze bude na <a href=\"{releases}\">stránce s vydáními</a>.",
+    "version": "Verze {version}",
+    "version_released": "Verze {version}, vydáno {date}",
+    "all_releases": "Všechna vydání",
+    "psx_place": "RetroRSX na PSX-Place",
+    "size": "Velikost",
+    "new_in": "Novinky ve verzi {version}",
+    "every_change": "Všechny změny v této verzi",
+    "no_notes": "K této verzi nejsou žádné poznámky.",
+    "release_on_github": "Toto vydání na GitHubu",
+    "new": "Novinka",
+    "see_releases": "Zobrazit vydání",
+    "watch_video": "Přehrát video",
+    "see_features": "Podívejte se, co umí",
+    "free": "Zdarma a s otevřeným zdrojovým kódem.",
+    "what_you_get": "Co získáte",
+    "and_more": "A další",
+    "screenshots": "Snímky obrazovky",
+    "languages": "Jazyky",
+    "footer_license_html": "Svobodný software pod licencí <a href=\"{license}\">GNU GPL v3</a>; každé jádro si ponechává vlastní licenci. <a href=\"{repo}\">Zdrojový kód na GitHubu</a> · <a href=\"{credits}\">Poděkování</a>",
+    "footer_legal": "Neobsahuje žádné soubory BIOS ani hry, kromě bezplatné hry Mr.Boom. Nezávislé sestavení, které není spojeno s libretro ani se Sony Interactive Entertainment. RetroArch je ochranná známka libretro."
+  },
+  "months": [
+    "ledna",
+    "února",
+    "března",
+    "dubna",
+    "května",
+    "června",
+    "července",
+    "srpna",
+    "září",
+    "října",
+    "listopadu",
+    "prosince"
+  ],
+  "date": "{day}. {month} {year}"
+}

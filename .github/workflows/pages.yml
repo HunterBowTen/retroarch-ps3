@@ -72,3 +72,20 @@ jobs:
           done
           echo "::error::$DOWNLOADS_SITE does not serve this build"
           exit 1
+      # IndexNow: one request tells Bing, Yandex, Naver and Seznam that the page changed, in every
+      # language (the addresses of its sitemap). The key is public: the engines read it back from the
+      # site. A refusal is a warning, not a failed deploy.
+      - name: Tell the search engines that the page changed
+        run: |
+          . ./versions.env
+          key="$(tr -d '[:space:]' < _site/indexnow-key.txt)"
+          host="${DOWNLOADS_SITE#https://}"
+          body="$(grep -o '<loc>[^<]*</loc>' _site/sitemap.xml | sed -e 's/<[^>]*>//g' | jq -R . |
+            jq -s --arg host "${host%%/*}" --arg key "$key" --arg site "$DOWNLOADS_SITE" \
+              '{host: $host, key: $key, keyLocation: ($site + "/indexnow-key.txt"), urlList: .}')"
+          status="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 https://api.indexnow.org/indexnow \
+            -H 'Content-Type: application/json; charset=utf-8' -d "$body")" || status="no answer"
+          case "$status" in
+            200|202) echo "IndexNow took the page's addresses ($status)" ;;
+            *) echo "::warning::IndexNow answered $status for $DOWNLOADS_SITE/" ;;
+          esac

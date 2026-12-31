@@ -1,0 +1,135 @@
+{
+  "page_title": "RetroRSX: RetroArch voor PS3 met covers, GameCube en Nintendo 64",
+  "description": "RetroRSX is een fork van RetroArch voor de PlayStation 3: 47 cores, van de NES tot de Nintendo 64 en de GameCube, zo ingesteld dat alles vanaf de eerste start werkt. Zet je games op een USB-schijf en elk systeem krijgt zijn eigen lijst, met covers die tijdens het scrollen worden gedownload.",
+  "needs": "Voor een PS3 met custom firmware (CFW) of HEN.",
+  "hero_alt": "Het XMB-menu van RetroRSX op een PS3: Load Core, Load Content, PS3 Net Server, Playlists",
+  "features_lead": "Alles wat RetroArch op een PS3 kan, zo ingesteld dat het vanaf de eerste start werkt: je games in een lijst per systeem, met hun covers, en cores die op volle snelheid draaien.",
+  "highlights": [
+    {
+      "title": "Je games, gesorteerd per systeem",
+      "text": "Zet je games in een map ROMS op een USB-schijf en elk systeem krijgt zijn eigen lijst in het menu. Blader erdoor in het moderne Ozone-menu, of schakel over naar de XMB in PS3-stijl zonder je game te verlaten.",
+      "alt": "Het Ozone-menu: het Main Menu naast de lijsten met games voor PlayStation, Super Nintendo, Mega Drive en Game Boy"
+    },
+    {
+      "title": "Covers terwijl je bladert",
+      "text": "Covers en titelschermen worden gedownload terwijl je door een lijst scrolt. Je hoeft niets in te stellen en niets met de hand naar de schijf te kopiëren.",
+      "alt": "De gamelijst van een systeem in het XMB-menu, met de cover en het titelscherm van een game"
+    },
+    {
+      "title": "Het beeld van een oude tv",
+      "text": "Een CRT-filter dat door de grafische chip van de PS3 wordt getekend, voegt scanlines of een CRT-masker toe, en bezels vullen de zwarte balken met het artwork van de console. Op een echte beeldbuis-tv flikkert een rustiger 480i-beeld minder.",
+      "alt": "Een NES-game in NES-artwork, weergegeven met het CRT-filter"
+    }
+  ],
+  "more": [
+    {
+      "title": "47 cores:",
+      "text": "consoles, handhelds, arcadekasten, computers en game-engines, allemaal in het volledige pakket."
+    },
+    {
+      "title": "GameCube:",
+      "text": "discs starten vanuit de eigen gamelijst van RetroRSX, en lichtere games halen de volle snelheid."
+    },
+    {
+      "title": "Nintendo 64:",
+      "text": "een eigen core, al ingebouwd. Je hoeft verder niets te installeren."
+    },
+    {
+      "title": "PlayStation op volle snelheid:",
+      "text": "een werkende recompiler, en vanaf het begin een DualShock in beide poorten."
+    },
+    {
+      "title": "Dreamcast:",
+      "text": "een experimentele core met een recompiler. Je hebt er je eigen BIOS voor nodig."
+    },
+    {
+      "title": "DOS met een controller:",
+      "text": "een recompiler maakt games vele malen sneller, en een toetsenbord heb je niet nodig."
+    },
+    {
+      "title": "NTFS- en exFAT-schijven:",
+      "text": "games op grote USB-schijven, ook bestanden van meer dan 4 GB."
+    },
+    {
+      "title": "Games via het netwerk:",
+      "text": "speel vanaf een ps3netsrv-share op een computer thuis."
+    },
+    {
+      "title": "Savestates en terugspoelen:",
+      "text": "sla overal op, speel achteruit en ga verder waar je gebleven was."
+    },
+    {
+      "title": "Online:",
+      "text": "Netplay, RetroAchievements, en cores, BIOS-bestanden en talen die je vanuit het menu downloadt."
+    },
+    {
+      "title": "Naast RetroArch:",
+      "text": "wordt naast de officiële versie geïnstalleerd, met eigen cores, instellingen en saves."
+    },
+    {
+      "title": "Je oude saves:",
+      "text": "saves uit RetroArch PSX CE worden overgenomen zodra je een game start."
+    }
+  ],
+  "screenshots": [
+    "Een bezel voor elk van de 15 systemen, gedownload bij het eerste gebruik",
+    "Het CRT-filter: uit, scanlines en CRT-masker",
+    "Een NES-game met het CRT-filter",
+    "Mr.Boom, de gratis game in het volledige pakket, voor maximaal 8 spelers",
+    "De Quake II-engine op een PS3",
+    "PlayStation-testbeelden op volle snelheid"
+  ],
+  "packages": {
+    "full": {
+      "title": "Volledig pakket",
+      "text": "Het menu en alle cores, klaar om te spelen. Aanbevolen."
+    },
+    "portable": {
+      "title": "Portable pakket",
+      "text": "Alleen het menu. Download de cores die je wilt via Online Updater."
+    }
+  },
+  "video_play_label": "Speel het overzicht van RetroRSX 0.4.0 af",
+  "video_link_label": "Bekijk het overzicht van RetroRSX 0.4.0 op YouTube",
+  "ui": {
+    "download": "Downloaden",
+    "download_named": "{name} downloaden",
+    "no_release": "Nog geen release",
+    "first_release_html": "De eerste versie komt op de <a href=\"{releases}\">Releases-pagina</a>.",
+    "version": "Versie {version}",
+    "version_released": "Versie {version}, uitgebracht op {date}",
+    "all_releases": "Alle releases",
+    "psx_place": "RetroRSX op PSX-Place",
+    "size": "Grootte",
+    "new_in": "Nieuw in {version}",
+    "every_change": "Alle wijzigingen in deze versie",
+    "no_notes": "Geen notities bij deze versie.",
+    "release_on_github": "Deze release op GitHub",
+    "new": "Nieuw",
+    "see_releases": "Bekijk de releases",
+    "watch_video": "Bekijk de video",
+    "see_features": "Bekijk wat het kan",
+    "free": "Gratis en open source.",
+    "what_you_get": "Wat je krijgt",
+    "and_more": "En meer",
+    "screenshots": "Screenshots",
+    "languages": "Talen",
+    "footer_license_html": "Vrije software onder de <a href=\"{license}\">GNU GPL v3</a>; elke core houdt zijn eigen licentie. <a href=\"{repo}\">Broncode op GitHub</a> · <a href=\"{credits}\">Credits</a>",
+    "footer_legal": "Er zitten geen BIOS-bestanden en geen games bij, behalve het gratis Mr.Boom. Een onafhankelijke build, niet verbonden aan libretro of Sony Interactive Entertainment. RetroArch is een handelsmerk van libretro."
+  },
+  "months": [
+    "januari",
+    "februari",
+    "maart",
+    "april",
+    "mei",
+    "juni",
+    "juli",
+    "augustus",
+    "september",
+    "oktober",
+    "november",
+    "december"
+  ],
+  "date": "{day} {month} {year}"
+}

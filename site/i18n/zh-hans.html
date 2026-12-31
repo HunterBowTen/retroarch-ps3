@@ -1,0 +1,34 @@
+<!-- The README's sections "Play your first game" and "Guides", translated from source 3d76dabc8de1d48b -->
+<div class="markdown-heading"><h2 id="play-your-first-game" class="heading-element">玩你的第一个游戏</h2></div>
+<p>你需要一台能安装自制软件包的 PS3。自制固件（CFW）和 HEN 都支持。</p>
+<ul>
+<li>
+<strong>完整包</strong>（约 250 MB）包含全部 47 个核心和 Mr.Boom。</li>
+<li>
+<strong><a href="https://github.com/HunterBowTen/retroarch-ps3/releases/latest/download/retrorsx-0.4.0-portable.pkg">便携包</a></strong>（约 10 MB）只包含菜单。需要哪个核心，再<a href="docs/online.md#core-downloader">下载核心</a>即可。</li>
+</ul>
+<p>更新之前，请先<a href="docs/updating.md#back-up-first">备份存档</a>。</p>
+<ol>
+<li>把完整包复制到 FAT32 格式 U 盘的根目录，然后把 U 盘插到 PS3 上。</li>
+<li>在 XMB 上打开 <strong>Game → Package Manager → Install Package Files → Standard</strong>，选择这个安装包。</li>
+<li>从 XMB 的 <strong>Game</strong> 栏启动 <strong>RetroRSX</strong>，选择 <strong>Load Core → Mr.Boom (Bomberman)</strong>，再选 <strong>Start Core</strong>。</li>
+<li>同时按下 <strong>L3 + R3</strong> 可打开 Quick Menu。</li>
+</ol>
+<p>想添加自己的游戏，把它们复制到 U 盘上<a href="docs/usb-drives.md#folder-layout">各平台对应的文件夹</a>里，
+例如 <code>ROMS/nes/Example.nes</code>。然后选择
+<strong>Settings → Playlists → Manage Playlists → Refresh All Playlists</strong>。
+以后只要选择某个平台列表顶部的 <strong>Refresh Playlist</strong>，就能把该平台的新游戏加进来。
+有些平台还需要 <a href="docs/bios.md">BIOS 文件</a>。</p>
+
+<div class="markdown-heading"><h2 id="guides" class="heading-element">指南</h2></div>
+<ul>
+<li>
+<a href="docs/installing.md">安装和文件位置</a> · <a href="docs/usb-drives.md">USB 存储设备</a> · <a href="docs/ps3netsrv.md">PS3 Net Server</a> · <a href="docs/nintendo-64.md">Nintendo 64</a> · <a href="docs/updating.md">更新和备份</a>
+</li>
+<li>
+<a href="docs/playing-games.md">操作和存档</a> · <a href="docs/configuring.md">设置</a> · <a href="docs/online.md">Netplay 和下载</a> · <a href="docs/troubleshooting.md">疑难解答</a>
+</li>
+<li>
+<a href="CONTRIBUTING.md">参与贡献</a> · <a href="docs/building.md">从源代码构建</a> · <a href="docs/patches.md">PS3 补丁</a> · <a href="docs/ps3-test-checklist.md">测试清单</a> · <a href="docs/releasing.md">发布流程</a>
+</li>
+</ul>

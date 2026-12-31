@@ -1,0 +1,135 @@
+{
+  "page_title": "RetroRSX : RetroArch pour PS3, jaquettes, GameCube et Nintendo 64",
+  "description": "RetroRSX est un fork de l'émulateur RetroArch pour la PlayStation 3 : 47 cœurs, de la NES à la Nintendo 64 et à la GameCube, prêts à fonctionner dès le premier lancement. Copiez vos jeux sur une clé USB : chaque système a sa propre liste, et les jaquettes se téléchargent pendant que vous la parcourez.",
+  "needs": "Pour une PS3 équipée d'un firmware personnalisé (CFW) ou de HEN.",
+  "hero_alt": "Le menu XMB de RetroRSX sur une PS3 : Load Core, Load Content, PS3 Net Server, Playlists",
+  "features_lead": "Tout ce que RetroArch sait faire sur une PS3, prêt à fonctionner dès le premier lancement : vos jeux classés dans une liste par système, avec leurs jaquettes, et des cœurs qui tournent à pleine vitesse.",
+  "highlights": [
+    {
+      "title": "Vos jeux, classés par système",
+      "text": "Copiez vos jeux dans un dossier ROMS sur une clé USB, et chaque système obtient sa propre liste dans le menu. Parcourez-les dans le menu moderne Ozone, ou passez au XMB façon PS3 sans quitter votre partie.",
+      "alt": "Le menu Ozone : le menu principal à côté des listes de jeux PlayStation, Super Nintendo, Mega Drive et Game Boy"
+    },
+    {
+      "title": "Les jaquettes au fil de la navigation",
+      "text": "Les jaquettes et les écrans-titres se téléchargent pendant que vous parcourez une liste. Rien à configurer, rien à copier à la main sur la clé.",
+      "alt": "La liste des jeux d'un système dans le menu XMB, avec la jaquette d'un jeu et son écran-titre"
+    },
+    {
+      "title": "L'image d'une télé d'époque",
+      "text": "Un filtre CRT, calculé par la puce graphique de la PS3, ajoute des lignes de balayage ou un masque CRT, et des cadres habillent les bandes noires aux couleurs de la console. Sur un vrai téléviseur à tube, une image 480i plus stable scintille moins.",
+      "alt": "Un jeu NES dans un cadre aux couleurs de la NES, affiché avec le filtre CRT"
+    }
+  ],
+  "more": [
+    {
+      "title": "47 cœurs :",
+      "text": "consoles de salon, consoles portables, bornes d'arcade, ordinateurs et moteurs de jeu, tous inclus dans le pack complet."
+    },
+    {
+      "title": "GameCube :",
+      "text": "les disques se lancent depuis la liste de jeux de RetroRSX, et les jeux les plus légers atteignent la pleine vitesse."
+    },
+    {
+      "title": "Nintendo 64 :",
+      "text": "un cœur dédié, intégré d'origine. Rien d'autre à installer."
+    },
+    {
+      "title": "La PlayStation à pleine vitesse :",
+      "text": "un recompilateur qui fonctionne, et une DualShock sur les deux ports dès le départ."
+    },
+    {
+      "title": "Dreamcast :",
+      "text": "un cœur expérimental doté d'un recompilateur. Il lui faut votre propre BIOS."
+    },
+    {
+      "title": "DOS à la manette :",
+      "text": "un recompilateur rend les jeux plusieurs fois plus rapides, et vous n'avez pas besoin de clavier."
+    },
+    {
+      "title": "Disques NTFS et exFAT :",
+      "text": "vos jeux sur de gros disques USB, fichiers de plus de 4 Go compris."
+    },
+    {
+      "title": "Jeux en réseau local :",
+      "text": "jouez depuis un partage ps3netsrv sur un ordinateur de la maison."
+    },
+    {
+      "title": "Sauvegardes instantanées et rembobinage :",
+      "text": "sauvegardez n'importe où, revenez en arrière et reprenez là où vous vous étiez arrêté."
+    },
+    {
+      "title": "En ligne :",
+      "text": "Netplay, RetroAchievements, et des cœurs, des fichiers BIOS et des langues à télécharger depuis le menu."
+    },
+    {
+      "title": "À côté de RetroArch :",
+      "text": "s'installe en parallèle de la version officielle, avec ses propres cœurs, réglages et sauvegardes."
+    },
+    {
+      "title": "Vos anciennes sauvegardes :",
+      "text": "les sauvegardes de jeu de RetroArch PSX CE sont récupérées au lancement d'un jeu."
+    }
+  ],
+  "screenshots": [
+    "Un cadre pour chacun des 15 systèmes, téléchargé à la première utilisation",
+    "Le filtre CRT : désactivé, lignes de balayage et masque CRT",
+    "Un jeu NES avec le filtre CRT",
+    "Mr.Boom, le jeu gratuit du pack complet, jusqu'à 8 joueurs",
+    "Le moteur de Quake II sur une PS3",
+    "Des mires de test PlayStation à pleine vitesse"
+  ],
+  "packages": {
+    "full": {
+      "title": "Pack complet",
+      "text": "Le menu et tous les cœurs, prêts à jouer. Recommandé."
+    },
+    "portable": {
+      "title": "Pack portable",
+      "text": "Le menu seul. Téléchargez les cœurs de votre choix depuis Online Updater."
+    }
+  },
+  "video_play_label": "Lire la présentation de RetroRSX 0.4.0",
+  "video_link_label": "Regarder la présentation de RetroRSX 0.4.0 sur YouTube",
+  "ui": {
+    "download": "Télécharger",
+    "download_named": "Télécharger {name}",
+    "no_release": "Pas encore de version",
+    "first_release_html": "La première version sera disponible sur la <a href=\"{releases}\">page des versions</a>.",
+    "version": "Version {version}",
+    "version_released": "Version {version}, sortie le {date}",
+    "all_releases": "Toutes les versions",
+    "psx_place": "RetroRSX sur PSX-Place",
+    "size": "Taille",
+    "new_in": "Nouveautés de la version {version}",
+    "every_change": "Tous les changements de cette version",
+    "no_notes": "Aucune note pour cette version.",
+    "release_on_github": "Cette version sur GitHub",
+    "new": "Nouveau",
+    "see_releases": "Voir les versions",
+    "watch_video": "Regarder la vidéo",
+    "see_features": "Découvrir les fonctionnalités",
+    "free": "Gratuit et open source.",
+    "what_you_get": "Ce que vous obtenez",
+    "and_more": "Et aussi",
+    "screenshots": "Captures d'écran",
+    "languages": "Langues",
+    "footer_license_html": "Logiciel libre sous licence <a href=\"{license}\">GNU GPL v3</a> ; chaque cœur conserve sa propre licence. <a href=\"{repo}\">Code source sur GitHub</a> · <a href=\"{credits}\">Crédits</a>",
+    "footer_legal": "Fourni sans fichiers BIOS ni jeux, à l'exception du jeu gratuit Mr.Boom. Une version indépendante, sans lien avec libretro ni Sony Interactive Entertainment. RetroArch est une marque de libretro."
+  },
+  "months": [
+    "janvier",
+    "février",
+    "mars",
+    "avril",
+    "mai",
+    "juin",
+    "juillet",
+    "août",
+    "septembre",
+    "octobre",
+    "novembre",
+    "décembre"
+  ],
+  "date": "{day} {month} {year}"
+}

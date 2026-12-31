@@ -1,0 +1,34 @@
+<!-- The README's sections "Play your first game" and "Guides", translated from source 3d76dabc8de1d48b -->
+<div class="markdown-heading"><h2 id="play-your-first-game" class="heading-element">Запустите первую игру</h2></div>
+<p>Нужна PS3, на которую можно устанавливать homebrew-пакеты. Поддерживаются и кастомная прошивка (CFW), и HEN.</p>
+<ul>
+<li>
+<strong>Полный пакет</strong> (~250 МБ) содержит все 47 ядер и Mr.Boom.</li>
+<li>
+<strong><a href="https://github.com/HunterBowTen/retroarch-ps3/releases/latest/download/retrorsx-0.4.0-portable.pkg">Портативный пакет</a></strong> (~10 МБ) содержит только меню. <a href="docs/online.md#core-downloader">Загружайте ядра</a>, когда они понадобятся.</li>
+</ul>
+<p><a href="docs/updating.md#back-up-first">Сделайте резервную копию сохранений</a> перед обновлением.</p>
+<ol>
+<li>Скопируйте полный пакет в корень USB-накопителя с FAT32 и подключите его к PS3.</li>
+<li>В XMB откройте <strong>Game → Package Manager → Install Package Files → Standard</strong> и выберите пакет.</li>
+<li>Запустите <strong>RetroRSX</strong> из столбца <strong>Game</strong> в XMB, выберите <strong>Load Core → Mr.Boom (Bomberman)</strong>, а затем <strong>Start Core</strong>.</li>
+<li>Нажмите <strong>L3 + R3</strong> одновременно, чтобы открыть Quick Menu.</li>
+</ol>
+<p>Чтобы добавить свои игры, скопируйте их в <a href="docs/usb-drives.md#folder-layout">папку нужной системы</a>
+на накопителе, например <code>ROMS/nes/Example.nes</code>. Затем выберите
+<strong>Settings → Playlists → Manage Playlists → Refresh All Playlists</strong>.
+В дальнейшем <strong>Refresh Playlist</strong> вверху списка системы добавит в него новые игры этой системы.
+Некоторым системам нужны ещё и <a href="docs/bios.md">файлы BIOS</a>.</p>
+
+<div class="markdown-heading"><h2 id="guides" class="heading-element">Руководства</h2></div>
+<ul>
+<li>
+<a href="docs/installing.md">Установка и расположение файлов</a> · <a href="docs/usb-drives.md">USB-накопители</a> · <a href="docs/ps3netsrv.md">PS3 Net Server</a> · <a href="docs/nintendo-64.md">Nintendo 64</a> · <a href="docs/updating.md">Обновления и резервные копии</a>
+</li>
+<li>
+<a href="docs/playing-games.md">Управление и сохранения</a> · <a href="docs/configuring.md">Настройки</a> · <a href="docs/online.md">Netplay и загрузки</a> · <a href="docs/troubleshooting.md">Решение проблем</a>
+</li>
+<li>
+<a href="CONTRIBUTING.md">Участие в проекте</a> · <a href="docs/building.md">Сборка из исходного кода</a> · <a href="docs/patches.md">Патчи для PS3</a> · <a href="docs/ps3-test-checklist.md">Контрольный список тестов</a> · <a href="docs/releasing.md">Выпуск релизов</a>
+</li>
+</ul>
