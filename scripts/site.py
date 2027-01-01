@@ -94,7 +94,7 @@ ICON = "assets/ICON0.PNG"
 # The google file proves to Google Search Console that the site is ours: it must stay on the site.
 # indexnow-key.txt is the IndexNow key (public by design): the pages workflow sends it to Bing, Yandex,
 # Naver and Seznam with the page's address after a deploy, and they read this file to check it.
-STATIC = ("style.css", "lightbox.js", "video.js", "favicon.png", "google13741abffe978e4e.html",
+STATIC = ("style.css", "lightbox.js", "lang.js", "video.js", "favicon.png", "google13741abffe978e4e.html",
           "indexnow-key.txt")
 # What search engines and AI assistants read about the app (schema.org's SoftwareApplication).
 APP_CATEGORY = "GameApplication"
@@ -703,14 +703,33 @@ def english_sections(readme_html):
     return [strip_section(heading_ids(section), LEFT_OUT) for section in readme_sections(readme_html).values()]
 
 
-def languages_block(folder):
-    """The list of the page's languages, in the footer. Addresses are written from the root of the site."""
+def language_links(folder):
+    """A link to the page in each language. Addresses are written from the root of the site."""
     links = []
     for other, hreflang, name in LANGUAGES:
         current = ' aria-current="true"' if other == folder else ""
         href = "./" if other == "en" else other + "/"
         links.append(f'<a href="{esc(href)}" lang="{esc(hreflang)}" hreflang="{esc(hreflang)}"{current}>{esc(name)}</a>')
-    return f'<nav class="langs" id="languages" aria-label="{ui("languages")}">\n' + "\n".join(links) + "\n</nav>"
+    return "\n".join(links)
+
+
+def languages_block(folder):
+    """The list of the page's languages, in the footer: plain links, which a search engine follows."""
+    return f'<nav class="langs" id="languages" aria-label="{ui("languages")}">\n{language_links(folder)}\n</nav>'
+
+
+GLOBE = ('<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" '
+         'stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c2.8 2.6 '
+         '4.2 5.8 4.2 9.5s-1.4 6.9-4.2 9.5c-2.8-2.6-4.2-5.8-4.2-9.5s1.4-6.9 4.2-9.5Z"/></svg>')
+
+
+def language_menu(folder):
+    """The language menu at the top of the page: the language in use, and the others under it.
+    It opens and closes without a script (details); lang.js closes it on a click beside it."""
+    name = next(name for other, _, name in LANGUAGES if other == folder)
+    return (f'<div class="topbar">\n<details class="lang-menu">\n'
+            f'<summary aria-label="{ui("languages")}: {esc(name)}">{GLOBE}<span>{esc(name)}</span></summary>\n'
+            f'<nav aria-label="{ui("languages")}">\n{language_links(folder)}\n</nav>\n</details>\n</div>')
 
 
 def alternates_block(url):
@@ -773,6 +792,7 @@ def build(readme_md, readme_html, release, notes_html, out_dir, repo=REPO):
                               repo=repo_url(repo), credits=f"{repo_url(repo)}/blob/{BRANCH}/docs/credits.md"),
             footer_legal=ui("footer_legal"),
             languages=languages_block(folder),
+            language_menu=language_menu(folder),
         )
         pages[folder] = page if is_english else in_folder(page)
     _t = english

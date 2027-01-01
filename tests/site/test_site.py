@@ -9,6 +9,8 @@ import io
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -289,6 +291,25 @@ class Languages(Build):
     def test_a_language_pages_pictures_open_in_the_viewer(self):
         with open(os.path.join(self.out, "lightbox.js"), encoding="utf-8") as f:
             self.assertIn('a[href^="../img/"]', f.read())
+
+    def test_the_language_menu_and_the_script_for_the_browsers_language(self):
+        for page, prefix in ((self.english, ""), (self.page("ja"), "../")):
+            head = page[:page.index("</head>")]
+            self.assertIn(f'<script src="{prefix}lang.js"></script>', head)   # not deferred: it runs before the page shows
+            self.assertLess(head.rindex('rel="alternate"'), head.index("lang.js"))  # and reads the versions above it
+            menu = page[page.index('<details class="lang-menu">'):page.index("</details>")]
+            self.assertLess(page.index('<details class="lang-menu">'), page.index("<h1>"))
+            self.assertEqual(len(re.findall(r'<a href="[^"]+" lang="[^"]+" hreflang="[^"]+"', menu)), len(site.LANGUAGES))
+        self.assertIn("<span>日本語</span>", self.page("ja"))
+        self.assertIn('hreflang="ja" aria-current="true">日本語</a>', self.page("ja"))
+        self.assertTrue(os.path.exists(os.path.join(self.out, "lang.js")))
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")  # a node script; CI's runners have node
+    def test_where_the_english_page_sends_a_browser(self):
+        result = subprocess.run(["node", "--test", os.path.join(os.path.dirname(os.path.abspath(__file__)), "lang.test.js")],
+                                capture_output=True, text=True, encoding="utf-8", timeout=60,
+                                env={**os.environ, "LANG_JS": os.path.join(site.TEMPLATE_DIR, "lang.js")})
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_every_page_names_the_others(self):
         for page in (self.english, self.page("ja")):

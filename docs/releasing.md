@@ -118,8 +118,11 @@ site. So every deploy carries both:
   replaces it a few minutes after the release is public.
 
 The page is written in 19 languages, the ones PKG Manager has: English at the root and each other language in
-its own folder (`/de/`, `/pt-br/`…), with a list of them in the footer. `LANGUAGES` in `scripts/site.py` names
-them. A language is two files in [site/i18n/](../site/i18n/): `<folder>.json`, the page's texts in the shape
+its own folder (`/de/`, `/pt-br/`…), with a menu of them at the top of the page and a list in the footer.
+`site/lang.js` sends a first-time visitor of the English page to their browser's language when the page has it,
+and stops once they choose a language in the menu or the footer; pages in the other languages never redirect.
+`LANGUAGES` in `scripts/site.py` names them. A language is two files in [site/i18n/](../site/i18n/):
+`<folder>.json`, the page's texts in the shape
 `english_texts()` gives, and `<folder>.html`, the README's **Play your first game** (without its notes) and
 **Guides** as HTML. RetroRSX's menu names stay in English in every language, as the menu shows them.
 

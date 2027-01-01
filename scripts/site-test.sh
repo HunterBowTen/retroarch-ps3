@@ -43,7 +43,7 @@ grep -q "0.0.2 0.0.1" "$tmp/mirror.log" || fail "--mirror did not report its ver
 # The landing page goes in beside them.
 python3 -I scripts/site.py --out "$tmp/mirror" > /dev/null
 [ -s "$tmp/mirror/index.html" ] && [ -s "$tmp/mirror/img/ICON0.PNG" ] || fail "no landing page in the site"
-rm -r "$tmp/mirror/index.html" "$tmp/mirror/img" "$tmp/mirror/style.css" "$tmp/mirror/lightbox.js" \
+rm -r "$tmp/mirror/index.html" "$tmp/mirror/img" "$tmp/mirror/style.css" "$tmp/mirror/lightbox.js" "$tmp/mirror/lang.js" \
   "$tmp/mirror/video.js" "$tmp/mirror/sitemap.xml" "$tmp"/mirror/google*.html "$tmp/mirror/favicon.png" \
   "$tmp/mirror/indexnow-key.txt"
 # The page's other languages: every folder that is not a version of the downloads.
