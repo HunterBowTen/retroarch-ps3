@@ -93,7 +93,7 @@ The core used to bring a second buffer of 34 MB for the RSX. It now draws from t
 
 ### Saves
 
-EEPROM (4 and 16 Kbit), SRAM (256 Kbit), FlashRAM, and a Controller Pak in the first controller, in RetroArch's usual
+EEPROM (4 and 16 Kbit), SRAM (256 Kbit), FlashRAM, and a Controller Pak for each controller, in RetroArch's usual
 `.srm` file (290 KB for every game, the parts in the order of Mupen64Plus-Next; swapping files with it is not tested).
 The type comes from Salsa64's table of games; the log names it.
 
@@ -102,7 +102,39 @@ The type comes from Salsa64's table of games; the log names it.
   attached: no test ROM writes to it.
 - RetroArch writes the file when the game closes. Its autosave (*SaveRAM Autosave Interval*) is off by default on the
   PS3, so a crash or a power cut loses what was saved since the start.
-- Not supported by Salsa64: SRAM of 768 Kbit and 1 Mbit. The log warns. No Rumble Pak or Transfer Pak.
+- Not supported by Salsa64: SRAM of 768 Kbit and 1 Mbit. The log warns. No Transfer Pak: the engine has one, the core doesn't use it.
+- New data goes to the end of the file's layout (`saved` in `libretro.c`). RetroArch copies a shorter file over the
+  start of the core's memory, and the first part of a longer one, so old files load in a new core and new files in an
+  old one. The clock's 8 bytes were added this way in January 2027: 296,960 bytes before, 296,968 since.
+
+### Controllers and accessories
+
+Since January 2027 the core has four controllers and a core option for what is plugged into each.
+
+- **Ports.** RetroArch tells a core which ports have a controller only if the core gives it a list of ports
+  (`SET_CONTROLLER_INFO`). A port is connected unless its *Device Type* is None or *Max Users* leaves it out. A core can't
+  ask whether a pad is really there, so a game sees four controllers, as in Mupen64Plus-Next.
+- **Defaults.** Port 1 has a Controller Pak, as before. Ports 2 to 4 are empty: a second pak makes some games ask where
+  to save.
+- **A change applies in the game, not on Restart,** as a hand would do it: games tell the player to swap the paks, and a
+  restart would lose what isn't saved. The core waits until no Controller Pak has changed for 60 fields, then leaves the
+  port empty for 30, so the game sees that the accessory is another one. A game that pauses longer than that
+  while it writes can still be interrupted, as on an N64.
+- **Rumble Pak.** The engine keeps the motor's state (`pif.rumble`); the core gives it to both motors of the pad after each
+  field. It stops them on a swap, on Restart, when the port loses its controller and when the game closes.
+
+### The cartridge's clock
+
+Salsa64 has none (at 69b4d844, its newest). Patch 0002 adds it: `rtc.c`, the Joybus commands 0x06 to 0x08 on the
+EEPROM's channel, from n64brew.dev's description. It gives the PS3's local time. A time set by the game is a
+difference to that, in the save file's last 8 bytes. The chip's 8 bytes of free memory (block 1) are left out.
+
+In RPCS3 on 2 January 2027, with the program of `n64-core-testrom.py --pads`: the four ports, each choice of the option, a port set to None, a save file
+of 0.4.0, the Controller Pak's data after a change to the Rumble Pak and back, the clock and a time set by the game.
+**Not tried:** the motors of a real pad, two or more real pads, and a real game.
+
+`scripts/n64-pads-test.sh` runs the core and `n64-core-testrom.py --pads` on a Mac and checks all of this: what a program
+sees in the ports, the motors, swaps, an old save file and the clock.
 
 ### Recompiler
 

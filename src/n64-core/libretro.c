@@ -15,6 +15,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #include <libretro.h>
 
@@ -23,6 +24,7 @@
 #include "core/n64.h"
 #include "core/rom.h"
 #include "core/rompg.h"
+#include "core/rtc.h"
 #include "core/save.h"
 #include "host/raster.h"
 #include "rsp/audio/backend.h"
@@ -101,9 +103,19 @@ static unsigned free_kb(void)
 	lv2syscall1(352, (uint64_t)(uintptr_t)&m);
 	return m.available >> 10;
 }
+/* The console's clock as its owner set it, in seconds since 1970: lv2 has UTC, the time zone and summer time apart. */
+static int64_t local_time(void)
+{
+	static u64 sec, nsec;
+	static int32_t zone, summer;  /* minutes */
+	sysGetCurrentTime(&sec, &nsec);
+	lv2syscall2(144, (uint64_t)(uintptr_t)&zone, (uint64_t)(uintptr_t)&summer);
+	return (int64_t)sec + 60 * ((int64_t)zone + summer);
+}
 #else
 static uint64_t now_us(void) { return 0; }
 static unsigned free_kb(void) { return 0; }
+static int64_t local_time(void) { return time(NULL); }
 #endif
 
 static void say(enum retro_log_level level, const char *fmt, ...)
@@ -476,16 +488,20 @@ static void rec_start(void)
 
 /* RetroArch reads this after retro_load_game and writes it to the .srm file (its autosave setting, and when
  * the game closes). The parts lie as in the Mupen64Plus-Next core. A game uses one of the cartridge's three
- * parts, its first controller's Controller Pak, or nothing. */
+ * parts, the controllers' Controller Paks, or nothing. What is added goes to the end: a shorter, older file then
+ * still loads, and the rest keeps what saves_new put there. */
 static struct {
 	uint8_t eeprom[0x800];
 	uint8_t pak[SALSA64_MEMPAK_TOTAL];
 	uint8_t sram[0x8000];
 	uint8_t flash[SALSA64_FLASH_SIZE];
+	int64_t clock;  /* seconds the cartridge's clock is ahead of the console's */
 } saved;
 static struct salsa64_save cart;
 static struct salsa64_mempak pak;
+static struct salsa64_rtc rtc;
 static bool saves_read;
+#define CLOCK_MAX (200LL * 366 * 86400)
 
 static uint8_t *cart_part(void)
 {
@@ -499,9 +515,10 @@ static void saves_new(void)
 	enum salsa64_save_type type = salsa64_save_detect(rom, SALSA64_SAVE_AUTO, &from);
 	salsa64_save_init(&cart, type);
 	salsa64_mempak_init(&pak);
-	pak.present[0] = 1;
 	memset(&saved, 0xFF, sizeof saved);
 	memcpy(saved.pak, pak.data, sizeof saved.pak);
+	saved.clock = 0;
+	salsa64_rtc_init(&rtc, local_time);
 	saves_read = false;
 	if (type != SALSA64_SAVE_NONE && cart.type == SALSA64_SAVE_NONE)
 		say(RETRO_LOG_WARN, "this game's save type (%s) isn't supported: it can't save", salsa64_save_name(type));
@@ -514,7 +531,7 @@ static void saves_attach(void)
 {
 	salsa64_save_attach(&n64.bus, &cart);
 	n64.bus.mempak = &pak;
-	n64.bus.pif.accessory[0] = SALSA64_PIF_ACCESSORY_CONTROLLER_PAK;
+	n64.bus.rtc = &rtc;
 }
 
 /* Before the first field: what the frontend read from the file. */
@@ -525,6 +542,8 @@ static void saves_from_file(void)
 	saves_read = true;
 	salsa64_save_load(&cart, cart_part(), cart.size);
 	salsa64_mempak_load(&pak, saved.pak, sizeof saved.pak);
+	if (saved.clock > -CLOCK_MAX && saved.clock < CLOCK_MAX)  /* a longer file of another core has anything here */
+		rtc.offset = saved.clock;
 }
 
 /* After each field: only what the game changed. */
@@ -538,9 +557,89 @@ static void saves_to_file(void)
 		memcpy(saved.pak, pak.data, sizeof saved.pak);
 		salsa64_mempak_flushed(&pak);
 	}
+	saved.clock = rtc.offset;
 }
 
-/* ---- pad ---- */
+/* ---- controllers and what is plugged into them ---- */
+
+#define PORTS        SALSA64_PIF_PORTS
+#define QUIET_FIELDS 60  /* without a change to a Controller Pak, before one is pulled out */
+#define EMPTY_FIELDS 30  /* between pulling out the old accessory and plugging in the new one */
+
+static const char *const accessory_keys[PORTS] = { "salsa64_pak1", "salsa64_pak2", "salsa64_pak3", "salsa64_pak4" };
+static bool plugged[PORTS] = { true, true, true, true };
+static uint8_t wanted[PORTS], empty[PORTS];
+static uint32_t quiet, pak_writes;
+static retro_set_rumble_state_t rumble_cb;
+static bool rumbling[PORTS];
+
+static void accessories_read(void)
+{
+	unsigned i;
+	for (i = 0; i < PORTS; i++) {
+		struct retro_variable var = { accessory_keys[i], NULL };
+		if (!environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) || !var.value)
+			wanted[i] = i ? SALSA64_PIF_ACCESSORY_NONE : SALSA64_PIF_ACCESSORY_CONTROLLER_PAK;
+		else
+			wanted[i] = !strcmp(var.value, "Controller Pak") ? SALSA64_PIF_ACCESSORY_CONTROLLER_PAK :
+			            !strcmp(var.value, "Rumble Pak") ? SALSA64_PIF_ACCESSORY_RUMBLE_PAK : SALSA64_PIF_ACCESSORY_NONE;
+	}
+}
+
+/* The Controller Pak's data stays in `pak` and in the save file, whatever is plugged in. */
+static void accessory_set(unsigned port, uint8_t what)
+{
+	static const char *const names[] = { "Controller Pak", "nothing", "Rumble Pak" };
+	n64.bus.pif.accessory[port] = what;
+	n64.bus.pif.rumble[port] = 0;
+	n64.bus.pif.pak_err[port] = 0;
+	pak.present[port] = what == SALSA64_PIF_ACCESSORY_CONTROLLER_PAK;
+	say(RETRO_LOG_INFO, "controller %u: %s", port + 1, names[what]);
+}
+
+static void accessories_start(void)
+{
+	unsigned i;
+	accessories_read();
+	for (i = 0; i < PORTS; i++) {
+		accessory_set(i, wanted[i]);
+		empty[i] = 0;
+	}
+	quiet = 0;
+	pak_writes = pak.writes;
+}
+
+/* A changed option is a hand that swaps the accessory: not while the game saves, and empty for a moment, so the
+ * game sees that it is another one and doesn't take a Rumble Pak for its Controller Pak. */
+static void accessories_field(void)
+{
+	unsigned i;
+	quiet = pak.writes == pak_writes ? quiet + 1 : 0;
+	pak_writes = pak.writes;
+	for (i = 0; i < PORTS; i++) {
+		if (empty[i]) {
+			if (!--empty[i])
+				accessory_set(i, wanted[i]);
+		} else if (wanted[i] != n64.bus.pif.accessory[i] && quiet >= QUIET_FIELDS) {
+			accessory_set(i, SALSA64_PIF_ACCESSORY_NONE);
+			empty[i] = EMPTY_FIELDS;
+		}
+	}
+}
+
+/* The N64's one motor is on or off. Said again twice a second while on: RetroArch stops the motors for its menu. */
+static void rumble_field(bool stop)
+{
+	unsigned i;
+	for (i = 0; i < PORTS && rumble_cb; i++) {
+		bool on = !stop && plugged[i] && n64.bus.pif.rumble[i];
+		if (on == rumbling[i] && !(on && fields % 30 == 0))
+			continue;
+		rumbling[i] = on;
+		rumble_cb(i, RETRO_RUMBLE_STRONG, on ? 0xFFFF : 0);
+		rumble_cb(i, RETRO_RUMBLE_WEAK, on ? 0xFFFF : 0);
+	}
+}
 
 static int8_t stick(int16_t v)
 {
@@ -548,7 +647,7 @@ static int8_t stick(int16_t v)
 	return (int8_t)(s < -80 ? -80 : s > 80 ? 80 : s);
 }
 
-static void read_pad(void)
+static void read_pad(unsigned port)
 {
 	static const struct { unsigned id; uint16_t button; } map[] = {
 		{ RETRO_DEVICE_ID_JOYPAD_B, SALSA64_PAD_A },         { RETRO_DEVICE_ID_JOYPAD_Y, SALSA64_PAD_B },
@@ -561,18 +660,27 @@ static void read_pad(void)
 	int16_t cx, cy;
 	size_t i;
 
+	pad.connected = plugged[port];
+	if (pad.connected) {
+		for (i = 0; i < sizeof map / sizeof map[0]; i++)
+			if (input_state_cb(port, RETRO_DEVICE_JOYPAD, 0, map[i].id))
+				pad.buttons |= map[i].button;
+		pad.x = stick(input_state_cb(port, RETRO_DEVICE_ANALOG, RETRO_DEVICE_INDEX_ANALOG_LEFT, RETRO_DEVICE_ID_ANALOG_X));
+		pad.y = (int8_t)-stick(input_state_cb(port, RETRO_DEVICE_ANALOG, RETRO_DEVICE_INDEX_ANALOG_LEFT, RETRO_DEVICE_ID_ANALOG_Y));
+		cx = input_state_cb(port, RETRO_DEVICE_ANALOG, RETRO_DEVICE_INDEX_ANALOG_RIGHT, RETRO_DEVICE_ID_ANALOG_X);
+		cy = input_state_cb(port, RETRO_DEVICE_ANALOG, RETRO_DEVICE_INDEX_ANALOG_RIGHT, RETRO_DEVICE_ID_ANALOG_Y);
+		pad.buttons |= cx < -16000 ? SALSA64_PAD_C_LEFT : cx > 16000 ? SALSA64_PAD_C_RIGHT : 0;
+		pad.buttons |= cy < -16000 ? SALSA64_PAD_C_UP : cy > 16000 ? SALSA64_PAD_C_DOWN : 0;
+	}
+	salsa64_pif_set_pad(&n64.bus, port, &pad);
+}
+
+static void read_pads(void)
+{
+	unsigned i;
 	input_poll_cb();
-	pad.connected = 1;
-	for (i = 0; i < sizeof map / sizeof map[0]; i++)
-		if (input_state_cb(0, RETRO_DEVICE_JOYPAD, 0, map[i].id))
-			pad.buttons |= map[i].button;
-	pad.x = stick(input_state_cb(0, RETRO_DEVICE_ANALOG, RETRO_DEVICE_INDEX_ANALOG_LEFT, RETRO_DEVICE_ID_ANALOG_X));
-	pad.y = (int8_t)-stick(input_state_cb(0, RETRO_DEVICE_ANALOG, RETRO_DEVICE_INDEX_ANALOG_LEFT, RETRO_DEVICE_ID_ANALOG_Y));
-	cx = input_state_cb(0, RETRO_DEVICE_ANALOG, RETRO_DEVICE_INDEX_ANALOG_RIGHT, RETRO_DEVICE_ID_ANALOG_X);
-	cy = input_state_cb(0, RETRO_DEVICE_ANALOG, RETRO_DEVICE_INDEX_ANALOG_RIGHT, RETRO_DEVICE_ID_ANALOG_Y);
-	pad.buttons |= cx < -16000 ? SALSA64_PAD_C_LEFT : cx > 16000 ? SALSA64_PAD_C_RIGHT : 0;
-	pad.buttons |= cy < -16000 ? SALSA64_PAD_C_UP : cy > 16000 ? SALSA64_PAD_C_DOWN : 0;
-	salsa64_pif_set_pad(&n64.bus, 0, &pad);
+	for (i = 0; i < PORTS; i++)
+		read_pad(i);
 }
 
 /* ---- the game file: whole in memory, or in pages from the drive ---- */
@@ -651,20 +759,32 @@ void retro_set_environment(retro_environment_t cb)
 		{ "salsa64_filter", "Picture filter; Smooth|Sharp" },
 		{ "salsa64_aspect", "Aspect ratio; 4:3|16:9" },
 		{ "salsa64_crop", "Crop the borders; Off|Small|Medium|Large" },
+		{ "salsa64_pak1", "Controller 1 accessory (changes within seconds); Controller Pak|Rumble Pak|None" },
+		{ "salsa64_pak2", "Controller 2 accessory (changes within seconds); None|Controller Pak|Rumble Pak" },
+		{ "salsa64_pak3", "Controller 3 accessory (changes within seconds); None|Controller Pak|Rumble Pak" },
+		{ "salsa64_pak4", "Controller 4 accessory (changes within seconds); None|Controller Pak|Rumble Pak" },
 		{ NULL, NULL },
 	};
+	/* Without this list RetroArch never tells the core which ports have a controller. It adds "None" itself. */
+	static const struct retro_controller_description pads[] = { { "N64 Controller", RETRO_DEVICE_JOYPAD } };
+	static const struct retro_controller_info ports[PORTS + 1] = { { pads, 1 }, { pads, 1 }, { pads, 1 }, { pads, 1 } };
 	struct retro_log_callback log;
 	environ_cb = cb;
 	if (cb(RETRO_ENVIRONMENT_GET_LOG_INTERFACE, &log))
 		log_cb = log.log;
 	cb(RETRO_ENVIRONMENT_SET_VARIABLES, (void *)vars);
+	cb(RETRO_ENVIRONMENT_SET_CONTROLLER_INFO, (void *)ports);
 }
 void retro_set_video_refresh(retro_video_refresh_t cb) { video_cb = cb; }
 void retro_set_audio_sample(retro_audio_sample_t cb) { (void)cb; }
 void retro_set_audio_sample_batch(retro_audio_sample_batch_t cb) { audio_batch_cb = cb; }
 void retro_set_input_poll(retro_input_poll_t cb) { input_poll_cb = cb; }
 void retro_set_input_state(retro_input_state_t cb) { input_state_cb = cb; }
-void retro_set_controller_port_device(unsigned port, unsigned device) { (void)port; (void)device; }
+void retro_set_controller_port_device(unsigned port, unsigned device)
+{
+	if (port < PORTS)
+		plugged[port] = device != RETRO_DEVICE_NONE;
+}
 unsigned retro_api_version(void) { return RETRO_API_VERSION; }
 unsigned retro_get_region(void) { return tv == SALSA64_TV_PAL ? RETRO_REGION_PAL : RETRO_REGION_NTSC; }
 void retro_init(void) {}
@@ -691,6 +811,7 @@ void retro_get_system_av_info(struct retro_system_av_info *info)
 void retro_unload_game(void)
 {
 	loaded = false;
+	rumble_field(true);
 #ifdef N64_REC
 	rec_stop();
 	free(rec);
@@ -715,6 +836,7 @@ static bool start(void)
 #ifdef N64_REC
 	rec_stop();
 #endif
+	rumble_field(true);
 	gfx_tasks = fields = audio_n = audio_pos = 0;
 	n64_left_out = 0;
 	left_out_said = false;
@@ -735,6 +857,7 @@ static bool start(void)
 	else
 		salsa64_bus_set_rom(&n64.bus, rom, rom_bytes);
 	saves_attach();
+	accessories_start();
 	if (!salsa64_boot_hle(&n64, SALSA64_BOOT_TV_AUTO, &info)) {
 		say(RETRO_LOG_ERROR, "could not start the game: %s", info.error ? info.error : "?");
 		return false;
@@ -750,6 +873,7 @@ static bool start(void)
 bool retro_load_game(const struct retro_game_info *game)
 {
 	enum retro_pixel_format fmt = RETRO_PIXEL_FORMAT_XRGB8888;
+	struct retro_rumble_interface rumble = { NULL };
 	if (!game || !game->path || !environ_cb(RETRO_ENVIRONMENT_SET_PIXEL_FORMAT, &fmt))
 		return false;
 	rdram  = memalign(65536, SALSA64_RDRAM_MAX);
@@ -779,6 +903,8 @@ bool retro_load_game(const struct retro_game_info *game)
 		retro_unload_game();
 		return false;
 	}
+	if (environ_cb(RETRO_ENVIRONMENT_GET_RUMBLE_INTERFACE, &rumble))
+		rumble_cb = rumble.set_rumble_state;
 	saves_new();
 	loaded = start();
 	if (!loaded)
@@ -849,14 +975,18 @@ void retro_run(void)
 		return;
 	{
 		bool changed = false;
-		if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE, &changed) && changed)
+		if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE, &changed) && changed) {
 			options_read(true);
+			accessories_read();
+		}
 	}
 	saves_from_file();
-	read_pad();
+	accessories_field();
+	read_pads();
 	t = now_us();
 	cycles += salsa64_n64_run_field(&n64);
 	t_emulate += now_us() - t;
+	rumble_field(false);
 	saves_to_file();
 	show();
 	if (audio_n) {

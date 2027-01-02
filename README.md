@@ -7,13 +7,13 @@ RetroRSX is a fork of [RetroArch](https://github.com/libretro/RetroArch) for the
 Copy your games to a USB drive and each system gets a list of its own, with box art downloaded as you scroll.
 
 - **GameCube and Nintendo 64** games start from RetroRSX's own game list. Nothing else to install.
-- **Box art and a list per system:** browse in the Ozone menu, or switch to the PS3-style XMB menu without leaving your game.
+- **Box art and a list per system:** browse in the Ozone menu, or switch to the PS3-style XMB menu or the light text menu, RGUI, without leaving your game.
 - **DOS games on the PS3 controller,** many times faster than before. No keyboard needed.
 - **Large drives and your home network:** games on NTFS and exFAT drives, files over 4 GB included, or on a computer at home.
 - **The picture of an old TV:** a CRT filter, bezels for 15 systems, and a steadier picture on a real tube TV.
 - **Beside the official RetroArch:** RetroRSX installs next to it and keeps its cores, settings and saves separate.
 
-**[Download 0.4.0 (full)][pkg]** · [Release notes][app_latest] · [Supported systems](docs/cores.md) · [Features](docs/features.md) · [Screenshots](docs/features.md#screenshots) · [Video overview](https://youtu.be/LyGFEV59Muk)
+**[Download 0.5.0 (full)][pkg]** · [Release notes][app_latest] · [Supported systems](docs/cores.md) · [Features](docs/features.md) · [Screenshots](docs/features.md#screenshots) · [Video overview](https://youtu.be/LyGFEV59Muk)
 
 https://github.com/user-attachments/assets/3355147f-7968-41a9-a5b8-5198ed78b059
 
@@ -83,8 +83,8 @@ Interactive Entertainment. RetroArch is a trademark of libretro. [Credits](docs/
 
 Brewology forum: [HunterBowTen](https://www.brewology.com/forum/memberlist.php?mode=viewprofile&u=405726)
 
-[pkg]: https://github.com/HunterBowTen/retroarch-ps3/releases/latest/download/retrorsx-0.4.0-full.pkg
-[pkg_portable]: https://github.com/HunterBowTen/retroarch-ps3/releases/latest/download/retrorsx-0.4.0-portable.pkg
+[pkg]: https://github.com/HunterBowTen/retroarch-ps3/releases/latest/download/retrorsx-0.5.0-full.pkg
+[pkg_portable]: https://github.com/HunterBowTen/retroarch-ps3/releases/latest/download/retrorsx-0.5.0-portable.pkg
 [app_downloads]: https://github.com/HunterBowTen/retroarch-ps3/releases
 [app_latest]: https://github.com/HunterBowTen/retroarch-ps3/releases/latest
 [app_license]: LICENSE
