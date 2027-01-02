@@ -20,6 +20,8 @@ in `versions.env`; to change it, read [Change RetroArch](docs/building.md#change
   The page is in 19 languages (`site/i18n/`): after a change to its texts or to the README sections it repeats, run `python3 -I scripts/site.py --check` and translate what it names.
   After a change to the Dreamcast core's flash patches (`patches/cores/NotDC-PS3` 0003 and 0004: region, language and
   TV system for a disc), run `scripts/build.sh dreamcast`, then `scripts/dreamcast-flash-test.sh`: on this computer, no BIOS needed.
+  After a change to the Nintendo 64 core's controllers, accessories, clock or save file (`src/n64-core/libretro.c`), run
+  `scripts/build.sh n64`, then `scripts/n64-pads-test.sh`: on this computer, no game needed.
 - **Testing on the PS3 or in RPCS3: read [docs/internal/ps3-testing.md](docs/internal/ps3-testing.md) first.**
   The test PS3 runs a DEX (debug) kernel with webMAN MOD; an agent can start and quit RetroRSX, press buttons,
   move files, read logs, measure FPS and drive the menu over the network with `scripts/ps3-test/ps3.py`.

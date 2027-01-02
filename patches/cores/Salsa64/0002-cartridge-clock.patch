@@ -1,0 +1,242 @@
+Subject: The cartridge's real-time clock (Joybus commands 0x06 to 0x08)
+
+A game with a clock in its cartridge got no answer and called the clock broken. The clock follows the console's;
+a time that the game sets is kept as a difference, which src/n64-core stores in the save file. bus->rtc is NULL
+in Salsa64's own application, which then works as before.
+
+Upstream: not sent
+---
+diff --git a/src/core/bus.h b/src/core/bus.h
+index 7e61975..4f23e1b 100644
+--- a/src/core/bus.h
++++ b/src/core/bus.h
+@@ -56,6 +56,7 @@ typedef void (*salsa64_isv_fn)(void *ctx, const uint8_t *text, uint32_t len);
+ struct salsa64_cpu;
+ struct salsa64_save;
+ struct salsa64_mempak;
++struct salsa64_rtc;
+ struct salsa64_rompg;
+ 
+ struct salsa64_bus {
+@@ -73,6 +74,7 @@ struct salsa64_bus {
+ 	void *isv_ctx;
+ 	struct salsa64_save *save;  /* guardado del cartucho o NULL (save.c) */
+ 	struct salsa64_mempak *mempak;  /* Controller Pak de los controles o NULL (mempak.c) */
++	struct salsa64_rtc *rtc;  /* the cartridge's clock, or NULL (rtc.c) */
+ 	/* Aviso de salsa64_bus_rdram_written (efectos de framebuffer: una copia
+ 	 * del RDP no debe pisar lo que un DMA escribió después). */
+ 	void (*rdram_written)(void *ctx, uint32_t pa, uint32_t len);
+diff --git a/src/core/pif.c b/src/core/pif.c
+index 0e025a7..a0fcbc0 100644
+--- a/src/core/pif.c
++++ b/src/core/pif.c
+@@ -10,6 +10,7 @@
+ #include <string.h>
+ 
+ #include "core/mempak.h"
++#include "core/rtc.h"
+ #include "core/save.h"
+ 
+ #define CMD_BYTE       63            /* byte de comandos del PIF */
+@@ -329,6 +330,8 @@ void salsa64_pif_execute(struct salsa64_bus *bus)
+ 			n = pad_command(bus, (unsigned)ch, tx, txlen, reply);
+ 		else if (ch == SALSA64_PIF_PORTS && bus->save)  /* EEPROM del cartucho */
+ 			n = salsa64_save_joybus(bus->save, tx, txlen, reply);
++		if (n < 0 && ch == SALSA64_PIF_PORTS && bus->rtc)
++			n = salsa64_rtc_joybus(bus->rtc, tx, txlen, reply);
+ 		uint8_t err = 0;
+ 		if (n < 0) {
+ 			err = RX_NO_DEVICE;
+diff --git a/src/core/rtc.c b/src/core/rtc.c
+new file mode 100644
+index 0000000..6f39a63
+--- /dev/null
++++ b/src/core/rtc.c
+@@ -0,0 +1,149 @@
++/* SPDX-License-Identifier: GPL-2.0-or-later */
++/* The cartridge's real-time clock. See rtc.h. */
++#include "core/rtc.h"
++
++#include <string.h>
++
++#define RTC_INFO  0x06
++#define RTC_READ  0x07
++#define RTC_WRITE 0x08
++
++#define BLOCK         8
++#define BLOCK_CONTROL 0
++#define BLOCK_TIME    2
++
++#define PROTECT_TIME  0x02  /* control, byte 0 */
++#define PROTECT_MASK  0x03
++#define STOP_MASK     0x06  /* control, byte 1 */
++#define STOPPED       0x80  /* status */
++#define HOUR_FLAG     0x80
++#define DAY           86400
++
++static const int before_month[12] = { 0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334 };
++
++static bool leap(int year)
++{
++	return year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
++}
++
++/* Days from 1 January 1900 to the first day of a year, 1900 to 2100. */
++static int year_start(int year)
++{
++	int n = year - 1900;
++	return n * 365 + (n > 0 ? (n - 1) / 4 : 0);  /* 1900 had no 29 February, 2000 had */
++}
++
++static int month_start(int year, int month)
++{
++	return before_month[month] + (month > 1 && leap(year));
++}
++
++#define EPOCH (70 * 365 + 17)  /* 1 January 1970, in those days */
++
++static uint8_t bcd(int v)
++{
++	return (uint8_t)(v / 10 << 4 | v % 10);
++}
++
++static int unbcd(uint8_t v)
++{
++	return (v >> 4) * 10 + (v & 15);
++}
++
++static bool stopped(const struct salsa64_rtc *rtc)
++{
++	return rtc->control[1] & STOP_MASK;
++}
++
++static void time_read(const struct salsa64_rtc *rtc, uint8_t *out)
++{
++	const int64_t last = (int64_t)(year_start(2100) - EPOCH) * DAY - 1, first = -(int64_t)EPOCH * DAY;
++	int64_t t = stopped(rtc) ? rtc->stopped_at : rtc->now() + rtc->offset;
++	int days, sec, year, month = 11;
++	t = (t < first ? first : t > last ? last : t) - first;
++	days = (int)(t / DAY);
++	sec = (int)(t % DAY);
++	year = 1900 + days / 366;
++	while (year_start(year + 1) <= days)
++		year++;
++	out[4] = (uint8_t)((days + 1) % 7);  /* 1 January 1900 was a Monday */
++	days -= year_start(year);
++	while (month_start(year, month) > days)
++		month--;
++	out[0] = bcd(sec % 60);
++	out[1] = bcd(sec / 60 % 60);
++	out[2] = bcd(sec / 3600) | HOUR_FLAG;
++	out[3] = bcd(days - month_start(year, month) + 1);
++	out[5] = bcd(month + 1);
++	out[6] = bcd(year % 100);
++	out[7] = (uint8_t)(year / 100 - 19);
++}
++
++/* A date that doesn't exist is ignored. */
++static void time_write(struct salsa64_rtc *rtc, const uint8_t *in)
++{
++	int sec = unbcd(in[0]), min = unbcd(in[1]), hour = unbcd(in[2] & 0x3F), day = unbcd(in[3]), month = unbcd(in[5]) - 1;
++	int year = 1900 + 100 * in[7] + unbcd(in[6]), length;
++	int64_t t;
++	if (sec > 59 || min > 59 || hour > 23 || month < 0 || month > 11 || in[7] > 1 || year > 2099)
++		return;
++	length = (month == 11 ? 365 + leap(year) : month_start(year, month + 1)) - month_start(year, month);
++	if (day < 1 || day > length)
++		return;
++	t = (int64_t)(year_start(year) - EPOCH + month_start(year, month) + day - 1) * DAY + hour * 3600 + min * 60 + sec;
++	rtc->offset = t - rtc->now();
++	rtc->stopped_at = t;
++}
++
++static void control_write(struct salsa64_rtc *rtc, const uint8_t *in)
++{
++	bool was = stopped(rtc);
++	rtc->control[0] = in[0] & PROTECT_MASK;
++	rtc->control[1] = in[1] & STOP_MASK;
++	if (!was && stopped(rtc))
++		rtc->stopped_at = rtc->now() + rtc->offset;
++	else if (was && !stopped(rtc))
++		rtc->offset = rtc->stopped_at - rtc->now();
++}
++
++void salsa64_rtc_init(struct salsa64_rtc *rtc, int64_t (*now)(void))
++{
++	memset(rtc, 0, sizeof *rtc);
++	rtc->now = now;
++	rtc->control[0] = PROTECT_MASK;
++}
++
++int salsa64_rtc_joybus(struct salsa64_rtc *rtc, const uint8_t *tx, unsigned txlen, uint8_t *reply)
++{
++	unsigned block = txlen > 1 ? tx[1] & 3 : 0;
++	if (txlen < 1)
++		return -1;
++	switch (tx[0]) {
++	case RTC_INFO:
++		reply[0] = 0x00;
++		reply[1] = 0x10;
++		reply[2] = stopped(rtc) ? STOPPED : 0;
++		return 3;
++	case RTC_READ:
++		if (txlen < 2)
++			return -1;
++		memset(reply, 0, BLOCK);
++		if (block == BLOCK_CONTROL)
++			memcpy(reply, rtc->control, sizeof rtc->control);
++		else if (block == BLOCK_TIME)
++			time_read(rtc, reply);
++		reply[BLOCK] = stopped(rtc) ? STOPPED : 0;
++		return BLOCK + 1;
++	case RTC_WRITE:
++		if (txlen < 2 + BLOCK)
++			return -1;
++		if (block == BLOCK_CONTROL)
++			control_write(rtc, tx + 2);
++		else if (block == BLOCK_TIME && !(rtc->control[0] & PROTECT_TIME))
++			time_write(rtc, tx + 2);
++		reply[0] = stopped(rtc) ? STOPPED : 0;
++		return 1;
++	default:
++		return -1;
++	}
++}
+diff --git a/src/core/rtc.h b/src/core/rtc.h
+new file mode 100644
+index 0000000..0589b39
+--- /dev/null
++++ b/src/core/rtc.h
+@@ -0,0 +1,32 @@
++/* SPDX-License-Identifier: GPL-2.0-or-later */
++/*
++ * The cartridge's real-time clock, on channel 4 of the PIF beside the EEPROM (RetroRSX).
++ *
++ * Written from n64brew.dev, Joybus Protocol (read on 2027-01-02):
++ *   0x06         info: 00 10 and the status (0x80: stopped)
++ *   0x07 b       reads block b: 8 bytes and the status
++ *   0x08 b d*8   writes block b; answers the status
++ * Block 0 is the control register: byte 0 write-protects block 1 (bit 0) and block 2 (bit 1), byte 1 stops the
++ * clock (bits 1 and 2). Block 2 is the time in BCD: second, minute, hour + 0x80, day, weekday, month, year,
++ * centuries since 1900. Block 1, 8 bytes of memory no game is known to use, reads as zeros and isn't written.
++ *
++ * The time is the host's plus `offset`, which changes when the game sets its clock. The host keeps `offset`.
++ */
++#ifndef SALSA64_CORE_RTC_H
++#define SALSA64_CORE_RTC_H
++
++#include "core/types.h"
++
++struct salsa64_rtc {
++	int64_t (*now)(void);  /* the host's local time, in seconds since 1970 */
++	int64_t offset;        /* seconds the game's clock is ahead of it */
++	int64_t stopped_at;    /* the game's time, while stopped */
++	uint8_t control[2];
++};
++
++/* Running, both blocks write-protected, at the host's time. */
++void salsa64_rtc_init(struct salsa64_rtc *rtc, int64_t (*now)(void));
++/* A channel 4 command: its answer in `reply` (up to 9 bytes) and the answer's length, or -1 if it isn't the clock's. */
++int salsa64_rtc_joybus(struct salsa64_rtc *rtc, const uint8_t *tx, unsigned txlen, uint8_t *reply);
++
++#endif

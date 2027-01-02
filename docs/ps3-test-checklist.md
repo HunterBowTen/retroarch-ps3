@@ -29,8 +29,8 @@ used shorter measurement windows. A startup-only pass doesn’t establish gamepl
 
 ## 1. Install
 
-- [ ] On a clean install, try `retrorsx-0.4.0-portable.pkg` first. Check that RetroRSX appears on the XMB and opens without emulation cores. Exit to the XMB. Skip this check if cores are already installed. Installing portable won’t remove them.
-- [ ] Install `retrorsx-0.4.0-full.pkg`. Check **Load Core** for Mr.Boom, Nestopia and PCSX ReARMed. The package contains 47 distinct core executables. Updates can leave older cores in the list.
+- [ ] On a clean install, try `retrorsx-0.5.0-portable.pkg` first. Check that RetroRSX appears on the XMB and opens without emulation cores. Exit to the XMB. Skip this check if cores are already installed. Installing portable won’t remove them.
+- [ ] Install `retrorsx-0.5.0-full.pkg`. Check **Load Core** for Mr.Boom, Nestopia and PCSX ReARMed. The package contains 47 distinct core executables. Updates can leave older cores in the list.
 - [ ] Check that the PS3’s confirm button selects a menu item and the other face button (Cross or Circle) goes back. Record any saved button swap setting.
 - [ ] Check that `/dev_hdd0/home/<user>/retrorsx/` exists. If official RetroArch (`SSNE10001`) is installed, confirm it still starts with its own settings.
 - [ ] Under **Settings → Logging**, enable **Logging Verbosity** and **Log to File**. After a failure, copy `/dev_hdd0/home/<user>/retrorsx/retroarch-log.txt` before starting another core. Each start overwrites the log.
@@ -54,6 +54,18 @@ To show FPS: *Settings → User Interface → On-Screen Notifications → Notifi
 | PCSX-ReARMed (PS1) | `psx/240pTestSuitePS1-EMU/240pTestSuitePS1-EMU.cue` | Test suite menu. See section 3 for fast mode. |
 
 The exact files are in `scripts/ps3-test/matrix.tsv`.
+
+### New in 0.5.0
+
+Seen in RPCS3 only until this list is done on a PS3.
+
+- [ ] **Settings → Drivers → Menu → rgui**: the text menu shows at once, with readable text and the right colors. Pick **Brogrammer** under **Settings → User Interface → Appearance → Color Theme**.
+- [ ] In a game, switch **Quick Menu → Menu** between `ozone`, `xmb` and `rgui` ten times. The game stays open, and History and Favorites are still there.
+- [ ] RGUI over a game with the CRT filter on, and on a CRT TV at 480i or 576i if you have one.
+- [ ] Nintendo 64: a game saved with 0.4.0 still has its save.
+- [ ] Nintendo 64: set **Quick Menu → Core Options → Controller 1 accessory** to **Rumble Pak** in a game with vibration. The pad vibrates, and stops when the menu opens and when the game closes. Back on **Controller Pak**, the saves on it are still there.
+- [ ] Nintendo 64: a second pad plays as player 2.
+- [ ] Nintendo 64: a game with a clock shows the PS3's date and time.
 
 ### Consoles and handhelds
 

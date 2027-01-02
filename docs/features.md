@@ -29,6 +29,7 @@ To set one up, see [configure the main features](configuring.md).
 | --- | --- | --- | --- |
 | Ozone menu | RetroArch's modern menu, in Basic Black or one of its colour themes; Cross confirms as on the PS3 | RPCS3 (picture); PS3 on 18 December: about 30 FPS | [Menu style](#menu-style) |
 | XMB menu | The PS3-style menu, near 60 FPS: **Quick Menu → Menu → xmb** in a game, or **Settings → Drivers → Menu**; it changes at once. The portable package fetches XMB's font and icons from the downloads site the first time | PS3; the switch without a restart: RPCS3 only | [Playing games](playing-games.md) |
+| RGUI menu | The plain text menu, the lightest, with color themes | RPCS3 only | [RGUI](configuring.md#rgui-the-plain-text-menu) |
 | CRT filter | Scanlines or a CRT mask from the PS3's graphics chip | PS3 (speed), RPCS3 (picture) | [CRT filter](online.md#crt-filter) |
 | CRT TV Picture (480i, Steadier) | Less flicker on a real CRT TV: every game line is drawn twice. For 480i and 576i, or with CRT Toolset's 240p | RPCS3 only | [CRT TV](online.md#crt-tv-240p) |
 | Bezels | Console artwork in the black bars, for 15 systems, downloaded on first use | PS3 (NES at full speed), RPCS3 (picture) | [Bezels](online.md#bezels) |
@@ -61,7 +62,7 @@ All of these need the PS3 connected to the internet.
 | --- | --- | --- | --- |
 | Installs beside RetroArch | Its own title ID (`RRSX00001`), settings and saves | PS3 | [Updating](updating.md) |
 | Saves from RetroArch PSX CE | In-game saves of the older PS3 port, picked up when you start a game | PS3 (SNES, with a test save); the other systems in tests on a computer | [What carries over](updating.md#saves-from-retroarch-psx-ce) |
-| Nintendo 64 | A core built from Salsa64's engine: nothing else to install | PS3 (three games) | [Nintendo 64](nintendo-64.md) |
+| Nintendo 64 | A core built from Salsa64's engine: nothing else to install. Four controllers, each with a Controller Pak, a Rumble Pak or nothing, and the cartridge's clock | PS3 (three games); accessories, controllers 2 to 4 and the clock: RPCS3 only, vibration not tried yet | [Nintendo 64](nintendo-64.md) |
 | Back to multiMAN | Quit a game started from multiMAN's Retro column and return there | RPCS3 (experimental) | [multiMAN](usb-drives.md#launching-from-multiman) |
 
 ## Not supported
@@ -73,8 +74,8 @@ All of these need the PS3 connected to the internet.
 
 ## Menu style
 
-To switch between Ozone and XMB while playing, open **Quick Menu → Menu** and select
-`xmb` or `ozone`. The game stays open. You can also use **Settings → Drivers → Menu**.
+To switch between Ozone, XMB and RGUI while playing, open **Quick Menu → Menu** and select
+`ozone`, `xmb` or `rgui`. The game stays open. You can also use **Settings → Drivers → Menu**.
 
 To change Ozone’s default Basic Black theme, open
 **Settings → User Interface → Appearance → Color Theme**.

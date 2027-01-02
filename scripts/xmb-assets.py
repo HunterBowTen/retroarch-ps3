@@ -116,6 +116,9 @@ for menu, icons in (("ozone", ozone / "png" / "icons"), ("xmb", out / "png")):
 for name in ("regular.ttf", "bold.ttf", "README.md"):
     shutil.copy2(ozone_src / name, ozone / name)
 shutil.copy2(src / "COPYING", dest / "COPYING")
+# RGUI's fonts for the languages that Latin-1 does not cover (RGUI goes to English without
+# them), with the notes on where they come from. Not the Thai one: RGUI cannot draw Thai.
+shutil.copytree(src / "rgui" / "font", dest / "rgui" / "font", ignore=shutil.ignore_patterns("*_tha*"))
 # The menu's sounds (Settings, Audio, Menu Sounds; off by default), without the 1.2 MB music.
 (dest / "sounds").mkdir()
 for sound in sorted((src / "sounds").iterdir()):

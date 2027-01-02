@@ -66,6 +66,26 @@ Use it with 8-bit and 16-bit cores: it costs speed and memory. [More](online.md#
 
 RetroRSX downloads that language once, then switches. [More](online.md#menu-language).
 
+**Look of the menu:** **Settings → Drivers → Menu**, or **Quick Menu → Menu** in a game. It changes
+at once.
+
+| Pick | What it is |
+| --- | --- |
+| `ozone` | The default: icons, box art and a side bar |
+| `xmb` | The PS3's own style, and faster |
+| `rgui` | Plain text, the lightest |
+
+### RGUI, the plain text menu
+
+- **Colors:** **Settings → User Interface → Appearance → Color Theme**. Brogrammer and the other themes
+  are built in. The default is Classic Green.
+- **Size:** RGUI fills the game's picture area, so it is 4:3 on a wide TV. For a wide menu, set
+  **Aspect Ratio** to **16:9** and **Lock Aspect Ratio** to **Fit Screen** in the same place.
+- **Languages:** RGUI has letters for most languages, but not for Arabic, Persian, Hebrew, Thai and some
+  others. It shows the menu in English for these; Ozone and XMB show them as before.
+
+### Box art, sounds and wallpaper
+
 **Box art** is on by default and downloads as you browse a list. If the menu feels
 slow, set **Settings → User Interface → Appearance → Primary Thumbnail** and
 **Secondary Thumbnail** to **OFF**. [More](online.md#box-art).

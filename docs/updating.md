@@ -61,8 +61,8 @@ To import a save again, quit RetroRSX, delete the game's file in `savefiles/<cor
 New installations start in the Ozone menu. An update keeps
 your saved settings, so an older installation stays on its previous menu. To switch,
 open **Settings → Drivers → Menu**, or **Quick Menu → Menu** in a game, and pick `ozone`. The
-menu changes at once. RGUI, the plain text menu, is no longer included: if it was your menu,
-RetroRSX starts in Ozone.
+menu changes at once. RGUI, the plain text menu, is included again: if it was your menu before
+and you never picked another, RetroRSX starts in it. [More](configuring.md#rgui-the-plain-text-menu).
 
 Ozone runs at about 30 FPS on a PS3. For a menu near 60 FPS pick `xmb` instead, without a
 wallpaper: an image halves its frame rate.
